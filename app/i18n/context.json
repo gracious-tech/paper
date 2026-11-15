@@ -42,7 +42,6 @@
   "vuetify.loading": "Screen-reader label for a loading spinner.",
   "vuetify.noDataText": "Shown inside a dropdown list that has no items to choose from.",
   "vuetify.open": "Screen-reader label for the button that opens a dropdown list.",
-  "wizard.type.coming": "Subtitle on a not-yet-available design type card in the new-design wizard. {date} is a short month and year already formatted in the UI language, e.g. \"Dec 2026\".",
   "display.preview.on_server": "Progress text while the preview of a book is being made on our servers rather than on the user's device (followed by \"…\").",
   "display.preview.refresh": "Button in the live preview's toolbar that asks for a fresh preview of the book as it is now. Shown only when previews are made on our servers, which don't update automatically as the user edits.",
   "display.preview.zoom": "Tooltip of the preview's zoom button, with the current zoom as a percentage already formatted for the locale (e.g. \"150%\"). On a computer 100% is the book's printed size; on a phone, the pages filling the screen's width.",
