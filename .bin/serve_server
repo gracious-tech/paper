@@ -13,8 +13,9 @@ export GCLOUD_PROJECT=paper-bible
 export PORT=8788
 export TYPST_PATH="$PWD/.bin/typst"
 # The shared assets tree (fonts/, docs/, frames/, ...) — a local copy/symlink of the bookcover
-# repo's assets/ dir, the same tree it publishes to assets.paper.bible
-export ASSETS_DIR="$PWD/assets"
+# repo's assets/ dir, the same tree it publishes to assets.paper.bible (the workspace's
+# .bin/serve points it at ../paper_cover/assets directly)
+export ASSETS_DIR="${ASSETS_DIR:-$PWD/assets}"
 # USE_PROD_SERVICES=true swaps the local fetch.bible dev server for production (see serve_simple)
 if [[ "${USE_PROD_SERVICES:-}" == 'true' ]]; then
     export FETCH_ENDPOINT="${FETCH_ENDPOINT:-https://v1.fetch.bible/}"
