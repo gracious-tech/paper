@@ -15,7 +15,7 @@ const WILDBIBLE = 'wildbible'
 
 // Where the predefined story list + images are served from
 export const image_endpoint = import.meta.env.USE_PROD_SERVICES
-    ? 'https://images.freely.giving/' : 'http://localhost:3009/'
+    ? 'https://collection.images.freely.giving/' : 'http://localhost:3009/'
 
 
 // One verse of a predefined story, with any illustrating images keyed by collection

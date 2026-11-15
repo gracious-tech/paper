@@ -141,7 +141,7 @@ Resources:
                 - https://assets.paper.bible  # Typst WASM, fonts, cover backgrounds
                 - https://cover-widget.paper.bible  # The cover editor (DialogCoverEditor.vue)
                 - https://v1.fetch.bible  # Bible translations and book content
-                - https://images.freely.giving  # Picture story images + stories.json
+                - https://collection.images.freely.giving  # Picture story images + stories.json
 
                 # Third-party
                 - https://api.iconify.design  # Icon thumbnails + SVGs fetched for compiles
