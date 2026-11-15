@@ -11,6 +11,7 @@
 #                       untranslated UI text, catalogs well-formed (missing translations are
 #                       reported, not failed — see .claude/skills/translate)
 #   errors              .bin/audit_errors' defences against report text (errors/tests)
+#   stats               the stats dashboard's aggregation and Firestore parsing (stats/tests)
 #
 # The emulator-backed suites need auth/firestore/storage running. They use firebase_test.json —
 # its own ports and no import/export — rather than the dev emulators from .bin/serve_emulators,
@@ -22,7 +23,7 @@
 # Usage:
 #   .bin/audit_unit                 everything
 #   .bin/audit_unit typst           just that group (typst | typst-web | typst-node | app |
-#                                   rules | server | i18n | errors)
+#                                   rules | server | i18n | errors | stats)
 #   .bin/audit_unit rules storage   a group, plus a filter passed through to vitest
 #
 # With COVERAGE=1 each vitest run also exports raw V8 coverage, under its group name, for
@@ -98,6 +99,13 @@ run_emulator_suites(){
     fi
 }
 
+run_stats(){
+    # The stats dashboard is a standalone package (its own lockfile, so its dependencies never
+    # trigger a deploy), installed on first use
+    [ -d stats/node_modules ] || npm install --prefix stats --no-audit --no-fund
+    run_group "stats" stats no_coverage
+}
+
 run_i18n(){
     # The translation tooling's own tests, then the gate it implements (see app/i18n/check.ts)
     run_group "i18n" app/i18n no_coverage
@@ -108,6 +116,7 @@ case "$GROUP" in
     all)
         run_i18n
         run_group "errors" errors no_coverage
+        run_stats
         run_group "typst" typst
         run_group "typst-web" typst-web
         run_group "typst-node" typst-node
@@ -142,8 +151,11 @@ case "$GROUP" in
     errors)
         run_group "errors" errors no_coverage
         ;;
+    stats)
+        run_stats
+        ;;
     *)
-        echo "Unknown group '$GROUP' (typst | typst-web | typst-node | app | rules | server | i18n | all)" >&2
+        echo "Unknown group '$GROUP' (typst | typst-web | typst-node | app | rules | server | i18n | errors | stats | all)" >&2
         exit 1
         ;;
 esac

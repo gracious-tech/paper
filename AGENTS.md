@@ -179,6 +179,7 @@ paper_bible/
                             #   no API server
     serve_server           # Local API server against the emulators (port 8788; runs
                             #   server/src/dev_server.ts, not the Lambda entry point)
+    serve_stats            # Local stats dashboard on :5310 over prod data (see stats/)
     build_app              # i18n_check + build_typst + vite build, into app/dist
     deploy_app             # Pure content shipping, no CloudFormation: build_app (unless
                             #   --prebuilt), sourcemaps to the site bucket's sourcemaps/, two-tier
@@ -203,7 +204,7 @@ paper_bible/
     i18n_status/_job/_apply/_check/_sync/_extract  # Translation tooling (logic in app/i18n/);
                             #   see the i18n section and .claude/skills/translate
     audit_unit             # Every unit/integration suite (typst, typst-web, typst-node, app,
-                            #   rules, server, i18n, errors) — starts its own emulators; see the
+                            #   rules, server, i18n, errors, stats) — starts its own emulators; see the
                             #   Testing section
     audit_e2e              # Playwright journeys, desktop + mobile — starts its own stack, runs
                             #   in CI (see e2e/ and the Testing section)
@@ -376,6 +377,14 @@ paper_bible/
                       #   pipeline (fix.ts) and its patch gates (gates.ts), triage.ts (the JSON
                       #   CLI for following up; its brief is list_brief() in store.ts), tests/
                       #   (the `errors` audit_unit group)
+  stats/              # .bin/serve_stats: a local-only dashboard (Vite dev server, never built
+                      #   or deployed). backend/ reads designs, versions and compile_stats from
+                      #   prod Firestore over REST (gcloud token, field masks so blueprints stay
+                      #   put) plus fetch.bible's manifest for names, cached in gitignored
+                      #   cache/; src/aggregate.ts filters and counts in the browser. A
+                      #   standalone package with its own lockfile, not a root workspace, so
+                      #   its dependencies never feed deploy_plan's inputs. tests/ is the
+                      #   `stats` audit_unit group
   coverage/           # .bin/audit_coverage internals: scope.ts (what counts, path normalising),
                       #   mcr.unit.ts (the unit groups' MCR config), e2e.ts (browser collection),
                       #   node_flush.ts (preload for spawned Node), merge.ts; reports/ is output
@@ -429,7 +438,7 @@ versions/{version_id}         # immutable once created, publicly readable by id 
     wizard_draft|null, simple_mode   # frozen from the design, same field names (WizardState)
 
 compile_stats/{id}   # write-only telemetry, one row per interior compile attempt (browser or
-                     #   server). Never read in-app; analysed offline via Firestore export
+                     #   server). Never read in-app; analysed offline (.bin/serve_stats)
 compile_quota/{uid}  # cross-instance per-user daily cap on server compiles
 copy_quota/{uid}     # ditto for "keep own copy" (/api/copy_version)
 preview_quota/{uid}  # ditto for server previews (/api/preview, 300/day)
@@ -562,7 +571,7 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 ```bash
 .bin/audit_unit                 # everything below (~1 min; starts its own emulators)
 .bin/audit_unit app             # one group: typst | typst-web | typst-node | app | rules |
-                                #   server | i18n | errors
+                                #   server | i18n | errors | stats
 .bin/audit_unit rules storage   # a group plus a vitest filter
 .bin/audit_e2e                  # Playwright journeys, desktop + mobile (starts its own stack)
 .bin/audit_e2e cover.test.ts    # one file (any other playwright test arguments pass through)
@@ -576,6 +585,7 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 | security rules | `tests/rules/` | the test emulators |
 | server handlers + routes | `tests/server/` | the test emulators |
 | error triage tool | `errors/tests/` | nothing (makes a git worktree of HEAD) |
+| stats dashboard | `stats/tests/` | nothing |
 | user journeys | `e2e/*.test.ts` (compile and cover included) | nothing — own stack |
 | compile stress | `e2e/stress_*` | the dev content + bookcover servers |
 

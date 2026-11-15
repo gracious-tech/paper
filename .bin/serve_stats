@@ -1,0 +1,12 @@
+#!/bin/bash
+# Local stats dashboard on http://localhost:5310: designs, builds, languages, compile health,
+# read straight from production Firestore with your gcloud credentials (`gcloud auth login`).
+# The last fetch is cached in stats/cache/ (gitignored), so opening it is free until you press
+# "Refresh data". STATS_PROJECT=<id> reads another Firebase project than .firebaserc's default
+set -e
+cd "$(dirname "$(dirname "$0")")/stats"
+
+# A standalone package (not a root workspace, so its dependencies never trigger a deploy)
+[ -d node_modules ] || npm install --no-audit --no-fund
+
+npx vite "$@"

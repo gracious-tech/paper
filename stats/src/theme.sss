@@ -1,0 +1,51 @@
+
+// Palette tokens (the dataviz reference palette), light by default and its own dark steps
+
+:root
+    color-scheme: light
+    --page: #f9f9f7
+    --surface: #fcfcfb
+    --text-primary: #0b0b0b
+    --text-secondary: #52514e
+    --text-muted: #898781
+    --grid: #e1e0d9
+    --axis: #c3c2b7
+    --border: rgba(11, 11, 11, 0.10)
+    --hover: rgba(11, 11, 11, 0.04)
+    --series-1: #2a78d6
+    --series-2: #eb6834
+    --series-3: #1baf7a
+    --good-text: #006300
+    --critical: #d03b3b
+
+@media (prefers-color-scheme: dark)
+    :root
+        color-scheme: dark
+        --page: #0d0d0d
+        --surface: #1a1a19
+        --text-primary: #f0efec
+        --text-secondary: #c3c2b7
+        --text-muted: #898781
+        --grid: #2c2c2a
+        --axis: #383835
+        --border: rgba(255, 255, 255, 0.10)
+        --hover: rgba(255, 255, 255, 0.05)
+        --series-1: #3987e5
+        --series-2: #d95926
+        --series-3: #199e70
+        --good-text: #0ca30c
+        --critical: #e66767
+
+// Page basics
+*
+    box-sizing: border-box
+
+body
+    margin: 0
+    background: var(--page)
+    color: var(--text-primary)
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif
+
+button
+    font: inherit
+    color: inherit
