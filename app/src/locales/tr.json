@@ -430,6 +430,7 @@
   "editor.image.choose_file": "Dosya seç...",
   "editor.image.from_url": "URL'den",
   "editor.image.remove": "Görseli kaldır",
+  "editor.image.suggested": "Önerilen",
   "editor.image.upload_failed": "Görsel yüklenemedi",
   "editor.image.uploaded": "Yüklendi",
   "editor.image.uploading": "Yükleniyor...",

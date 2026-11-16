@@ -430,6 +430,7 @@
   "editor.image.choose_file": "فائل منتخب کریں...",
   "editor.image.from_url": "URL سے",
   "editor.image.remove": "تصویر ہٹائیں",
+  "editor.image.suggested": "تجویز کردہ",
   "editor.image.upload_failed": "تصویر اپ لوڈ نہیں ہو سکی",
   "editor.image.uploaded": "اپ لوڈ شدہ",
   "editor.image.uploading": "اپ لوڈ جاری ہے...",

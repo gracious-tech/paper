@@ -430,6 +430,7 @@
   "editor.image.choose_file": "انتخاب فایل…",
   "editor.image.from_url": "از نشانی وب",
   "editor.image.remove": "حذف تصویر",
+  "editor.image.suggested": "پیشنهادی",
   "editor.image.upload_failed": "بارگذاری تصویر ناموفق بود",
   "editor.image.uploaded": "بارگذاری‌شده",
   "editor.image.uploading": "در حال بارگذاری…",

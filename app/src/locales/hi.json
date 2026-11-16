@@ -430,6 +430,7 @@
   "editor.image.choose_file": "फ़ाइल चुनें...",
   "editor.image.from_url": "URL से",
   "editor.image.remove": "चित्र हटाएँ",
+  "editor.image.suggested": "सुझाया गया",
   "editor.image.upload_failed": "चित्र अपलोड नहीं हो सका",
   "editor.image.uploaded": "अपलोड किया गया",
   "editor.image.uploading": "अपलोड हो रहा है...",

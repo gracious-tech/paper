@@ -430,6 +430,7 @@
   "editor.image.choose_file": "选择文件…",
   "editor.image.from_url": "来自网址",
   "editor.image.remove": "移除图片",
+  "editor.image.suggested": "推荐",
   "editor.image.upload_failed": "图片上传失败",
   "editor.image.uploaded": "已上传",
   "editor.image.uploading": "正在上传…",

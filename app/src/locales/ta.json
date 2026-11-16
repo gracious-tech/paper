@@ -430,6 +430,7 @@
   "editor.image.choose_file": "கோப்பைத் தேர்ந்தெடு...",
   "editor.image.from_url": "URL-இலிருந்து",
   "editor.image.remove": "படத்தை அகற்று",
+  "editor.image.suggested": "பரிந்துரைக்கப்பட்டது",
   "editor.image.upload_failed": "படத்தைப் பதிவேற்ற முடியவில்லை",
   "editor.image.uploaded": "பதிவேற்றப்பட்டது",
   "editor.image.uploading": "பதிவேற்றப்படுகிறது...",

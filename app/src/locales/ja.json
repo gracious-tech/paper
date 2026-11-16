@@ -430,6 +430,7 @@
   "editor.image.choose_file": "ファイルを選択…",
   "editor.image.from_url": "URLから",
   "editor.image.remove": "画像を削除",
+  "editor.image.suggested": "おすすめ",
   "editor.image.upload_failed": "画像をアップロードできませんでした",
   "editor.image.uploaded": "アップロード済み",
   "editor.image.uploading": "アップロード中…",

@@ -16,7 +16,7 @@ div.image-field
                 v-btn-toggle(v-model='mode' mandatory density='compact' variant='outlined')
                     v-btn(value='upload' size='small') {{$t("common.upload")}}
                     v-btn(value='url' size='small') {{$t("editor.image.url")}}
-                label.upload-btn(v-if='mode === "upload"' :class='{uploading}')
+                label.pick-btn(v-if='mode === "upload"' :class='{uploading}')
                     AppIcon(name='upload')
                     span {{ uploading ? $t("editor.image.uploading") : $t("editor.image.choose_file") }}
                     input(type='file' accept='image/jpeg,image/png,image/webp' class='d-none'
@@ -24,6 +24,11 @@ div.image-field
                 v-text-field(v-else-if='mode === "url"' v-model='url_input'
                     :label='$t("editor.image.url_label")' hide-details density='compact'
                     @keyup.enter='apply_url' @blur='apply_url')
+        //- The image collection's picture for this passage, offered only when there is one
+        div.image-row.suggest-row(v-if='!image && suggestion')
+            button.pick-btn.suggest-btn(type='button' @click='use_suggestion')
+                img.suggest-thumb(:src='suggestion.thumb' alt='')
+                span {{$t("editor.image.suggested")}}
         p(v-if='error' class='hint text-error') {{ error }}
 
 </template>
@@ -31,23 +36,58 @@ div.image-field
 
 <script lang='ts' setup>
 
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 
+import {blue} from '@/services/state'
 import {upload_passage_image} from '@/services/content_images'
 import {current_design_id} from '@/services/designs'
 import {request_reconcile} from '@/services/design_assets'
-import {collection_image} from '@/services/stories'
+import {collection_image, fetch_suggested_image} from '@/services/stories'
 import {report_error} from '@/services/errors'
 import AppIcon from '@/comp/global/AppIcon.vue'
 
 import type {ContentPassageImage} from '@/services/types'
+import type {SectionReference, SuggestedImage} from '@/services/stories'
 
 
 // Two-way binding: the chosen image config (null = none)
 const image = defineModel<ContentPassageImage|null>('image', {required: true})
 
+// The passage the image is for, if any, so the image collection's picture for it can be offered
+const props = defineProps<{reference?:SectionReference|null}>()
+
 const {t} = useI18n()
+
+
+// The image collection's picture for the passage, preferring collections the design's pictures
+// already come from (see fetch_suggested_image). Refetched as the reference changes; a fetch
+// overtaken by a newer one is dropped, and a failure just offers nothing
+const suggestion = ref<SuggestedImage|null>(null)
+let suggestion_request = 0
+watch(() => props.reference && {...props.reference}, async reference => {
+    const request = ++suggestion_request
+    suggestion.value = null
+    if (!reference?.book){
+        return
+    }
+    try {
+        const found = await fetch_suggested_image(reference, blue)
+        if (request === suggestion_request){
+            suggestion.value = found
+        }
+    } catch (err){
+        report_error('silent', err, {context: {stage: 'image_suggestion'}})
+    }
+}, {immediate: true, deep: true})
+
+
+// Use the suggested picture as the image
+function use_suggestion():void {
+    if (suggestion.value){
+        image.value = {...suggestion.value.image}
+    }
+}
 
 
 // Source picker (only shown while no image is set yet)
@@ -164,11 +204,15 @@ function clear():void {
             object-fit: cover
             border-radius: 4px
 
-    .upload-btn
+        &.suggest-row
+            margin-top: 8px
+
+    .pick-btn
         display: flex
         align-items: center
         gap: 6px
         padding: 6px 12px
+        color: inherit
         border: 1px dashed rgb(var(--v-theme-on-surface), 0.3)
         border-radius: 6px
         cursor: pointer
@@ -180,5 +224,16 @@ function clear():void {
         &.uploading
             opacity: 0.6
             cursor: default
+
+        // The suggestion's thumbnail fills the button's start edge, the label padded after it
+        &.suggest-btn
+            padding: 0 12px 0 0
+            gap: 10px
+            overflow: hidden
+
+            .suggest-thumb
+                width: 40px
+                height: 40px
+                object-fit: cover
 
 </style>

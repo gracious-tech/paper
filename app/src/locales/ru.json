@@ -430,6 +430,7 @@
   "editor.image.choose_file": "Выбрать файл...",
   "editor.image.from_url": "По ссылке",
   "editor.image.remove": "Удалить изображение",
+  "editor.image.suggested": "Рекомендуемое",
   "editor.image.upload_failed": "Не удалось загрузить изображение",
   "editor.image.uploaded": "Загружено",
   "editor.image.uploading": "Загрузка...",

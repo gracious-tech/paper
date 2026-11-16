@@ -430,6 +430,7 @@
   "editor.image.choose_file": "Chọn tệp…",
   "editor.image.from_url": "Từ URL",
   "editor.image.remove": "Xóa hình ảnh",
+  "editor.image.suggested": "Gợi ý",
   "editor.image.upload_failed": "Không tải lên được hình ảnh",
   "editor.image.uploaded": "Đã tải lên",
   "editor.image.uploading": "Đang tải lên…",

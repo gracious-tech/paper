@@ -430,6 +430,7 @@
   "editor.image.choose_file": "Datei auswählen…",
   "editor.image.from_url": "Von URL",
   "editor.image.remove": "Bild entfernen",
+  "editor.image.suggested": "Vorgeschlagen",
   "editor.image.upload_failed": "Das Bild konnte nicht hochgeladen werden",
   "editor.image.uploaded": "Hochgeladen",
   "editor.image.uploading": "Wird hochgeladen…",

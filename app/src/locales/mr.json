@@ -430,6 +430,7 @@
   "editor.image.choose_file": "फाइल निवडा...",
   "editor.image.from_url": "URL वरून",
   "editor.image.remove": "प्रतिमा काढा",
+  "editor.image.suggested": "सुचवलेली",
   "editor.image.upload_failed": "प्रतिमा अपलोड करता आली नाही",
   "editor.image.uploaded": "अपलोड केलेली",
   "editor.image.uploading": "अपलोड होत आहे...",

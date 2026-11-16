@@ -430,6 +430,7 @@
   "editor.image.choose_file": "Scegli file...",
   "editor.image.from_url": "Da URL",
   "editor.image.remove": "Rimuovi immagine",
+  "editor.image.suggested": "Suggerita",
   "editor.image.upload_failed": "Impossibile caricare l'immagine",
   "editor.image.uploaded": "Caricata",
   "editor.image.uploading": "Caricamento...",

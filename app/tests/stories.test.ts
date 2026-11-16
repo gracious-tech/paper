@@ -8,11 +8,16 @@ import {content, reset_content} from './stubs/content'
 import {fetch_stories, fetch_image_credits, fetch_section_images, collection_image,
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
     story_cover_image, story_reference_label, story_to_slides, illustration_styles,
-    illustrated_book_passages, illustrated_cover_image} from '@/services/stories'
+    illustrated_book_passages, illustrated_cover_image, design_collections,
+    suggest_section_image} from '@/services/stories'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
 import type {CollectionSection, Story, StoryVerse} from '@/services/stories'
-import type {ImageCredit} from '@/services/types'
+import type {Blueprint, ImageCredit} from '@/services/types'
+
+
+// The parts of a design its pictures are read from
+type DesignPictures = Pick<Blueprint, 'content'|'cover'>
 
 
 // A story spanning the given range, illustrated as each verse says
@@ -350,6 +355,85 @@ describe('illustrated_cover_image', () => {
             kind: 'url', url: `${image_endpoint}sweetpub/exo_1:1/full.jpg`,
             preview_url: `${image_endpoint}sweetpub/exo_1:1/decent.jpg`})
         expect(illustrated_cover_image(['exo'], 'wildbible', SECTIONS, {})).toBe(null)
+    })
+
+})
+
+
+describe('design_collections', () => {
+
+    // A collection image reference credited to the given collection
+    const credited = (collection:string) => ({source: 'url' as const, url: 'u', path: null,
+        hash: null, original: null, credit: {collection, attribution: '', license: '',
+            license_name: ''}})
+
+    it('lists the collections the design\'s pictures come from, most used first', () => {
+        const passage = (collection:string|null) => ({type: 'passage' as const, id: 'p',
+            book: 'mrk', start_chapter: 1, start_verse: 1, end_chapter: 1, end_verse: 8,
+            title: null, title_subtitle: '', title_icon: null,
+            image: collection ? credited(collection) : null})
+        const slide = (collection:string) => ({id: 's', image: credited(collection),
+            mode: 'passage' as const, book: 'mrk', start_chapter: 1, start_verse: 1,
+            end_chapter: 1, end_verse: 1, doc: {type: 'doc', content: []}})
+        expect(design_collections({
+            content: [passage('sweetpub'), passage(null),
+                {type: 'picture_story', id: 'st', title: null, title_subtitle: '',
+                    title_icon: null, slides: [slide('wildbible'), slide('wildbible')]}],
+            cover: {bg_image: {kind: 'url', url: 'u', credit: credited('wildbible').credit}},
+        } as DesignPictures)).toEqual(['wildbible', 'sweetpub'])
+        expect(design_collections({content: [], cover: null})).toEqual([])
+    })
+
+})
+
+
+describe('suggest_section_image', () => {
+
+    const credits:Record<string, ImageCredit> = {
+        wildbible: {collection: 'wildbible', attribution: 'W', license: 'x', license_name: 'X'},
+        sweetpub: {collection: 'sweetpub', attribution: 'S', license: 'y', license_name: 'Y'},
+    }
+    const ref = (start:[number|null, number|null], end:[number|null, number|null]) => ({
+        book: 'mrk', start_chapter: start[0], start_verse: start[1], end_chapter: end[0],
+        end_verse: end[1]})
+    const image_of = (found:ReturnType<typeof suggest_section_image>) => found?.image.url
+
+    it('takes the picture of the section the passage starts in', () => {
+        const found = suggest_section_image(ref([1, 10], [1, 11]), SECTIONS, [], credits)
+        expect(found).toEqual({
+            image: {source: 'url', url: `${image_endpoint}wildbible/mrk_1:10/full.jpg`,
+                preview_url: `${image_endpoint}wildbible/mrk_1:10/decent.jpg`, path: null,
+                hash: null, original: null, credit: credits['wildbible']},
+            thumb: `${image_endpoint}wildbible/mrk_1:10/thumb.avif`})
+    })
+
+    it('prefers the design\'s own collections, then any, in the manifest\'s order', () => {
+        expect(image_of(suggest_section_image(ref([1, 9], [1, 13]), SECTIONS, ['sweetpub'],
+            credits))).toBe(`${image_endpoint}sweetpub/mrk_1:9/full.jpg`)
+        // A preferred collection that pictures none of it gives way to one that does
+        expect(image_of(suggest_section_image(ref([1, 1], [1, 5]), SECTIONS, ['sweetpub'],
+            credits))).toBe(`${image_endpoint}wildbible/mrk_1:4/full.jpg`)
+    })
+
+    it('reads missing chapters and verses as whole books and chapters', () => {
+        // The whole book starts in its first section; a whole chapter likewise
+        expect(image_of(suggest_section_image(ref([null, null], [null, null]), SECTIONS, [],
+            credits))).toBe(`${image_endpoint}wildbible/mrk_1:4/full.jpg`)
+        expect(image_of(suggest_section_image(ref([1, null], [null, null]), SECTIONS, [],
+            credits))).toBe(`${image_endpoint}wildbible/mrk_1:4/full.jpg`)
+    })
+
+    it('moves on to a later section it reaches when the first has no picture', () => {
+        expect(image_of(suggest_section_image(ref([1, 14], [1, 20]), SECTIONS, [], credits)))
+            .toBe(undefined)
+        const later = [...SECTIONS, section('mrk', [1, 21], [1, 28], {sweetpub: 'mrk_1:21'})]
+        expect(image_of(suggest_section_image(ref([1, 15], [1, 22]), later, ['wildbible'],
+            credits))).toBe(`${image_endpoint}sweetpub/mrk_1:21/full.jpg`)
+    })
+
+    it('suggests nothing for a book no collection pictures', () => {
+        expect(suggest_section_image({...ref([1, 1], [1, 3]), book: 'gen'}, SECTIONS, [],
+            credits)).toBe(null)
     })
 
 })

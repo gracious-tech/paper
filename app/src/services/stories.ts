@@ -6,8 +6,8 @@ import {default_bible} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
-import type {ContentPassage, ContentPassageImage, CoverBgImage, ImageCredit, PictureStorySlide}
-    from '@/services/types'
+import type {Blueprint, ContentPassage, ContentPassageImage, CoverBgImage, ImageCredit,
+    PictureStorySlide} from '@/services/types'
 
 
 // The collection picture stories are illustrated from
@@ -214,6 +214,96 @@ export function illustrated_cover_image(books:string[], style:string,
         .sort(section_canonical_cmp)[0]
     const image_id = first?.chosen[style]?.image_id
     return image_id ? collection_cover_image(style, image_id, credits) : null
+}
+
+
+// The verse range a passage reference covers, as comparable [chapter, verse] bounds. A missing
+// start chapter is the whole book, a missing start verse the start of its chapter, a missing end
+// chapter the start chapter, and a missing end verse the end of the end chapter
+type VerseBound = [number, number]
+function reference_bounds(ref:SectionReference):[VerseBound, VerseBound] {
+    if (ref.start_chapter === null){
+        return [[0, 0], [Infinity, Infinity]]
+    }
+    const end_chapter = ref.end_chapter ?? ref.start_chapter
+    return [[ref.start_chapter, ref.start_verse ?? 0], [end_chapter, ref.end_verse ?? Infinity]]
+}
+
+
+// Whether verse bound a comes before b
+function bound_lt(a:VerseBound, b:VerseBound):boolean {
+    return a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
+}
+
+
+// The reference fields of a passage (or a passage-mode slide) a picture can be suggested for
+export type SectionReference = Pick<ContentPassage,
+    'book'|'start_chapter'|'start_verse'|'end_chapter'|'end_verse'>
+
+
+// A suggested picture: the image to use, and its small copy to show the suggestion by
+export interface SuggestedImage {
+    image:ContentPassageImage
+    thumb:string
+}
+
+
+// The image collections a design's pictures already come from (its content's images and its
+// cover's), most used first, so a suggestion matches the pictures already there
+export function design_collections(blueprint:Pick<Blueprint, 'content'|'cover'>):string[] {
+    const counts = new Map<string, number>()
+    const count = (collection:string|undefined) => {
+        if (collection){
+            counts.set(collection, (counts.get(collection) ?? 0) + 1)
+        }
+    }
+    for (const item of blueprint.content){
+        if (item.type === 'passage'){
+            count(item.image?.credit?.collection)
+        } else if (item.type === 'picture_story'){
+            for (const slide of item.slides){
+                count(slide.image?.credit?.collection)
+            }
+        }
+    }
+    const bg = blueprint.cover?.bg_image
+    count(bg?.kind === 'url' ? bg.credit?.collection : undefined)
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([collection]) => collection)
+}
+
+
+// The picture to suggest for a passage: the one chosen for the section it starts in (or the next
+// section it reaches that has one), from the first collection that pictures any of them, trying
+// `preferred` collections before the rest (in `credits`' order, which is the manifest's), with a
+// small copy to show it by. null when no collection pictures any part of it
+export function suggest_section_image(ref:SectionReference, sections:CollectionSection[],
+        preferred:string[], credits:Record<string, ImageCredit>):SuggestedImage|null {
+    const [start, end] = reference_bounds(ref)
+    const overlapping = sections
+        .filter(section => section.book === ref.book
+            && !bound_lt([section.end_chapter, section.end_verse], start)
+            && !bound_lt(end, [section.start_chapter, section.start_verse]))
+        .sort(section_canonical_cmp)
+    const collections = [...new Set([...preferred, ...Object.keys(credits)])]
+    for (const collection of collections){
+        const image_id = overlapping.find(section => section.chosen[collection])
+            ?.chosen[collection]?.image_id
+        if (image_id){
+            return {image: collection_image_ref(collection, image_id, credits[collection]),
+                thumb: collection_file_url(collection, image_id, 'thumb.avif')}
+        }
+    }
+    return null
+}
+
+
+// Fetch what's needed and suggest a picture for a passage in the open design (see
+// suggest_section_image), preferring the collections its pictures already come from
+export async function fetch_suggested_image(ref:SectionReference,
+        blueprint:Pick<Blueprint, 'content'|'cover'>):Promise<SuggestedImage|null> {
+    const [sections, credits] = await Promise.all([fetch_collection_sections(),
+        fetch_image_credits()])
+    return suggest_section_image(ref, sections, design_collections(blueprint), credits)
 }
 
 

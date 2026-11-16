@@ -430,6 +430,7 @@
   "editor.image.choose_file": "Pilih file...",
   "editor.image.from_url": "Dari URL",
   "editor.image.remove": "Hapus gambar",
+  "editor.image.suggested": "Disarankan",
   "editor.image.upload_failed": "Gambar gagal diunggah",
   "editor.image.uploaded": "Diunggah",
   "editor.image.uploading": "Mengunggah...",

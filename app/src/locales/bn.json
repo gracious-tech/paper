@@ -430,6 +430,7 @@
   "editor.image.choose_file": "ফাইল বেছে নিন...",
   "editor.image.from_url": "URL থেকে",
   "editor.image.remove": "ছবি সরান",
+  "editor.image.suggested": "প্রস্তাবিত",
   "editor.image.upload_failed": "ছবি আপলোড করা যায়নি",
   "editor.image.uploaded": "আপলোড করা",
   "editor.image.uploading": "আপলোড হচ্ছে...",

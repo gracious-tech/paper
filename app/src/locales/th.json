@@ -430,6 +430,7 @@
   "editor.image.choose_file": "เลือกไฟล์...",
   "editor.image.from_url": "จาก URL",
   "editor.image.remove": "นำรูปภาพออก",
+  "editor.image.suggested": "แนะนำ",
   "editor.image.upload_failed": "อัปโหลดรูปภาพไม่สำเร็จ",
   "editor.image.uploaded": "อัปโหลดแล้ว",
   "editor.image.uploading": "กำลังอัปโหลด...",

@@ -430,6 +430,7 @@
   "editor.image.choose_file": "ఫైల్‌ను ఎంచుకోండి...",
   "editor.image.from_url": "URL నుండి",
   "editor.image.remove": "చిత్రాన్ని తొలగించు",
+  "editor.image.suggested": "సూచించినది",
   "editor.image.upload_failed": "చిత్రాన్ని అప్‌లోడ్ చేయడం విఫలమైంది",
   "editor.image.uploaded": "అప్‌లోడ్ చేసినది",
   "editor.image.uploading": "అప్‌లోడ్ అవుతోంది...",

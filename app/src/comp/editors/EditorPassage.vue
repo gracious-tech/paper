@@ -28,7 +28,7 @@ v-card-text(class='flex-grow-1 d-flex flex-column')
     div(class='mb-6')
         v-text-field(v-model='tmp_title_subtitle' variant='underlined' :label='$t("common.subtitle")')
     IconField(v-model:icon='tmp_title_icon')
-    ImageField(v-model:image='tmp_image')
+    ImageField(v-model:image='tmp_image' :reference='tmp_passage')
 
 </template>
 

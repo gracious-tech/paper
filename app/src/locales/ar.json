@@ -430,6 +430,7 @@
   "editor.image.choose_file": "اختر ملفًا...",
   "editor.image.from_url": "من رابط",
   "editor.image.remove": "إزالة الصورة",
+  "editor.image.suggested": "مقترحة",
   "editor.image.upload_failed": "تعذّر رفع الصورة",
   "editor.image.uploaded": "مرفوعة",
   "editor.image.uploading": "جارٍ الرفع...",
