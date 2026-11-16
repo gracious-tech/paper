@@ -38,9 +38,10 @@ import {
     type_preset_image, wizard_auto_title, wizard_first_story,
 } from '@/services/new_design'
 import {seed_cover_preset} from '@/services/cover'
+import {book_icon} from '@/services/icons'
 
 import type {DraftPassage, NewDesignDraft} from '@/services/new_design'
-import type {ContentCustom, ContentPictureStory} from '@/services/types'
+import type {ContentCustom, ContentPictureStory, ContentTitle} from '@/services/types'
 
 
 // A free-text passage line, parsed (or not, without a book)
@@ -171,11 +172,18 @@ describe('build_new_blueprint', () => {
             stories: ['mrk_4:1-9', 'mrk_1:1-8']}
         await build_new_blueprint(draft({...stories, cover: 'photo'}))
         expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith('photo', expect.anything(),
-            {kind: 'url', url: 'img:mrk_1:1-8'})
+            {kind: 'url', url: 'img:mrk_1:1-8'}, true)
         // Other styles have no photo to show
         await build_new_blueprint(draft({...stories, cover: 'icon'}))
         expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith('icon', expect.anything(),
-            null)
+            null, true)
+    })
+
+    it('seeds other types\' covers as not picture stories', async () => {
+        await build_new_blueprint(draft({book_mode: 'passages', passages: [line('l1', 'rom', 8)],
+            cover: 'icon'}))
+        expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith('icon', expect.anything(),
+            null, false)
     })
 
     it('keeps free-text passages in the user\'s order, skipping lines that didn\'t parse', async () => {
@@ -210,6 +218,16 @@ describe('build_new_blueprint', () => {
         // The title prints on the title page; the design's own name stays blank
         expect(JSON.stringify(blueprint.content[0])).toContain('Psalms')
         expect(blueprint.name).toBe('')
+    })
+
+    it('gives a picture story\'s minimal-ink title page its own icon', async () => {
+        const passages = {book_mode: 'passages' as const, passages: [line('l1', 'psa', 23)],
+            cover: 'minimal' as const}
+        const story = await build_new_blueprint(draft({...passages, type: 'picture_story'}))
+        expect((story.content[0] as ContentTitle).title_icon).toBe('game-icons:bookmarklet')
+        // Other types show the first passage's book's icon
+        const regular = await build_new_blueprint(draft(passages))
+        expect((regular.content[0] as ContentTitle).title_icon).toBe(book_icon['psa'])
     })
 
     it('marks a cover\'s title as the user\'s own only when the wizard was given one', async () => {

@@ -25,8 +25,8 @@ import {track_browser_compile} from '@/services/compile_mode'
 import {page_count_guess} from '@/services/state'
 import {content} from '@/services/content'
 import {custom_fonts} from '@/services/custom_fonts'
-import {book_icon} from '@/services/icons'
-import {get_passages, default_title} from '@/services/blueprints'
+import {default_cover_icon} from '@/services/icons'
+import {get_passages, default_title, picture_story_cover_font} from '@/services/blueprints'
 
 import type {EmbedFormState} from 'bookcover-core'
 import type {CustomFont} from 'typst-fonts'
@@ -688,10 +688,12 @@ export function default_cover_preset(blueprint:Blueprint):Record<string, unknown
 // I/O: the photo preset only picks a reference here, bytes (a small copy for preview, the
 // original for a real render) are fetched by the caller. `photo` overrides the photo preset's
 // background (a picture story's own section image), else it's a builtin themed to the book.
+// `picture_story` sets the title, subtitle and author fonts to a picture story's own (see
+// picture_story_cover_font) and the icon style's icon to a picture story's.
 // The wizard's fourth style, Minimal ink, has no cover at all — it's a title page instead
 // (see minimal_cover.ts)
 function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
-        photo:CoverBgImage|null)
+        photo:CoverBgImage|null, picture_story:boolean)
         :{form:Record<string, unknown>, bg_image:CoverBgImage|null} {
 
     // Base: blank values plus the title from the first passage, its book's icon and a credit
@@ -705,6 +707,15 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     // front panel, so raising it can't overflow — long titles just scale back down
     form['title1_size'] = 1.7
 
+    // A picture story's title, subtitle and author in its playful font where the language
+    // allows (the spine follows them in bookcover). The rear blurb keeps bookcover's default
+    if (picture_story){
+        const font = picture_story_cover_font(blueprint.bibles)
+        form['title1_font'] = font
+        form['subtitle_font'] = font
+        form['author_font'] = font
+    }
+
     if (kind === 'pattern'){
         // Full-cover cross vector background (no icon overlay — the background carries the
         // motif itself), tinted per the first included passage's book grouping
@@ -716,7 +727,7 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         return {form, bg_image: null}
     }
     if (kind === 'icon'){
-        form['icon_id'] = passage?.book ? book_icon[passage.book] : 'game-icons:open-book'
+        form['icon_id'] = default_cover_icon(passage?.book, picture_story)
         form['pattern_id'] = 'morphing-diamonds'
         // Tint the background to match the first included passage's book grouping
         if (passage && BOOK_BG_COLOR[passage.book]){
@@ -748,8 +759,8 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
 // upload, it's already durably hosted in the public assets bucket (as is a `photo` from the image
 // collection, see build_cover_preset_form)
 export function seed_cover_preset(kind:CoverPreset, blueprint:Blueprint,
-        photo:CoverBgImage|null = null):CoverConfig{
-    const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo)
+        photo:CoverBgImage|null = null, picture_story = false):CoverConfig{
+    const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
     return {form, bg_image, font_families: [], title_custom: false}
 }
 
@@ -772,8 +783,8 @@ export function apply_name_to_cover(blueprint:Blueprint):void{
 // output format (svg) differ. Its colours still come from bookcover's baked table by the
 // builtin's id (render_cover passes it), so they match what the real cover will get
 export async function render_wizard_cover_preview(kind:CoverPreset, blueprint:Blueprint,
-        photo:CoverBgImage|null = null):Promise<string> {
-    const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo)
+        photo:CoverBgImage|null = null, picture_story = false):Promise<string> {
+    const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
     const cover:CoverConfig = {form, bg_image, font_families: [], title_custom: false}
     // A builtin previews from bookcover's 800px copy; a collection image has only the one
     let image_override:{data:Uint8Array, type:string}|undefined

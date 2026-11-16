@@ -90,7 +90,8 @@ async function render_previews(){
     }
     await Promise.all(kinds.map(async kind => {
         try {
-            const svg = await render_wizard_preview(kind, blueprint, photo)
+            const svg = await render_wizard_preview(kind, blueprint, photo,
+                draft.type === 'picture_story')
             const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}))
             const previous = preview_images[kind]
             preview_images[kind] = url

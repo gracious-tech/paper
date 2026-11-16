@@ -535,6 +535,36 @@ describe('presets', () => {
         expect(cover.seed_cover_preset('pattern', blueprint, photo).bg_image).toBe(null)
     })
 
+    // A picture story's title, subtitle and author are in its own font for every style, while
+    // its blurb and other designs keep bookcover's default
+    it('sets a picture story\'s title, subtitle and author fonts', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({content: [], bibles: ['eng_bsb']})
+        const fonts = (form:Record<string, unknown>) =>
+            [form['title1_font'], form['subtitle_font'], form['author_font'], form['blurb_font']]
+        const default_blurb = cover.default_cover_preset(blueprint)['blurb_font']
+        for (const kind of ['photo', 'pattern', 'icon'] as const){
+            expect(fonts(cover.seed_cover_preset(kind, blueprint, null, true).form))
+                .toEqual(['Playpen Sans', 'Playpen Sans', 'Playpen Sans', default_blurb])
+        }
+        const khmer = make_blueprint({content: [], bibles: ['khm_std']})
+        expect(fonts(cover.seed_cover_preset('photo', khmer, null, true).form))
+            .toEqual(['Noto Sans', 'Noto Sans', 'Noto Sans', default_blurb])
+        expect(fonts(cover.seed_cover_preset('photo', blueprint).form))
+            .toEqual(fonts(cover.default_cover_preset(blueprint)))
+    })
+
+    // A picture story's icon style shows a bookmarked book whatever its first passage
+    it('gives a picture story\'s icon style its own icon', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({content: [{type: 'passage', id: 'p1', book: 'gen',
+            start_chapter: 1, start_verse: null, end_chapter: 1, end_verse: null} as never]})
+        expect(cover.seed_cover_preset('icon', blueprint, null, true).form['icon_id'])
+            .toBe('game-icons:bookmarklet')
+        expect(cover.seed_cover_preset('icon', blueprint).form['icon_id'])
+            .not.toBe('game-icons:bookmarklet')
+    })
+
     // A wizard card renders the front panel as SVG from bookcover's small copy
     it('renders a wizard card\'s front panel from the small copy of its photo', async () => {
         const cover = await load_cached()

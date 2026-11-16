@@ -312,11 +312,11 @@ export function wizard_cover_label(id:NewDesignCover, t:Translate):string{
 // paths render the real thing the style produces — bookcover's front panel for the three cover
 // styles, the opening title page for minimal ink (which has no cover at all)
 export async function render_wizard_preview(id:NewDesignCover, blueprint:Blueprint,
-        photo:CoverBgImage|null = null):Promise<string>{
+        photo:CoverBgImage|null = null, picture_story = false):Promise<string>{
     if (id === 'minimal'){
-        return render_minimal_cover_preview(blueprint)
+        return render_minimal_cover_preview(blueprint, picture_story)
     }
-    return render_wizard_cover_preview(id, blueprint, photo)
+    return render_wizard_cover_preview(id, blueprint, photo, picture_story)
 }
 
 
@@ -588,14 +588,15 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         // Minimal ink has no cover — the content itself opens with a title page and closes with
         // the copyright statement (see minimal_cover.ts). The name falls back through the first
         // content item instead of a cover title (see gen_name_auto)
-        apply_minimal_cover(blueprint)
+        apply_minimal_cover(blueprint, draft.type === 'picture_story')
     } else if (draft.cover){
         // A picture story's photo cover shows its first story's own image (from the same
         // collection as the stories fetched above, all cached by the wizard's earlier steps),
         // else a stock photo themed to the book like any other design
         const photo = draft.cover === 'photo'
             ? (await wizard_first_story(draft))?.photo ?? null : null
-        blueprint.cover = seed_cover_preset(draft.cover, blueprint, photo)
+        blueprint.cover = seed_cover_preset(draft.cover, blueprint, photo,
+            draft.type === 'picture_story')
         blueprint.cover.title_custom = !!wizard_title
     }
     blueprint.name = ''

@@ -13,7 +13,8 @@ import {books_ordered} from '@gracious.tech/bible-references'
 import {get_default_blueprint, clean_blueprint, collect_passage_books, content_preview,
     gen_content_name, picture_story_reference, missing_book_warnings, has_missing_books,
     unit_label, format_dims, format_paper_size, format_service_label, format_pages_label,
-    get_passages, default_title, font_default_for_bibles, default_bible, set_last_used_bible}
+    get_passages, default_title, font_default_for_bibles, default_bible, set_last_used_bible,
+    picture_story_cover_font}
     from '@/services/blueprints'
 
 import {reset_content, set_translations, set_books} from './stubs/content'
@@ -188,6 +189,23 @@ describe('font_default_for_bibles', () => {
         reset_content()
         expect(font_default_for_bibles(['eng_bsb'])).toBe('Source Serif 4')
         expect(font_default_for_bibles(['khm_std'])).toBe('Noto Serif')
+    })
+})
+
+
+describe('picture_story_cover_font', () => {
+
+    // Latin, Greek and Cyrillic languages get the playful font
+    it('uses Playpen Sans for languages it covers', () => {
+        set_translations(['eng_bsb', 'vie_bpt', 'rus_syn'])
+        expect(picture_story_cover_font(['eng_bsb', 'vie_bpt', 'rus_syn'])).toBe('Playpen Sans')
+    })
+
+    // Any other script, or polytonic Ancient Greek, falls back to Noto Sans for the whole cover
+    it('falls back to Noto Sans when any translation is outside its coverage', () => {
+        set_translations(['eng_bsb', 'khm_std', 'grc_sbl'])
+        expect(picture_story_cover_font(['eng_bsb', 'khm_std'])).toBe('Noto Sans')
+        expect(picture_story_cover_font(['grc_sbl'])).toBe('Noto Sans')
     })
 })
 

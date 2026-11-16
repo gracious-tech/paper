@@ -87,3 +87,13 @@ export const book_icon:Record<string, string> = {
     'jud': `game-icons:dead-wood`,        // Fruitless trees
     'rev': `game-icons:pouring-chalice`,  // God's wrath poured out
 }
+
+
+// The icon a new design's cover (or minimal-ink title page) starts with: a bookmarked book for
+// a picture story, else its first passage's book's icon, else an open book
+export function default_cover_icon(book:string|undefined, picture_story:boolean):string{
+    if (picture_story){
+        return 'game-icons:bookmarklet'
+    }
+    return (book && book_icon[book]) || 'game-icons:open-book'
+}

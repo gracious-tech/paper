@@ -188,16 +188,32 @@ const SOURCE_SERIF_LANGS = new Set([
 ])
 
 
+// ISO 639-3 codes of the common languages Playpen Sans can set. Its Latin coverage is broad
+// (Vietnamese, African letters like ɛ ɔ ŋ ɓ ɗ ƙ), plus monotonic Greek and Cyrillic, so it covers
+// every language Source Serif 4's list does except polytonic Ancient Greek
+const PLAYPEN_SANS_LANGS = new Set([...SOURCE_SERIF_LANGS].filter(lang => lang !== 'grc'))
+
+
+// Whether every translation's language is in the given set (a translation that isn't loaded is
+// guessed from its id, which is prefixed with its language code)
+function bibles_in_langs(bibles:readonly string[], langs:ReadonlySet<string>):boolean{
+    return bibles.every(bible => {
+        return langs.has(content.translations?.[bible]?.language ?? bible.slice(0, 3))
+    })
+}
+
+
 // The body-font default for a set of translations: "Source Serif 4" when every translation's
 // language is one it commonly covers (see SOURCE_SERIF_LANGS), else "Noto Serif".
 export function font_default_for_bibles(bibles:readonly string[]):string{
-    for (const bible of bibles){
-        const lang = content.translations?.[bible]?.language ?? bible.slice(0, 3)
-        if (!SOURCE_SERIF_LANGS.has(lang)){
-            return 'Noto Serif'
-        }
-    }
-    return 'Source Serif 4'
+    return bibles_in_langs(bibles, SOURCE_SERIF_LANGS) ? 'Source Serif 4' : 'Noto Serif'
+}
+
+
+// The cover-font default for a picture story's translations: the playful "Playpen Sans" when
+// every translation's language is one it covers (see PLAYPEN_SANS_LANGS), else "Noto Sans"
+export function picture_story_cover_font(bibles:readonly string[]):string{
+    return bibles_in_langs(bibles, PLAYPEN_SANS_LANGS) ? 'Playpen Sans' : 'Noto Sans'
 }
 
 
