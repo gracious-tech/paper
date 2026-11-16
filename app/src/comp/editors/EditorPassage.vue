@@ -42,7 +42,7 @@ import {blue, state} from '@/services/state'
 import {content} from '@/services/content'
 import {generate_token} from '@/services/utils'
 import IconField from '@/comp/editors/assets/IconField.vue'
-// import ImageField from '@/comp/editors/assets/ImageField.vue'
+import ImageField from '@/comp/editors/assets/ImageField.vue'
 import PassageField from '@/comp/editors/assets/PassageField.vue'
 
 import type {ContentPassage, ContentPassageImage} from '@/services/types'
