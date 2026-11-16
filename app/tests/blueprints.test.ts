@@ -491,4 +491,17 @@ describe('get_passages and default_title', () => {
     it('is empty with no name and no passages', () => {
         expect(default_title(make_blueprint({name: '', content: []}))).toBe('')
     })
+
+    it('takes a first picture story\'s own title (its section heading)', () => {
+        const story = (title:string|null) => ({type: 'picture_story' as const, id: 's1', title,
+            title_subtitle: '', title_icon: null, slides: []})
+        expect(default_title(make_blueprint({name: '',
+            content: [story('The Sower'), make_passage('p1', {book: 'tit'})]}))).toBe('The Sower')
+        // An auto title has no text of its own to borrow
+        expect(default_title(make_blueprint({name: '', content: [story(null)]}))).toBe('')
+        // Whichever comes first wins
+        expect(default_title(make_blueprint({name: '',
+            content: [make_passage('p1', {book: 'tit'}), story('The Sower')]})))
+            .toContain('eng_bsb:tit')
+    })
 })

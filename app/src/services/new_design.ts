@@ -2,20 +2,21 @@
 // New-design wizard support: the per-step draft of user selections, the design-type presets,
 // and the assembly of a final Blueprint from a completed draft (only done once, at finish)
 
-import {PassageReference} from '@gracious.tech/fetch-client'
 import {z} from 'zod'
 
 import {content} from '@/services/content'
-import {get_default_blueprint, get_passages, font_default_for_bibles, replace_missing_bibles,
+import {get_default_blueprint, default_title, font_default_for_bibles, replace_missing_bibles,
     default_bible} from '@/services/blueprints'
 import {auto_binding} from '@/services/binding_advice'
 import {seed_cover_preset, render_wizard_cover_preview} from '@/services/cover'
 import {apply_minimal_cover, render_minimal_cover_preview} from '@/services/minimal_cover'
 import {generate_token} from '@/services/utils'
-import {fetch_stories, fetch_image_credits, story_to_slides, story_reference_label,
-    story_canonical_cmp} from '@/services/stories'
+import {fetch_stories, fetch_image_credits, fetch_section_images, story_cover_image,
+    story_to_slides, story_reference_label, story_canonical_cmp} from '@/services/stories'
 
-import type {Blueprint, ContentPassage, ContentPictureStory} from '@/services/types'
+import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
+    from '@/services/types'
+import type {Story} from '@/services/stories'
 import type {Translate} from '@/services/i18n'
 
 
@@ -310,12 +311,31 @@ export function wizard_cover_label(id:NewDesignCover, t:Translate):string{
 // Render a cover style's front panel as an SVG string for the wizard's selection cards. Both
 // paths render the real thing the style produces — bookcover's front panel for the three cover
 // styles, the opening title page for minimal ink (which has no cover at all)
-export async function render_wizard_preview(id:NewDesignCover, blueprint:Blueprint)
-        :Promise<string>{
+export async function render_wizard_preview(id:NewDesignCover, blueprint:Blueprint,
+        photo:CoverBgImage|null = null):Promise<string>{
     if (id === 'minimal'){
         return render_minimal_cover_preview(blueprint)
     }
-    return render_wizard_cover_preview(id, blueprint)
+    return render_wizard_cover_preview(id, blueprint, photo)
+}
+
+
+// The first of a picture-story draft's predefined stories (in canonical order, as they're added)
+// and its section's image, which its cover is titled and illustrated by. null for any other
+// draft, or before a story is chosen
+export async function wizard_first_story(draft:NewDesignDraft)
+        :Promise<{story:Story, photo:CoverBgImage|null}|null>{
+    if (draft.type !== 'picture_story' || draft.book_mode !== 'books' || !draft.stories.length){
+        return null
+    }
+    const [stories, section_images, credits] = await Promise.all(
+        [fetch_stories(), fetch_section_images(), fetch_image_credits()])
+    const selected = new Set(draft.stories)
+    const story = stories.filter(item => selected.has(item.id)).sort(story_canonical_cmp)[0]
+    if (!story){
+        return null
+    }
+    return {story, photo: story_cover_image(story.id, section_images, credits)}
 }
 
 
@@ -368,11 +388,13 @@ function apply_wizard_print_defaults(blueprint:Blueprint, draft:NewDesignDraft,
 // Blueprint exists (that only happens at build_new_blueprint(), the wizard's last step). Only
 // the print/translation fields plus a single representative content item are needed — those are
 // the only fields the cover form-builder reads (title, bibles[0], service_id/size_id/binding_
-// type/ink_type/paper_type). Picture-story stories aren't tied to a single book id, so content
-// stays empty in that mode (the cover preset falls back to an untitled/unthemed preview).
-// The type preset is applied as well, even though the cover doesn't read its style fields, so
-// the derived binding sees the same blueprint build_new_blueprint() will derive it from
-export function wizard_preview_blueprint(draft:NewDesignDraft, pages:number|null = null):Blueprint{
+// type/ink_type/paper_type). Picture-story stories aren't tied to a single book id, so in that
+// mode the content is just the first story (`first_story`, see wizard_first_story), slideless,
+// for its title. The type preset is applied as well, even though the cover doesn't read its
+// style fields, so the derived binding sees the same blueprint build_new_blueprint() will
+// derive it from
+export function wizard_preview_blueprint(draft:NewDesignDraft, pages:number|null = null,
+        first_story:Story|null = null):Blueprint{
     const blueprint = get_default_blueprint()
     Object.assign(blueprint, TYPE_PRESETS.find(preset => preset.id === draft.type)?.diff ?? {})
     blueprint.service_id = draft.service_id ?? blueprint.service_id
@@ -411,23 +433,20 @@ export function wizard_preview_blueprint(draft:NewDesignDraft, pages:number|null
     if (ref_args){
         blueprint.content = [{type: 'passage', id: 'wizard-preview', ...ref_args,
             title: null, title_subtitle: '', title_icon: null} as ContentPassage]
+    } else if (draft.type === 'picture_story' && first_story){
+        blueprint.content = [{type: 'picture_story', id: 'wizard-preview',
+            title: first_story.heading, title_subtitle: '', title_icon: null, slides: []}]
     }
     return blueprint
 }
 
 
 // The title the cover falls back to when the wizard's title field is left blank: the first
-// included passage's reference (e.g. "Titus"), the same fallback default_cover_preset() uses.
-// Empty when there's no single representative passage (e.g. picture-story mode), in which case
-// the field simply has no placeholder text
-export function wizard_auto_title(draft:NewDesignDraft):string{
-    const blueprint = wizard_preview_blueprint(draft)
-    const passage = get_passages(blueprint)[0]
-    if (!passage){
-        return ''
-    }
-    return content.collection.reference_to_string(
-        new PassageReference(passage), blueprint.bibles[0])
+// included passage's reference (e.g. "Titus") or first story's heading, the same fallback
+// default_cover_preset() uses. Empty when there's neither (e.g. picture stories from passages),
+// in which case the field simply has no placeholder text
+export function wizard_auto_title(draft:NewDesignDraft, first_story:Story|null = null):string{
+    return default_title({...wizard_preview_blueprint(draft, null, first_story), name: ''})
 }
 
 
@@ -571,7 +590,12 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         // content item instead of a cover title (see gen_name_auto)
         apply_minimal_cover(blueprint)
     } else if (draft.cover){
-        blueprint.cover = seed_cover_preset(draft.cover, blueprint)
+        // A picture story's photo cover shows its first story's own image (from the same
+        // collection as the stories fetched above, all cached by the wizard's earlier steps),
+        // else a stock photo themed to the book like any other design
+        const photo = draft.cover === 'photo'
+            ? (await wizard_first_story(draft))?.photo ?? null : null
+        blueprint.cover = seed_cover_preset(draft.cover, blueprint, photo)
         blueprint.cover.title_custom = !!wizard_title
     }
     blueprint.name = ''

@@ -111,18 +111,20 @@ const send_init = async () => {
         : default_cover_preset(blue)
 
     // Restore the stored background beside the pure-JSON preset: a builtin by its id alone
-    // (the widget loads its own copy, so nothing is downloaded here), an upload as a File whose
-    // hash is remembered for handle_finished's byte-identity check
+    // (the widget loads its own copy, so nothing is downloaded here), an upload or collection
+    // image as a File whose hash is remembered for handle_finished's byte-identity check, so a
+    // collection image the user leaves alone stays a reference (and keeps its credit)
     let bg_image:File|null = null
     let bg_image_builtin:string|null = null
     sent_bg_hash = null
     if (cover?.bg_image?.kind === 'builtin'){
         bg_image_builtin = cover.bg_image.id
-    } else if (cover?.bg_image?.kind === 'custom'){
+    } else if (cover?.bg_image){
         const image = await load_cover_bg(cover, 'final')
         if (image){
             bg_image = new File([image.data as BlobPart], 'background', {type: image.type})
-            sent_bg_hash = cover.bg_image.hash
+            sent_bg_hash = cover.bg_image.kind === 'custom' ? cover.bg_image.hash
+                : await hash_bytes(image.data)
         }
     }
 

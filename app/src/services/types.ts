@@ -2,7 +2,7 @@
 // The Blueprint (user-selected options) and content-item types live in the core typst package
 // so the same options can drive both the in-browser and server pipelines. Re-exported here so
 // existing `@/services/types` imports keep working.
-export type {Blueprint, CoverConfig, ContentItem, ContentTitle, ContentPassage,
+export type {Blueprint, CoverConfig, CoverBgImage, ContentItem, ContentTitle, ContentPassage,
     ContentPassageImage, ContentImageRef, ImageCredit, ContentCustom, ContentPictureStory,
     PictureStorySlide, ImageStyle, MeasureUnit, TextDir} from 'paper-bible-typst'
 

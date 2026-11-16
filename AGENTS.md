@@ -913,6 +913,15 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   Renders always pass the id as `image_builtin` so colours come from the baked table: previews
   use `BG_PREVIEW_DIR` (`backgrounds/previews_2700/`) plus `image_max_dpi`, the wizard cards
   `backgrounds/previews_800/`, final output the original `backgrounds/<id>`
+- **A picture story's photo cover is a collection image by url** (`{kind: 'url'}` in
+  `CoverBgImage`): its first story's section image from the collection's `sections.json`
+  (`story_cover_image()` in `stories.ts`), with the collection's credit for the copyright
+  statement. `url` is the image's `full.jpg` (full size, since a cover spans a whole spread),
+  `preview_url` its `decent.jpg`, which previews and the wizard cards load instead; story slides
+  inside the book stay on `decent.jpg`, already ample at page width. Like a builtin it's public for good, so versions keep it as a reference; the
+  editor sends it to the widget as bytes and keeps the reference when the same bytes come back,
+  while any change becomes an upload. The server fetches it under the passage-image url rule
+  (`is_fetchable_image_url`, checked in `check_assets()`)
 - **Uploaded bg bytes round-trip unmodified**, and `handle_finished()` in
   `DialogCoverEditor.vue` depends on it: it hashes the returned File to tell an untouched
   background from a new one, so a re-encode on the widget's side would mint a fresh Storage

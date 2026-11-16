@@ -6,7 +6,7 @@ import {default_bible} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
-import type {ImageCredit, PictureStorySlide} from '@/services/types'
+import type {CoverBgImage, ImageCredit, PictureStorySlide} from '@/services/types'
 
 
 // Only collection currently published by the image service
@@ -59,6 +59,7 @@ interface CollectionMeta {
 let stories_promise:Promise<Story[]>|null = null
 let sections_promise:Promise<SectionData>|null = null
 let credits_promise:Promise<Record<string, ImageCredit>>|null = null
+let section_images_promise:Promise<Record<string, string>>|null = null
 
 
 // Fetch the predefined story list (cached after first call)
@@ -98,6 +99,49 @@ export function fetch_image_credits():Promise<Record<string, ImageCredit>> {
             throw error
         })
     return credits_promise
+}
+
+
+// Each section's representative wildbible image id (hand-picked to sum up the section and work
+// on a book cover), keyed by section id, which is also the id of that section's story — from the
+// collection's sections.json (cached after the first success; a failure is retried next call)
+export function fetch_section_images():Promise<Record<string, string>> {
+    section_images_promise ??= fetch(`${image_endpoint}sections.json`)
+        .then(response => {
+            if (!response.ok){
+                throw new Error(`Image collection sections failed: ${response.status}`)
+            }
+            return response.json()
+        })
+        .then((data:{sections:{id:string, chosen:Record<string, {image_id:string}>}[]}) => {
+            const images:Record<string, string> = {}
+            for (const section of data.sections){
+                const image_id = section.chosen[WILDBIBLE]?.image_id
+                if (image_id){
+                    images[section.id] = image_id
+                }
+            }
+            return images
+        })
+        .catch((error:unknown) => {
+            section_images_promise = null
+            throw error
+        })
+    return section_images_promise
+}
+
+
+// A story's cover background: its section's representative image, credited, or null when its
+// section has none. Final renders take the full-size copy, previews the smaller one
+export function story_cover_image(story_id:string, section_images:Record<string, string>,
+        credits:Record<string, ImageCredit>):CoverBgImage|null {
+    const image_id = section_images[story_id]
+    if (!image_id){
+        return null
+    }
+    const credit = credits[WILDBIBLE]
+    return {kind: 'url', url: story_image_url(WILDBIBLE, image_id, 'full'),
+        preview_url: story_image_url(WILDBIBLE, image_id), ...(credit ? {credit} : {})}
 }
 
 
@@ -163,10 +207,12 @@ export function story_reference_label(story:Story):string {
 }
 
 
-// Build the fetchable URL for one of the image service's images (always the 'decent' variant —
-// Typst's image loader doesn't recognise avif, see typst/src/image_cache.ts)
-function story_image_url(collection:string, image_id:string):string {
-    return `${image_endpoint}${collection}/${image_id}/decent.jpg`
+// Build the fetchable URL for one of the image service's images, as JPEG since Typst can't read
+// avif (see typst/src/image_cache.ts): 'decent' (1920px max) suits pages and previews, 'full'
+// (the original's full size) a cover printed across a whole spread
+function story_image_url(collection:string, image_id:string,
+        variant:'decent'|'full' = 'decent'):string {
+    return `${image_endpoint}${collection}/${image_id}/${variant}.jpg`
 }
 
 

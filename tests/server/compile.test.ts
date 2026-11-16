@@ -155,8 +155,18 @@ describe('check_assets', () => {
     })
 
     it('refuses a background of no known shape', () => {
-        for (const bg_image of ['hills.jpg', {kind: 'url', url: 'https://example.com/x.jpg'}, {}]){
+        for (const bg_image of ['hills.jpg', {kind: 'remote', url: 'https://example.com/x.jpg'},
+                {}]){
             expect(check_assets(with_bg(bg_image), [], PREFIX)).toBe('bad_cover_image')
+        }
+    })
+
+    it('holds a collection-image background to the passage-image url rule', () => {
+        expect(check_assets(with_bg({kind: 'url', url: 'https://example.com/x.jpg'}), [], PREFIX))
+            .toBe(null)
+        // Refused even in dev, which allows plain http for the Storage emulator
+        for (const url of ['file:///etc/passwd', 'ftp://example.com/x.jpg', 'not a url', 7]){
+            expect(check_assets(with_bg({kind: 'url', url}), [], PREFIX)).toBe('bad_image_url')
         }
     })
 

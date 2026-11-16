@@ -7,7 +7,7 @@ import {Timestamp, FieldValue} from 'firebase-admin/firestore'
 import {PDFDocument} from 'pdf-lib'
 import {PDF_LIFETIME_MS, COMPILE_STATS_LIFETIME_MS,
     cover_form_for_render, is_builtin_background, is_known_builtin_background,
-    is_fetchable_image_url, sniff_image_mime, doc_has_copyright,
+    is_fetchable_image_url, fetch_image_bytes, sniff_image_mime, doc_has_copyright,
     cover_typst_substitutions, version_assets_prefix,
     migrate_version_blueprint, cover_prints_split} from 'paper-bible-typst'
 import {compile_pdf_from_blueprint} from 'paper-bible-typst-node'
@@ -122,6 +122,11 @@ async function render_cover_files<T>(blueprint:Blueprint, custom_fonts:CustomFon
                 ? `.${sniffed.slice('image/'.length).replace('jpeg', 'jpg')}`
                 : cover.bg_image.path.slice(cover.bg_image.path.lastIndexOf('.'))
             await writeFile(path.join(tmp_dir, `background${ext}`), bg_bytes)
+        } else if (cover.bg_image?.kind === 'url'){
+            // A collection image, fetched size-capped like a passage image. Its url was checked
+            // by check_assets() before the compile was accepted
+            const {bytes, ext} = await fetch_image_bytes(cover.bg_image.url)
+            await writeFile(path.join(tmp_dir, `background.${ext}`), bytes)
         } else if (cover.bg_image?.kind === 'builtin'){
             // The id is client-controlled and about to become a filesystem path against the
             // assets dir, so it must name a background bookcover actually ships (which also
@@ -270,6 +275,12 @@ export function check_assets(blueprint:Blueprint, fonts_meta:StoredFontMeta[],
             const id = rec['id']
             if (typeof id !== 'string' || !is_builtin_background(id)){
                 return 'bad_cover_image'
+            }
+        } else if (rec['kind'] === 'url'){
+            // Fetched by the compile, so held to the same rule as passage images below
+            const url = rec['url']
+            if (typeof url !== 'string' || !is_fetchable_image_url(url, config.dev)){
+                return 'bad_image_url'
             }
         } else {
             return 'bad_cover_image'

@@ -18,17 +18,26 @@ vi.mock('@/services/cover', () => ({
 vi.mock('@/services/typst', () => ({typst_generator: {value: null}}))
 vi.mock('@/services/custom_fonts', () => ({get_custom_font_styles: () => []}))
 vi.mock('@/services/stories', () => ({
-    fetch_stories: vi.fn(async () => []),
+    fetch_stories: vi.fn(async () => [
+        {id: 'mrk_4:1-9', heading: 'The Sower', book: 'mrk', start_chapter: 4},
+        {id: 'mrk_1:1-8', heading: 'John the Baptist', book: 'mrk', start_chapter: 1},
+    ]),
+    fetch_image_credits: vi.fn(async () => ({})),
+    fetch_section_images: vi.fn(async () => ({})),
+    story_cover_image: vi.fn((id:string) => ({kind: 'url', url: `img:${id}`})),
     story_to_slides: vi.fn(() => []),
     story_reference_label: vi.fn(() => ''),
-    story_canonical_cmp: vi.fn(() => 0),
+    story_canonical_cmp: vi.fn((a:{start_chapter:number}, b:{start_chapter:number}) => {
+        return a.start_chapter - b.start_chapter
+    }),
 }))
 
 
 import {
     build_new_blueprint, clean_wizard_draft, get_default_draft, read_wizard_state,
-    type_preset_image, wizard_auto_title,
+    type_preset_image, wizard_auto_title, wizard_first_story,
 } from '@/services/new_design'
+import {seed_cover_preset} from '@/services/cover'
 
 import type {DraftPassage, NewDesignDraft} from '@/services/new_design'
 import type {ContentCustom, ContentPictureStory} from '@/services/types'
@@ -128,7 +137,46 @@ describe('wizard_auto_title', () => {
 })
 
 
+describe('wizard_first_story', () => {
+
+    it('picks the first chosen story in canonical order, with its section image', async () => {
+        const first = await wizard_first_story(draft({type: 'picture_story', book_mode: 'books',
+            stories: ['mrk_4:1-9', 'mrk_1:1-8']}))
+        expect(first?.story.heading).toBe('John the Baptist')
+        expect(first?.photo).toEqual({kind: 'url', url: 'img:mrk_1:1-8'})
+    })
+
+    it('is null for other types, stories from passages, or none chosen', async () => {
+        expect(await wizard_first_story(draft({stories: ['mrk_1:1-8']}))).toBe(null)
+        expect(await wizard_first_story(draft({type: 'picture_story', book_mode: 'passages',
+            stories: ['mrk_1:1-8']}))).toBe(null)
+        expect(await wizard_first_story(draft({type: 'picture_story', book_mode: 'books'})))
+            .toBe(null)
+    })
+
+    it('gives the title field the first story\'s heading as its placeholder', async () => {
+        const story_draft = draft({type: 'picture_story', book_mode: 'books',
+            stories: ['mrk_4:1-9']})
+        const first = await wizard_first_story(story_draft)
+        expect(wizard_auto_title(story_draft, first?.story ?? null)).toBe('The Sower')
+    })
+
+})
+
+
 describe('build_new_blueprint', () => {
+
+    it('gives a picture story\'s photo cover its first story\'s image', async () => {
+        const stories = {type: 'picture_story' as const, book_mode: 'books' as const,
+            stories: ['mrk_4:1-9', 'mrk_1:1-8']}
+        await build_new_blueprint(draft({...stories, cover: 'photo'}))
+        expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith('photo', expect.anything(),
+            {kind: 'url', url: 'img:mrk_1:1-8'})
+        // Other styles have no photo to show
+        await build_new_blueprint(draft({...stories, cover: 'icon'}))
+        expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith('icon', expect.anything(),
+            null)
+    })
 
     it('keeps free-text passages in the user\'s order, skipping lines that didn\'t parse', async () => {
         const blueprint = await build_new_blueprint(draft({book_mode: 'passages', passages: [

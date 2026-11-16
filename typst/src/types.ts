@@ -341,12 +341,16 @@ export type ProgressFn = (event:ProgressEvent) => void
 // in-browser and server (Node) pipelines.
 
 
-// A cover's background image: either one of bookcover's own known builtin stock photos
-// (assets bucket's backgrounds/<id>, immutable and publicly hosted — never uploaded or
-// snapshotted by this app) or a real user upload (Storage path + content hash)
+// A cover's background image: one of bookcover's own known builtin stock photos (assets
+// bucket's backgrounds/<id>, immutable and publicly hosted — never uploaded or snapshotted by
+// this app), a real user upload (Storage path + content hash), or an image from the image
+// collection by its url (publicly hosted for good like a builtin, so never snapshotted either):
+// `url` is the full-size copy final renders use, `preview_url` a smaller one for previews, and
+// `credit` the collection's, for the copyright statement
 export type CoverBgImage =
     {kind:'builtin', id:string} |
-    {kind:'custom', path:string, hash:string}
+    {kind:'custom', path:string, hash:string} |
+    {kind:'url', url:string, preview_url?:string, credit?:ImageCredit}
 
 
 // Optional book cover, created via the embedded bookcover widget. `form` is the

@@ -54,7 +54,7 @@ export {make_blueprint_schema, clean_content_items, cover_config_schema} from '.
 
 // Cover render helpers (blueprint size overlay + render cache key) and the shape check that
 // bounds any builtin background reference
-export {cover_form_for_render, cover_render_key, is_builtin_background,
+export {cover_bg_key, cover_form_for_render, cover_render_key, is_builtin_background,
     is_known_builtin_background, cover_page_geometry, crop_cover_svg, cover_prints_split}
     from './cover.js'
 export type {CoverPageGeometry} from './cover.js'
@@ -71,7 +71,8 @@ export {PATTERNS} from './generated/patterns.js'
 // Whether a passage image's url is one a server-side compile may fetch — the content list is
 // client-written, so the compile service checks every url before accepting a version. Plus the
 // magic-number check that decides an image's real format whatever its name or type says
-export {is_fetchable_image_url, MAX_IMAGE_BYTES, sniff_image_mime} from './image_cache.js'
+export {fetch_image_bytes, is_fetchable_image_url, MAX_IMAGE_BYTES, sniff_image_mime}
+    from './image_cache.js'
 
 // Custom-page prose helpers (ProseMirror → Typst + the auto-copyright marker)
 export {prose_to_typst, prose_to_text, doc_has_copyright, replace_copyright_marker,

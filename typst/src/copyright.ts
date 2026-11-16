@@ -44,15 +44,22 @@ const STATEMENT = {
 } as const
 
 
-// Every image collection the blueprint's content draws on, once each in order of first use. An
-// image's own credit is checked before its unmasked original's, though a masked copy carries both
+// Every image collection the blueprint draws on (its cover's background first, then its
+// content), once each in order of first use. An image's own credit is checked before its
+// unmasked original's, though a masked copy carries both
 function image_credits(blue:Blueprint):ImageCredit[] {
     const found = new Map<string, ImageCredit>()
-    const add = (image:ContentPassageImage|null) => {
-        const credit = image?.credit ?? image?.original?.credit
+    const add_credit = (credit:ImageCredit|undefined) => {
         if (credit && !found.has(credit.collection)){
             found.set(credit.collection, credit)
         }
+    }
+    const add = (image:ContentPassageImage|null) => {
+        add_credit(image?.credit ?? image?.original?.credit)
+    }
+    const bg = blue.cover?.bg_image
+    if (bg?.kind === 'url'){
+        add_credit(bg.credit)
     }
     for (const item of blue.content){
         if (item.type === 'passage'){

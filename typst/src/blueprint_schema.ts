@@ -131,6 +131,9 @@ const content_picture_story_schema = z.object({
 const cover_bg_image_schema = z.discriminatedUnion('kind', [
     z.object({kind: z.literal('builtin'), id: z.string().refine(is_builtin_background)}),
     z.object({kind: z.literal('custom'), path: z.string(), hash: z.string()}),
+    z.object({kind: z.literal('url'), url: z.string().min(1),
+        preview_url: z.string().min(1).optional().catch(undefined),
+        credit: image_credit_schema.optional().catch(undefined)}),
 ])
 export const cover_config_schema = z.object({
     form: z.record(z.string(), z.unknown()),

@@ -211,6 +211,16 @@ describe('image rows', () => {
         expect(out).toContain('Images — Sweet Publishing')
     })
 
+    it('credits a collection image used as the cover\'s background, ahead of the content', () => {
+        const blue = story_blueprint([make_image(make_credit('sweetpub'))], {cover: {form: {},
+            font_families: [], title_custom: false, bg_image: {kind: 'url', url: 'x',
+                credit: make_credit('wildbible', {attribution: 'Wild Bible'})}}})
+        const out = gen_copyright_typst(blue, RESOURCES)
+        expect(out.indexOf('Images — Wild Bible')).toBeGreaterThan(-1)
+        expect(out.indexOf('Images — Wild Bible'))
+            .toBeLessThan(out.indexOf('Images — Sweet Publishing'))
+    })
+
     it('adds nothing for images without a credit (uploads, other URLs)', () => {
         const out = gen_copyright_typst(story_blueprint([make_image(), null]), RESOURCES)
         expect(out).not.toContain('Images —')

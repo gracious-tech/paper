@@ -142,7 +142,7 @@ async function read_capped(response:Response, url:string, max:number):Promise<Ui
 
 
 // Fetch an image's bytes + extension, cached by URL
-async function fetch_image_bytes(url:string):Promise<{bytes:Uint8Array, ext:string}> {
+export async function fetch_image_bytes(url:string):Promise<{bytes:Uint8Array, ext:string}> {
     const cached = image_cache.get(url)
     if (cached) {
         return cached

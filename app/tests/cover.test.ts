@@ -214,7 +214,7 @@ describe('rendering through the worker', () => {
         await cover.render_cover_pdf(blueprint, 100, 'final')
         const [preview, final] = posted.filter(message => message.action === 'generate')
         expect(preview).toMatchObject({image_builtin: 'hills.jpg', image_max_dpi: 192,
-            format: 'pdf', image: {type: 'image/jpeg', key: 'preview:hills.jpg'}})
+            format: 'pdf', image: {type: 'image/jpeg', key: 'preview:builtin:hills.jpg'}})
         expect(final!['image_max_dpi']).toBeUndefined()
         expect(fetched).toEqual([
             'https://assets.test/backgrounds/previews_2700/hills.jpg',
@@ -379,6 +379,24 @@ describe('backgrounds', () => {
         expect(storage.getBytes).toHaveBeenCalledOnce()
     })
 
+    // A collection image previews from its small copy and prints from its full one
+    it('loads a collection background\'s small copy to preview, its full one for print',
+            async () => {
+        const cover = await load_cached()
+        const config = {bg_image: {kind: 'url', url: 'https://images.test/w/a/full.jpg',
+            preview_url: 'https://images.test/w/a/decent.jpg'}} as CoverConfig
+        fetched.length = 0
+        await cover.load_cover_bg(config, 'preview')
+        await cover.load_cover_bg(config, 'final')
+        expect(fetched).toEqual(['https://images.test/w/a/decent.jpg',
+            'https://images.test/w/a/full.jpg'])
+        // Without a small copy, previews use the full one
+        fetched.length = 0
+        const bare = {bg_image: {kind: 'url', url: 'https://images.test/w/b/full.jpg'}}
+        await cover.load_cover_bg(bare as CoverConfig, 'preview')
+        expect(fetched).toEqual(['https://images.test/w/b/full.jpg'])
+    })
+
     // No background, nothing to load
     it('loads nothing for a cover without a background', async () => {
         const cover = await load_cached()
@@ -505,13 +523,23 @@ describe('presets', () => {
         expect(cover.seed_cover_preset('icon', empty).form['icon_id']).toBe('game-icons:open-book')
     })
 
+    // A picture story's own image replaces the stock photo, but only for the photo style
+    it('seeds the photo style with a given photo instead of a stock one', async () => {
+        const cover = await load_cached()
+        const photo = {kind: 'url' as const, url: 'https://images.test/wildbible/mrk_1:1/decent.jpg'}
+        const blueprint = make_blueprint({content: []})
+        expect(cover.seed_cover_preset('photo', blueprint, photo).bg_image).toEqual(photo)
+        expect(cover.seed_cover_preset('pattern', blueprint, photo).bg_image).toBe(null)
+    })
+
     // A wizard card renders the front panel as SVG from bookcover's small copy
     it('renders a wizard card\'s front panel from the small copy of its photo', async () => {
         const cover = await load_cached()
         const svg = await cover.render_wizard_cover_preview('photo', make_blueprint({content: []}))
         expect(svg).toBe('front#1')
         expect(fetched).toEqual(['https://assets.test/backgrounds/previews_800/cross_sun.jpg'])
-        expect(posted[1]).toMatchObject({format: 'svg', image: {key: 'override:cross_sun.jpg'}})
+        expect(posted[1]).toMatchObject({format: 'svg',
+            image: {key: 'override:builtin:cross_sun.jpg'}})
 
         // A pattern card has nothing to fetch
         fetched.length = 0

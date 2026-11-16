@@ -14,10 +14,10 @@ import {make_blank_form_values, asset_path, BACKGROUNDS_DIR, BG_PREVIEW_DIR,
     font_families_in_form, find_vector_background, load_vector_background_svg,
     recolor_vector_svg, generate_palette, hex_override_to_hsl, VECTOR_BG_AUTO_COLOR}
     from 'bookcover-core'
-import {cover_form_for_render, cover_render_key, doc_has_copyright, cover_typst_substitutions,
-    COPYRIGHT_MARKER, resolve_reading_trim, convert_unit, COVER_TITLE_KEY, design_assets_prefix,
-    to_version_asset, to_design_asset, asset_basename, sniff_image_mime, cover_prints_split}
-    from 'paper-bible-typst'
+import {cover_bg_key, cover_form_for_render, cover_render_key, doc_has_copyright,
+    cover_typst_substitutions, COPYRIGHT_MARKER, resolve_reading_trim, convert_unit,
+    COVER_TITLE_KEY, design_assets_prefix, to_version_asset, to_design_asset, asset_basename,
+    sniff_image_mime, cover_prints_split} from 'paper-bible-typst'
 
 import {firebase_storage} from '@/services/firebase'
 import {ASSETS_PREFIX} from '@/services/typst'
@@ -32,7 +32,7 @@ import type {EmbedFormState} from 'bookcover-core'
 import type {CustomFont} from 'typst-fonts'
 import type {PmDoc} from 'paper-bible-typst'
 import type {AssetCopy} from '@/services/design_assets'
-import type {Blueprint, CoverConfig} from '@/services/types'
+import type {Blueprint, CoverBgImage, CoverConfig} from '@/services/types'
 import type {CoverWorkerRequest, CoverWorkerResponse, CoverRenderResult, DistributiveOmit}
     from './cover_worker'
 
@@ -382,12 +382,17 @@ export async function load_cover_bg(cover:CoverConfig, quality:CoverQuality)
     if (!bg){
         return null
     }
+    // A collection image previews from its smaller copy when it has one, like a builtin
+    const url_for_quality = bg.kind === 'url' && quality === 'preview'
+        ? bg.preview_url ?? bg.url : bg.kind === 'url' ? bg.url : ''
     const [key, name, fetch_bytes]:[string, string, () => Promise<Uint8Array>] =
         bg.kind === 'builtin'
             ? [`${quality}:${bg.id}`, bg.id,
                 () => fetch_bytes_from(quality === 'preview'
                     ? asset_path(ASSETS_PREFIX, BG_PREVIEW_DIR + bg.id)
                     : asset_path(ASSETS_PREFIX, BACKGROUNDS_DIR, bg.id))]
+            : bg.kind === 'url'
+            ? [`url:${url_for_quality}`, url_for_quality, () => fetch_bytes_from(url_for_quality)]
             : [bg.hash, bg.path,
                 () => getBytes(storage_ref(firebase_storage, bg.path))
                     .then(buf => new Uint8Array(buf))]
@@ -509,8 +514,7 @@ async function render_cover(blueprint:Blueprint, page_count:number, fonts?:Custo
     // colours match the final output's (and no live pixel decode is needed)
     const image_builtin = cover.bg_image?.kind === 'builtin' ? cover.bg_image.id : undefined
     // A stable identity for exactly these bytes (see image.key in cover_worker.ts)
-    const image_key = (opts?.image_override ? 'override' : quality) + ':'
-        + (image_builtin ?? (cover.bg_image?.kind === 'custom' ? cover.bg_image.hash : ''))
+    const image_key = (opts?.image_override ? 'override' : quality) + ':' + cover_bg_key(cover)
     // Deep-clone: `cover.form` is Vue-reactive, and a shallow spread (cover_form_for_render)
     // leaves nested values (e.g. the blurb doc) wrapped in Proxies — postMessage's structured
     // clone rejects Proxy objects outright, so the worker call must get plain data only.
@@ -679,14 +683,16 @@ export function default_cover_preset(blueprint:Blueprint):Record<string, unknown
 }
 
 
-// Build the form for the new-design wizard's Photo / Pattern / Icon presets, plus the builtin
-// background id for the photo preset — shared by seed_cover_preset() and
-// render_wizard_cover_preview(). No I/O: the photo preset only picks a filename here, bytes
-// (a small copy for preview, the original for a real render) are fetched by the caller.
+// Build the form for the new-design wizard's Photo / Pattern / Icon presets, plus the photo
+// preset's background — shared by seed_cover_preset() and render_wizard_cover_preview(). No
+// I/O: the photo preset only picks a reference here, bytes (a small copy for preview, the
+// original for a real render) are fetched by the caller. `photo` overrides the photo preset's
+// background (a picture story's own section image), else it's a builtin themed to the book.
 // The wizard's fourth style, Minimal ink, has no cover at all — it's a title page instead
 // (see minimal_cover.ts)
-function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint)
-        :{form:Record<string, unknown>, bg_image_id:string|null} {
+function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
+        photo:CoverBgImage|null)
+        :{form:Record<string, unknown>, bg_image:CoverBgImage|null} {
 
     // Base: blank values plus the title from the first passage, its book's icon and a credit
     // blurb (icon preset uses this as-is)
@@ -707,7 +713,7 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint)
         if (bg_color){
             form['bg_color'] = bg_color
         }
-        return {form, bg_image_id: null}
+        return {form, bg_image: null}
     }
     if (kind === 'icon'){
         form['icon_id'] = passage?.book ? book_icon[passage.book] : 'game-icons:open-book'
@@ -716,16 +722,16 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint)
         if (passage && BOOK_BG_COLOR[passage.book]){
             form['bg_color'] = BOOK_BG_COLOR[passage.book]
         }
-        return {form, bg_image_id: null}
+        return {form, bg_image: null}
     }
     if (kind === 'photo'){
-        // Full-spread photo mode. Prefer a background themed to the first included passage's
-        // book, falling back to a fixed default when there isn't one
+        // Full-spread photo mode. Prefer the given photo, else a background themed to the first
+        // included passage's book, falling back to a fixed default when there isn't one
         form['bg_image_coverage'] = 'full'
         const filename = (passage && BOOK_BG_PHOTO[passage.book]) || DEFAULT_BG_PHOTO
-        return {form, bg_image_id: filename}
+        return {form, bg_image: photo ?? {kind: 'builtin', id: filename}}
     }
-    return {form, bg_image_id: null}
+    return {form, bg_image: null}
 }
 
 
@@ -733,11 +739,12 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint)
 // form the user refines later in the cover widget (DialogCoverEditor round-trips cover.form
 // through cover_form_for_render on open, so any full form shape here reopens cleanly there).
 // The photo preset references a builtin stock/thematic background directly — no fetch, no
-// upload, it's already durably hosted in the public assets bucket
-export function seed_cover_preset(kind:CoverPreset, blueprint:Blueprint):CoverConfig{
-    const {form, bg_image_id} = build_cover_preset_form(kind, blueprint)
-    return {form, bg_image: bg_image_id ? {kind: 'builtin', id: bg_image_id} : null,
-        font_families: [], title_custom: false}
+// upload, it's already durably hosted in the public assets bucket (as is a `photo` from the image
+// collection, see build_cover_preset_form)
+export function seed_cover_preset(kind:CoverPreset, blueprint:Blueprint,
+        photo:CoverBgImage|null = null):CoverConfig{
+    const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo)
+    return {form, bg_image, font_families: [], title_custom: false}
 }
 
 
@@ -758,16 +765,15 @@ export function apply_name_to_cover(blueprint:Blueprint):void{
 // render_cover() as real creation/compiling; only the image copy (bookcover's 800px one) and
 // output format (svg) differ. Its colours still come from bookcover's baked table by the
 // builtin's id (render_cover passes it), so they match what the real cover will get
-export async function render_wizard_cover_preview(kind:CoverPreset, blueprint:Blueprint)
-        :Promise<string> {
-    const {form, bg_image_id} = build_cover_preset_form(kind, blueprint)
-    const cover:CoverConfig = {form,
-        bg_image: bg_image_id ? {kind: 'builtin', id: bg_image_id} : null, font_families: [],
-        title_custom: false}
+export async function render_wizard_cover_preview(kind:CoverPreset, blueprint:Blueprint,
+        photo:CoverBgImage|null = null):Promise<string> {
+    const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo)
+    const cover:CoverConfig = {form, bg_image, font_families: [], title_custom: false}
+    // A builtin previews from bookcover's 800px copy; a collection image has only the one
     let image_override:{data:Uint8Array, type:string}|undefined
-    if (bg_image_id){
-        image_override = {data: await fetch_bytes_from(builtin_bg_800_url(bg_image_id)),
-            type: bg_mime_for(bg_image_id)}
+    if (bg_image?.kind === 'builtin'){
+        image_override = {data: await fetch_bytes_from(builtin_bg_800_url(bg_image.id)),
+            type: bg_mime_for(bg_image.id)}
     }
     const result = await render_cover({...blueprint, cover}, page_count_guess(), undefined,
         {format: 'svg', quality: 'preview', ...image_override && {image_override}})
@@ -788,9 +794,9 @@ export function plan_version_cover(design_id:string, blueprint:Blueprint)
         return {frozen: null, copies: []}
     }
     const frozen = cloneDeep(toRaw(cover))
-    // A builtin background is already durably hosted in the public assets bucket, so it's kept
-    // as a reference rather than snapshotted
-    if (!cover.bg_image || cover.bg_image.kind === 'builtin'){
+    // A builtin or collection background is already durably hosted in public, so it's kept as
+    // a reference rather than snapshotted
+    if (!cover.bg_image || cover.bg_image.kind !== 'custom'){
         return {frozen, copies: []}
     }
     const path = to_version_asset(cover.bg_image.path, design_id)

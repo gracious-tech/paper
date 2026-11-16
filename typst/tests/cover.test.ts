@@ -48,6 +48,43 @@ describe('cover_render_key', () => {
         expect(builtin).not.toBe(custom)
     })
 
+    it('identifies a collection image by its url', () => {
+        const key = (url:string) => cover_render_key(make_cover({kind: 'url', url}),
+            minimal_blueprint, 100)
+        expect(key('https://x.test/a.jpg')).toBe(key('https://x.test/a.jpg'))
+        expect(key('https://x.test/a.jpg')).not.toBe(key('https://x.test/b.jpg'))
+    })
+
+})
+
+
+describe('cover_config_schema url backgrounds', () => {
+
+    const credit = {collection: 'wildbible', attribution: 'Wild Bible', license: 'custom-nc',
+        license_name: 'Max7 non-commercial license'}
+    const parse = (bg_image:unknown) => cover_config_schema.parse(
+        {form: {}, bg_image, font_families: [], title_custom: false}).bg_image
+
+    it('keeps a collection image and its credit', () => {
+        expect(parse({kind: 'url', url: 'https://x.test/a.jpg', credit}))
+            .toEqual({kind: 'url', url: 'https://x.test/a.jpg', credit})
+    })
+
+    it('keeps a preview copy\'s url beside the full one', () => {
+        expect(parse({kind: 'url', url: 'https://x.test/full.jpg',
+            preview_url: 'https://x.test/decent.jpg'})).toEqual({kind: 'url',
+            url: 'https://x.test/full.jpg', preview_url: 'https://x.test/decent.jpg'})
+    })
+
+    it('drops a malformed credit but keeps the image', () => {
+        expect(parse({kind: 'url', url: 'https://x.test/a.jpg', credit: {collection: 'x'}}))
+            .toEqual({kind: 'url', url: 'https://x.test/a.jpg'})
+    })
+
+    it('drops a url background with no url', () => {
+        expect(parse({kind: 'url', url: ''})).toBe(null)
+    })
+
 })
 
 

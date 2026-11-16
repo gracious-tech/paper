@@ -116,14 +116,23 @@ export function cover_prints_split(blueprint:Blueprint):boolean{
 }
 
 
+// A stable identity for a cover's bg image (empty when it has none): a builtin by its id, an
+// upload by its content hash, a collection image by its url (whose content never changes)
+export function cover_bg_key(cover:CoverConfig):string{
+    const bg = cover.bg_image
+    if (!bg){
+        return ''
+    }
+    return bg.kind === 'builtin' ? `builtin:${bg.id}`
+        : bg.kind === 'custom' ? `custom:${bg.hash}` : `url:${bg.url}`
+}
+
+
 // Stable cache key for a rendered cover — identical keys guarantee identical output bytes
 // (same resolved form, same bg image, same font set), so book-only edits reuse the render
 export function cover_render_key(cover:CoverConfig, blueprint:Blueprint,
         page_count:number):string{
-    const bg_key = cover.bg_image
-        ? cover.bg_image.kind === 'builtin' ? `builtin:${cover.bg_image.id}`
-            : `custom:${cover.bg_image.hash}`
-        : ''
+    const bg_key = cover_bg_key(cover)
     return JSON.stringify(cover_form_for_render(cover, blueprint, page_count))
         + '|' + bg_key
         + '|' + cover.font_families.join(',')

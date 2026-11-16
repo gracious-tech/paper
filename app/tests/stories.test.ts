@@ -5,9 +5,9 @@
 import {describe, it, expect, afterEach, vi} from 'vitest'
 
 import {content, reset_content} from './stubs/content'
-import {fetch_stories, fetch_image_credits, credit_for_image_url, get_story_significance,
-    image_endpoint, license_display_name, story_canonical_cmp, story_reference_label,
-    story_to_slides} from '@/services/stories'
+import {fetch_stories, fetch_image_credits, fetch_section_images, credit_for_image_url,
+    get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
+    story_cover_image, story_reference_label, story_to_slides} from '@/services/stories'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
 import type {Story, StoryVerse} from '@/services/stories'
@@ -237,6 +237,32 @@ describe('fetch_image_credits / credit_for_image_url', () => {
         expect(await credit_for_image_url('https://example.org/sweetpub/x.jpg')).toBe(null)
         expect(fetch).toHaveBeenCalledTimes(1)
         expect(fetch).toHaveBeenCalledWith(`${image_endpoint}manifest.json`)
+    })
+
+})
+
+
+describe('fetch_section_images / story_cover_image', () => {
+
+    it('maps each section to its chosen wildbible image, skipping sections without one', async () => {
+        const fetch = vi.fn(async () => new Response(JSON.stringify({sections: [
+            {id: 'mrk_1:1-8', chosen: {wildbible: {image_id: 'mrk_1:4'},
+                sweetpub: {image_id: 'mrk_1:2'}}},
+            {id: 'gen_1:1-31', chosen: {sweetpub: {image_id: 'gen_1:1'}}},
+        ]})))
+        vi.stubGlobal('fetch', fetch)
+        const images = await fetch_section_images()
+        expect(images).toEqual({'mrk_1:1-8': 'mrk_1:4'})
+        expect(fetch).toHaveBeenCalledWith(`${image_endpoint}sections.json`)
+    })
+
+    it('makes a credited url background of a story\'s section image', () => {
+        const credit:ImageCredit = {collection: 'wildbible', attribution: 'Wild Bible',
+            license: 'custom-nc', license_name: 'Max7 non-commercial license'}
+        expect(story_cover_image('mrk_1:1-8', {'mrk_1:1-8': 'mrk_1:4'}, {wildbible: credit}))
+            .toEqual({kind: 'url', url: `${image_endpoint}wildbible/mrk_1:4/full.jpg`,
+                preview_url: `${image_endpoint}wildbible/mrk_1:4/decent.jpg`, credit})
+        expect(story_cover_image('mrk_9:1', {'mrk_1:1-8': 'mrk_1:4'}, {})).toBe(null)
     })
 
 })
