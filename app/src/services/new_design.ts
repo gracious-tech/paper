@@ -12,9 +12,10 @@ import {auto_binding} from '@/services/binding_advice'
 import {seed_cover_preset, render_wizard_cover_preview} from '@/services/cover'
 import {apply_minimal_cover, render_minimal_cover_preview} from '@/services/minimal_cover'
 import {generate_token} from '@/services/utils'
-import {fetch_stories, fetch_image_credits, fetch_section_images, story_cover_image,
-    story_to_slides, story_reference_label, story_canonical_cmp, fetch_collection_sections,
-    illustrated_book_passages, illustrated_cover_image} from '@/services/stories'
+import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
+    story_cover_image, story_to_slides, story_reference_label, story_canonical_cmp,
+    fetch_collection_sections, illustrated_book_passages, illustrated_cover_image}
+    from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
     from '@/services/types'
@@ -375,13 +376,13 @@ export async function wizard_first_story(draft:NewDesignDraft)
         return null
     }
     const [stories, section_images, credits] = await Promise.all(
-        [fetch_stories(), fetch_section_images(), fetch_image_credits()])
+        [fetch_stories(), fetch_section_images(STORY_COLLECTION), fetch_image_credits()])
     const selected = new Set(draft.stories)
     const story = stories.filter(item => selected.has(item.id)).sort(story_canonical_cmp)[0]
     if (!story){
         return null
     }
-    return {story, photo: story_cover_image(story.id, section_images, credits)}
+    return {story, photo: story_cover_image(story.id, STORY_COLLECTION, section_images, credits)}
 }
 
 
@@ -566,7 +567,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
                 title: story.heading,
                 title_subtitle: story_reference_label(story),
                 title_icon: null,
-                slides: story_to_slides(story, credits),
+                slides: story_to_slides(story, STORY_COLLECTION, credits),
             } as ContentPictureStory))
     } else if (draft.type === 'illustrated'){
         // Every section of each selected book (canonical order) as a passage of its own, with

@@ -12,6 +12,8 @@ div
             v-list-item(v-for='story of significant' :key='"sig_" + story.id' density='compact'
                     :active='draft.stories.includes(story.id)' color='primary'
                     @click='toggle(story.id)')
+                template(#prepend)
+                    img.thumb(v-if='thumbs[story.id]' :src='thumbs[story.id]' alt='' loading='lazy')
                 v-list-item-title {{ story.heading }}
                 v-list-item-subtitle {{ story_reference_label(story) }}
                 template(#append)
@@ -21,6 +23,9 @@ div
                 v-list-item(v-for='story of by_book[book]' :key='story.id' density='compact'
                         :active='draft.stories.includes(story.id)' color='primary'
                         @click='toggle(story.id)')
+                    template(#prepend)
+                        img.thumb(v-if='thumbs[story.id]' :src='thumbs[story.id]' alt=''
+                            loading='lazy')
                     v-list-item-title {{ story.heading }}
                     v-list-item-subtitle {{ story_reference_label(story) }}
                     template(#append)
@@ -38,8 +43,9 @@ import {books_ordered} from '@gracious.tech/fetch-client'
 import {content} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
 import {report_error} from '@/services/errors'
-import {fetch_stories, fetch_story_sections, fetch_image_credits, get_story_significance,
-    story_reference_label, story_canonical_cmp} from '@/services/stories'
+import {STORY_COLLECTION, fetch_stories, fetch_story_sections, fetch_image_credits,
+    fetch_section_images, get_story_significance, story_reference_label, story_canonical_cmp,
+    story_thumb} from '@/services/stories'
 
 import type {NewDesignDraft} from '@/services/new_design'
 import type {Story} from '@/services/stories'
@@ -60,13 +66,19 @@ const loading = ref(true)
 const error = ref('')
 const stories = ref<Story[]>([])
 const significance = ref(new Map<string, {importance:number, popularity:number}>())
+// Each story's thumbnail URL by story id (absent for a story with no picture)
+const thumbs = ref<Record<string, string>>({})
 
 onMounted(async () => {
     try {
         // Credits too, so a story picked here can credit its images straight away
-        const [fetched_stories, sections] = await Promise.all(
-            [fetch_stories(), fetch_story_sections(), fetch_image_credits()])
+        const [fetched_stories, sections, section_images] = await Promise.all(
+            [fetch_stories(), fetch_story_sections(), fetch_section_images(STORY_COLLECTION),
+                fetch_image_credits()])
         stories.value = fetched_stories
+        thumbs.value = Object.fromEntries(fetched_stories
+            .map(story => [story.id, story_thumb(story, STORY_COLLECTION, section_images)])
+            .filter((entry):entry is [string, string] => entry[1] !== null))
         significance.value = new Map(fetched_stories.map(
             story => [story.id, get_story_significance(story, sections)]))
     } catch (err){
@@ -129,3 +141,18 @@ const toggle = (id:string) => {
 
 </script>
 
+
+<style lang='sss' scoped>
+
+// Rows sit close together, so the thumbnails stack with only a 4px gap between them
+.v-list-item
+    padding-block: 2px
+
+.thumb
+    display: block
+    height: 60px
+    aspect-ratio: 16 / 9
+    object-fit: cover
+    margin-right: 12px
+
+</style>

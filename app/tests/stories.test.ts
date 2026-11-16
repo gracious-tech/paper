@@ -9,7 +9,7 @@ import {fetch_stories, fetch_image_credits, fetch_section_images, collection_ima
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
     story_cover_image, story_reference_label, story_to_slides, illustration_styles,
     illustrated_book_passages, illustrated_cover_image, design_collections,
-    suggest_section_image} from '@/services/stories'
+    suggest_section_image, story_thumb} from '@/services/stories'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
 import type {CollectionSection, Story, StoryVerse} from '@/services/stories'
@@ -132,7 +132,8 @@ describe('story_reference_label', () => {
 describe('story_to_slides', () => {
 
     it('makes one unillustrated slide of the whole story when no verse has an image', () => {
-        const slides = story_to_slides(make_story({verses: [verse(2, 8), verse(2, 9)]}), {})
+        const slides = story_to_slides(make_story({verses: [verse(2, 8), verse(2, 9)]}),
+            'wildbible', {})
         expect(slides).toHaveLength(1)
         expect(slides[0]).toMatchObject({image: null, mode: 'passage', book: 'luk',
             start_chapter: 2, start_verse: 8, end_chapter: 2, end_verse: 20})
@@ -143,14 +144,15 @@ describe('story_to_slides', () => {
         const slides = story_to_slides(make_story({verses: [
             verse(2, 8), verse(2, 9), verse(2, 10, ['a']), verse(2, 11),
             verse(2, 14, ['b']), verse(2, 15),
-        ]}), {})
+        ]}), 'wildbible', {})
         expect(slides.map(slide => [slide.start_chapter, slide.start_verse, slide.end_chapter,
             slide.end_verse])).toEqual([[2, 8, 2, 10], [2, 11, 2, 20]])
     })
 
     it('carries ranges across chapters', () => {
         const slides = story_to_slides(make_story({start_chapter: 1, start_verse: 30,
-            end_chapter: 2, end_verse: 5, verses: [verse(1, 33, ['a']), verse(2, 2, ['b'])]}), {})
+            end_chapter: 2, end_verse: 5, verses: [verse(1, 33, ['a']), verse(2, 2, ['b'])]}),
+            'wildbible', {})
         expect(slides.map(slide => [slide.start_chapter, slide.start_verse, slide.end_chapter,
             slide.end_verse])).toEqual([[1, 30, 1, 33], [1, 34, 2, 5]])
     })
@@ -159,7 +161,7 @@ describe('story_to_slides', () => {
         // Jpg since Typst can't decode avif: the full-size copy for the book, decent to preview
         const slides = story_to_slides(make_story({verses: [
             {chapter: 2, verse: 10, images: {other: ['x'], wildbible: ['first', 'second']}},
-        ]}), {})
+        ]}), 'wildbible', {})
         expect(slides[0]!.image).toEqual({source: 'url',
             url: `${image_endpoint}wildbible/first/full.jpg`,
             preview_url: `${image_endpoint}wildbible/first/decent.jpg`, path: null, hash: null,
@@ -170,21 +172,22 @@ describe('story_to_slides', () => {
         const credit:ImageCredit = {collection: 'wildbible', attribution: 'Wild Bible',
             license: 'custom-nc', license_name: 'Max7 non-commercial license'}
         const slides = story_to_slides(make_story({verses: [verse(2, 9, ['a']),
-            verse(2, 12, ['b'])]}), {wildbible: credit})
+            verse(2, 12, ['b'])]}), 'wildbible', {wildbible: credit})
         expect(slides.map(slide => slide.image?.credit)).toEqual([credit, credit])
     })
 
-    it('ignores images from other collections', () => {
-        const slides = story_to_slides(make_story({verses: [
-            {chapter: 2, verse: 10, images: {other: ['x']}},
-        ]}), {})
+    it('only uses images from the given collection', () => {
+        const story = make_story({verses: [{chapter: 2, verse: 10, images: {other: ['x']}}]})
+        const slides = story_to_slides(story, 'wildbible', {})
         expect(slides).toHaveLength(1)
         expect(slides[0]!.image).toBe(null)
+        expect(story_to_slides(story, 'other', {})[0]!.image?.url)
+            .toBe(`${image_endpoint}other/x/full.jpg`)
     })
 
     it('gives every slide its own id and an empty, editable body', () => {
         const slides = story_to_slides(make_story({verses: [verse(2, 9, ['a']),
-            verse(2, 12, ['b'])]}), {})
+            verse(2, 12, ['b'])]}), 'wildbible', {})
         expect(new Set(slides.map(slide => slide.id)).size).toBe(2)
         for (const slide of slides){
             expect(slide.doc).toEqual({type: 'doc', content: [{type: 'paragraph'}]})
@@ -257,25 +260,42 @@ describe('fetch_image_credits / collection_image', () => {
 
 describe('fetch_section_images / story_cover_image', () => {
 
-    it('maps each section to its chosen wildbible image, skipping sections without one', async () => {
+    it('maps each section to the collection\'s chosen image, skipping sections without one',
+            async () => {
         const fetch = vi.fn(async () => new Response(JSON.stringify({sections: [
             {id: 'mrk_1:1-8', chosen: {wildbible: {image_id: 'mrk_1:4'},
                 sweetpub: {image_id: 'mrk_1:2'}}},
             {id: 'gen_1:1-31', chosen: {sweetpub: {image_id: 'gen_1:1'}}},
         ]})))
         vi.stubGlobal('fetch', fetch)
-        const images = await fetch_section_images()
-        expect(images).toEqual({'mrk_1:1-8': 'mrk_1:4'})
+        expect(await fetch_section_images('wildbible')).toEqual({'mrk_1:1-8': 'mrk_1:4'})
+        expect(await fetch_section_images('sweetpub'))
+            .toEqual({'mrk_1:1-8': 'mrk_1:2', 'gen_1:1-31': 'gen_1:1'})
         expect(fetch).toHaveBeenCalledWith(`${image_endpoint}sections.json`)
     })
 
     it('makes a credited url background of a story\'s section image', () => {
         const credit:ImageCredit = {collection: 'wildbible', attribution: 'Wild Bible',
             license: 'custom-nc', license_name: 'Max7 non-commercial license'}
-        expect(story_cover_image('mrk_1:1-8', {'mrk_1:1-8': 'mrk_1:4'}, {wildbible: credit}))
+        expect(story_cover_image('mrk_1:1-8', 'wildbible', {'mrk_1:1-8': 'mrk_1:4'},
+            {wildbible: credit}))
             .toEqual({kind: 'url', url: `${image_endpoint}wildbible/mrk_1:4/full.jpg`,
                 preview_url: `${image_endpoint}wildbible/mrk_1:4/decent.jpg`, credit})
-        expect(story_cover_image('mrk_9:1', {'mrk_1:1-8': 'mrk_1:4'}, {})).toBe(null)
+        expect(story_cover_image('mrk_9:1', 'wildbible', {'mrk_1:1-8': 'mrk_1:4'}, {}))
+            .toBe(null)
+    })
+
+    it('shows a story by its section image, else its first illustrated verse', () => {
+        const story = make_story({id: 'luk_2:8-20',
+            verses: [verse(2, 8), verse(2, 9, ['luk_2:9', 'luk_2:9b']),
+                verse(2, 16, ['luk_2:16'])]})
+        expect(story_thumb(story, 'wildbible', {'luk_2:8-20': 'luk_2:13'}))
+            .toBe(`${image_endpoint}wildbible/luk_2:13/thumb.avif`)
+        expect(story_thumb(story, 'wildbible', {}))
+            .toBe(`${image_endpoint}wildbible/luk_2:9/thumb.avif`)
+        // Only the given collection's pictures count
+        expect(story_thumb(story, 'sweetpub', {})).toBe(null)
+        expect(story_thumb(make_story({verses: [verse(2, 8)]}), 'wildbible', {})).toBe(null)
     })
 
 })

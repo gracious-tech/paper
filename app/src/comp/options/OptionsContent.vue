@@ -42,7 +42,8 @@ import {useI18n} from '@/services/i18n'
 import {blue, state, has_copyright, has_interior_copyright, requires_copyright} from '@/services/state'
 import {gen_content_name} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
-import {fetch_image_credits, story_to_slides, story_reference_label} from '@/services/stories'
+import {STORY_COLLECTION, fetch_image_credits, story_to_slides, story_reference_label}
+    from '@/services/stories'
 import DialogPictureStoryPicker from '@/comp/dialogs/DialogPictureStoryPicker.vue'
 import AppDraggableList from '@/comp/global/AppDraggableList.vue'
 
@@ -146,7 +147,7 @@ const add_picture_story_from = async (story:Story) => {
         title: story.heading,
         title_subtitle: story_reference_label(story),
         title_icon: null,
-        slides: story_to_slides(story, credits),
+        slides: story_to_slides(story, STORY_COLLECTION, credits),
     }))
 }
 

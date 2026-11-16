@@ -10,8 +10,9 @@ import type {Blueprint, ContentPassage, ContentPassageImage, CoverBgImage, Image
     PictureStorySlide} from '@/services/types'
 
 
-// The collection picture stories are illustrated from
-const WILDBIBLE = 'wildbible'
+// The collection picture stories are illustrated from. The story helpers below each take the
+// collection as an argument, so letting the user choose one later only changes their callers
+export const STORY_COLLECTION = 'wildbible'
 
 
 // Where the predefined story list + images are served from
@@ -142,12 +143,12 @@ export async function fetch_image_credits():Promise<Record<string, ImageCredit>>
 }
 
 
-// Each section's representative wildbible image id (hand-picked to sum up the section and work
-// on a book cover), keyed by section id, which is also the id of that section's story
-export async function fetch_section_images():Promise<Record<string, string>> {
+// Each section's representative image id in a collection (hand-picked to sum up the section and
+// work on a book cover), keyed by section id, which is also the id of that section's story
+export async function fetch_section_images(collection:string):Promise<Record<string, string>> {
     const images:Record<string, string> = {}
     for (const section of await fetch_collection_sections()){
-        const image_id = section.chosen[WILDBIBLE]?.image_id
+        const image_id = section.chosen[collection]?.image_id
         if (image_id){
             images[section.id] = image_id
         }
@@ -196,12 +197,25 @@ export function collection_cover_image(collection:string, image_id:string,
 }
 
 
-// A story's cover background: its section's representative image, credited, or null when its
-// section has none
-export function story_cover_image(story_id:string, section_images:Record<string, string>,
-        credits:Record<string, ImageCredit>):CoverBgImage|null {
+// A small picture to show a story by in a list, in a collection: its section's representative
+// image (`section_images`, from fetch_section_images for the same collection), else its first
+// illustrated verse's, or null if it has neither
+export function story_thumb(story:Story, collection:string,
+        section_images:Record<string, string>):string|null {
+    const image_id = section_images[story.id]
+        ?? story.verses.find(verse => verse.images[collection]?.length)?.images[collection]?.[0]
+    return image_id ? collection_file_url(collection, image_id, 'thumb.avif') : null
+}
+
+
+// A story's cover background in a collection: its section's representative image
+// (`section_images`, from fetch_section_images for the same collection), credited, or null when
+// its section has none
+export function story_cover_image(story_id:string, collection:string,
+        section_images:Record<string, string>, credits:Record<string, ImageCredit>)
+        :CoverBgImage|null {
     const image_id = section_images[story_id]
-    return image_id ? collection_cover_image(WILDBIBLE, image_id, credits) : null
+    return image_id ? collection_cover_image(collection, image_id, credits) : null
 }
 
 
@@ -433,16 +447,16 @@ export function illustrated_book_passages(book:string, title:string, style:strin
 }
 
 
-// Convert a predefined story into editable picture-story slides. Starts a new slide at every
-// verse with a wildbible image (using its first listed image), folding any run of un-illustrated
-// verses into the *following* image's slide (or the *last* slide, for a trailing run) so every
-// generated slide is illustrated — mirrors what a user would build by hand with the existing
-// slide-by-slide editor, and stays fully editable afterward. `credits` (from
-// fetch_image_credits) supplies each image's credit for the book's copyright statement
-export function story_to_slides(story:Story, credits:Record<string, ImageCredit>)
-        :PictureStorySlide[] {
-    const credit = credits[WILDBIBLE]
-    const imaged = story.verses.filter(verse => verse.images[WILDBIBLE]?.length)
+// Convert a predefined story into editable picture-story slides illustrated from a collection.
+// Starts a new slide at every verse with an image in it (using its first listed image), folding
+// any run of un-illustrated verses into the *following* image's slide (or the *last* slide, for
+// a trailing run) so every generated slide is illustrated — mirrors what a user would build by
+// hand with the existing slide-by-slide editor, and stays fully editable afterward. `credits`
+// (from fetch_image_credits) supplies each image's credit for the book's copyright statement
+export function story_to_slides(story:Story, collection:string,
+        credits:Record<string, ImageCredit>):PictureStorySlide[] {
+    const credit = credits[collection]
+    const imaged = story.verses.filter(verse => verse.images[collection]?.length)
     if (!imaged.length){
         return [{
             id: generate_token(),
@@ -463,7 +477,7 @@ export function story_to_slides(story:Story, credits:Record<string, ImageCredit>
         const is_last = index === imaged.length - 1
         slides.push({
             id: generate_token(),
-            image: collection_image_ref(WILDBIBLE, verse.images[WILDBIBLE]![0]!, credit),
+            image: collection_image_ref(collection, verse.images[collection]![0]!, credit),
             mode: 'passage',
             book: story.book,
             start_chapter: range_start.chapter,

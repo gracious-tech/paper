@@ -18,6 +18,7 @@ vi.mock('@/services/cover', () => ({
 vi.mock('@/services/typst', () => ({typst_generator: {value: null}}))
 vi.mock('@/services/custom_fonts', () => ({get_custom_font_styles: () => []}))
 vi.mock('@/services/stories', () => ({
+    STORY_COLLECTION: 'wildbible',
     fetch_stories: vi.fn(async () => [
         {id: 'mrk_4:1-9', heading: 'The Sower', book: 'mrk', start_chapter: 4},
         {id: 'mrk_1:1-8', heading: 'John the Baptist', book: 'mrk', start_chapter: 1},
