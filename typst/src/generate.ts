@@ -11,6 +11,8 @@ import {gen_lines} from './content_lines.js'
 import {gen_picture_story} from './content_picture_story.js'
 import {parse_unit, to_pt} from './helpers.js'
 import {gen_locale_args} from './lang.js'
+import {alternating_margin_dict, bled_height, bled_margins, bled_width, edge_left_expr,
+    fixed_edge_left} from './page_bleed.js'
 
 import type {PreambleOverrides, RunningSeed} from './preamble.js'
 import type {PageConfig, TextDir, TypstRequest, TypstContentItem, TypstPassage} from './types.js'
@@ -26,24 +28,27 @@ export type MarginMode =
     | {kind:'fixed', side:'left'|'right'}
 
 
-// Build the #set page margin dict + binding for a MarginMode. 'fixed' 'left' means this page is
-// always the verso/left half of a spread, so its near-spine (inner) margin sits on the physical
-// right; 'right' (recto) puts inner on the physical left
-function margin_overrides(page:PageConfig, mode:MarginMode):{margin:string, binding:'left'|'right'} {
+// Build the #set page margin dict + binding for a MarginMode, plus where the page's physical left
+// edge lies from its content (see edge_left_expr). 'fixed' 'left' means this page is always the
+// verso/left half of a spread, so its near-spine (inner) margin sits on the physical right;
+// 'right' (recto) puts inner on the physical left
+function margin_overrides(page:PageConfig, mode:MarginMode)
+        :{margin:string, binding:'left'|'right', edge_left:string} {
     if (mode.kind === 'alternating') {
         return {
             binding: mode.binding,
-            margin: `(top: ${page.margin_top}, bottom: ${page.margin_bottom}, `
-                + `inside: ${page.margin_left}, outside: ${page.margin_right})`,
+            margin: alternating_margin_dict(page),
+            edge_left: edge_left_expr(page, mode.binding),
         }
     }
+    const margins = bled_margins(page)
     const [left, right] = mode.side === 'left'
-        ? [page.margin_right, page.margin_left]
-        : [page.margin_left, page.margin_right]
+        ? [margins.outside, margins.inside]
+        : [margins.inside, margins.outside]
     return {
         binding: mode.side,
-        margin: `(top: ${page.margin_top}, bottom: ${page.margin_bottom}, `
-            + `left: ${left}, right: ${right})`,
+        margin: `(top: ${margins.top}, bottom: ${margins.bottom}, left: ${left}, right: ${right})`,
+        edge_left: fixed_edge_left(page, mode.side),
     }
 }
 
@@ -252,15 +257,18 @@ export function generate_typst_facing(
 ):string {
     const {page, typography} = request
 
-    // Fixed left/right margins (no inside/outside alternation across double pages)
-    const margin = `(top: ${page.margin_top}, bottom: ${page.margin_bottom}, `
-        + `left: ${page.margin_right}, right: ${page.margin_right})`
+    // Fixed left/right margins (no inside/outside alternation across double pages): both outer
+    // edges carry the outside margin and its bleed, and the centre gutter is both halves' inside
+    // margins and their bleed, so each half is a whole printed page once the double page is cut
+    const margins = bled_margins(page)
+    const margin = `(top: ${margins.top}, bottom: ${margins.bottom}, `
+        + `left: ${margins.outside}, right: ${margins.outside})`
 
     // Page number + running heading, into whichever slot (header/footer) the blueprint
     // chose — always overridden explicitly (even when 'none') rather than left to
     // gen_preamble's own default, since that default's dynamic left/right parity check
     // doesn't apply to a facing document's fixed left-half/right-half layout
-    const gutter = `2 * ${page.margin_left}`
+    const gutter = `2 * ${margins.inside}`
     // The passage's own values seed the running-head states, so the furniture on the first
     // double page — laid out before any of that page's content has run — already shows the
     // right book/chapter rather than the states' empty defaults (see RunningSeed)
@@ -272,7 +280,8 @@ export function generate_typst_facing(
     // page it belongs to once split_facing cuts the double page down the centre
     const half_width = `${page.width} - ${page.margin_left} - ${page.margin_right}`
     const overrides:PreambleOverrides = {
-        width: `2 * ${page.width}`, margin, seed, footnote_entry_width: half_width,
+        width: `2 * ${bled_width(page)}`, margin, seed, footnote_entry_width: half_width,
+        edge_left: margins.outside,
     }
     if (request.running_position === 'footer') {
         overrides.footer = furniture === 'none' ? 'none' : `context ${furniture}`
@@ -300,7 +309,7 @@ export function generate_typst_facing(
         typography.font_headings2, typography.font_size2, typography.font_fallbacks2,
         gen_locale_args(typography.lang2, typography.dir2), typography.line_height,
         typography.line_height2,
-        `2 * ${page.margin_left}`,
+        gutter,
         request.features.show_chapters_first, typography.poetry_outdent))
     return parts.join('\n\n')
 }
@@ -376,8 +385,8 @@ export function generate_typst_blank(
 ):string {
     const overrides = margin_overrides(request.page, margin_mode)
     return `#set page(
-    width: ${request.page.width},
-    height: ${request.page.height},
+    width: ${bled_width(request.page)},
+    height: ${bled_height(request.page)},
     margin: ${overrides.margin},
     binding: ${overrides.binding},
 )`

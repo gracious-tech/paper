@@ -130,11 +130,12 @@ v-dialog(v-model='open' max-width='850' scrollable :fullscreen='is_mobile')
 
 import {computed} from 'vue'
 import {get_service} from 'printing-services'
+import {resolve_interior_bleed} from 'paper-bible-typst'
 import type {ServicePublic} from 'printing-services'
 
 import {useI18n} from '@/services/i18n'
 import {state} from '@/services/state'
-import {format_paper_size} from '@/services/blueprints'
+import {format_paper_size, unit_label} from '@/services/blueprints'
 import {use_is_mobile} from '@/services/display'
 import {download_version_pdf} from '@/services/versions'
 import PrintWalkthrough from '@/comp/dialogs/assets/PrintWalkthrough.vue'
@@ -297,6 +298,14 @@ const spec_rows = computed(() => {
         if (ink){
             rows.push({label: t('options.paper.ink_type'), value: ink.name})
         }
+    }
+    // The interior's bleed, when borderless images gave it one: some services must be told at
+    // upload (KDP refuses a bled file otherwise), the rest at least expect to hear of it
+    const bleed = resolve_interior_bleed(blueprint, state.how_to_print?.pages ?? 1)
+    if (bleed.bleed > 0){
+        const amount = Math.round(bleed.bleed * 1000) / 1000
+        rows.push({label: t('dialog.how_to_print.interior_bleed'),
+            value: `${amount} ${unit_label(blueprint.margin_unit)}`})
     }
     return rows
 })

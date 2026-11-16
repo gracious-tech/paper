@@ -65,7 +65,7 @@ function deferred<T>(){
 
 // A finished window compile, as compile_preview_window returns one
 function window_result(){
-    return {pages: [{inner: 'browser', x: 0, width: 100, height: 140}], share_url: undefined,
+    return {pages: [{inner: 'browser', x: 0, y: 0, width: 100, height: 140}], share_url: undefined,
         page_estimate: 2, signature: 'signature', truncation: {truncated: false,
             dropped_before: false, dropped_after: false}}
 }

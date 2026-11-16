@@ -3,7 +3,7 @@ import {describe, it, expect} from 'vitest'
 
 import {gen_preamble, chapter_label_expr} from '../src/preamble.js'
 import {CHAPTER_HEADING_LEVEL} from '../src/helpers.js'
-import {make_passage, make_request, TEST_PAGE, TEST_TYPOGRAPHY, TEST_FEATURES}
+import {make_passage, make_request, TEST_PAGE, TEST_PAGE_BLEED, TEST_TYPOGRAPHY, TEST_FEATURES}
     from './fixtures.js'
 
 
@@ -23,6 +23,33 @@ describe('gen_preamble', () => {
         const result = gen_preamble(make_request())
         expect(result).toContain('width: 148mm')
         expect(result).toContain('height: 210mm')
+    })
+
+    it('grows the page and its margins by the bleed, keeping the trim\'s layout', () => {
+        const result = gen_preamble(make_request({page: TEST_PAGE_BLEED}))
+        expect(result).toContain('width: (148mm + 3mm + 3mm)')
+        expect(result).toContain('height: (210mm + 3mm + 3mm)')
+        expect(result).toContain('margin: (top: (15mm + 3mm), bottom: (15mm + 3mm), '
+            + 'inside: (15mm + 3mm), outside: (15mm + 3mm))')
+        // The running head keeps its distance from the text, measured on the trim's margin
+        expect(result).toContain('header-ascent: (15mm) * 40%')
+    })
+
+    it('leaves the inside edge unbled when only the outer edges bleed', () => {
+        const result = gen_preamble(make_request({page: {...TEST_PAGE_BLEED,
+            bleed_inside: false}}))
+        expect(result).toContain('width: (148mm + 3mm)')
+        expect(result).toContain('inside: 15mm, outside: (15mm + 3mm)')
+    })
+
+    it('finds the page\'s left edge by its parity and binding', () => {
+        const page = {...TEST_PAGE, margin_left: '20mm', margin_right: '10mm'}
+        expect(gen_preamble(make_request({page}))).toContain(
+            '#let pb-edge-left() = if calc.odd(here().page()) == true {20mm} else {10mm}')
+        expect(gen_preamble(make_request({page}), {binding: 'right'})).toContain(
+            '#let pb-edge-left() = if calc.odd(here().page()) == false {20mm} else {10mm}')
+        expect(gen_preamble(make_request({page}))).toContain(
+            '#let pb-edge-right() = (20mm) + (10mm) - pb-edge-left()')
     })
 
     it('uses inside/outside margins for binding-aware layout', () => {

@@ -4,6 +4,7 @@ import {PDFDocument, PDFPage, degrees} from 'pdf-lib'
 import {assemble_pages, trim_trailing_blanks, pin_last_item, pad_multiple, pad_pages,
     place_last_item} from './assemble.js'
 import {optimize_pdf} from './pdf_optimize.js'
+import {trim_box_pt} from './page_bleed.js'
 
 import type {Assembly, PageBackend} from './assemble.js'
 import type {TypstRequest, CompileFn, ProgressFn} from './types.js'
@@ -165,6 +166,16 @@ async function apply_metadata(
     // Sweep orphans, compress raw streams, and dedup the font subsets that pdf-lib's
     // page copying/embedding duplicates (see pdf_optimize.ts)
     await optimize_pdf(doc)
+
+    // Pages that bleed say where they're trimmed (the first page is a recto), as print
+    // workflows expect of a PDF whose pages are larger than the book
+    doc.getPages().forEach((page, position) => {
+        const trim = trim_box_pt(request.page, position % 2 === 0)
+        if (trim) {
+            const bottom = page.getHeight() - trim.top - trim.height
+            page.setTrimBox(trim.left, bottom, trim.width, trim.height)
+        }
+    })
 
     doc.setTitle(request.title)
     doc.setProducer('paper.bible')

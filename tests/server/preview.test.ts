@@ -68,7 +68,7 @@ const cover_mock = vi.mocked(generate_cover)
 
 // A compiled page as typst-node returns one
 function svg_page(height:number):SvgPage{
-    return {inner: `<rect height="${height}"/>`, x: 0, width: 100, height}
+    return {inner: `<rect height="${height}"/>`, x: 0, y: 0, width: 100, height}
 }
 
 

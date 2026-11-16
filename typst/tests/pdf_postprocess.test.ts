@@ -3,7 +3,8 @@ import {describe, it, expect} from 'vitest'
 import {PDFDocument} from 'pdf-lib'
 
 import {generate_pdf} from '../src/pdf_postprocess.js'
-import {make_request, make_passage, make_title, make_custom, TEST_TITLEPAGE} from './fixtures.js'
+import {make_request, make_passage, make_title, make_custom, TEST_PAGE_BLEED, TEST_TITLEPAGE}
+    from './fixtures.js'
 
 
 // Fake compiler: every source becomes a one-page PDF (with a content stream, since bare empty
@@ -257,4 +258,50 @@ describe('last_item_at_end', () => {
         expect(heights).toEqual([PINNED_HEIGHT, 200, 200, 200])
     })
 
+})
+
+
+describe('trim boxes', () => {
+
+    // Each page's TrimBox, rounded to 0.1pt
+    async function trim_boxes(bytes:Uint8Array):Promise<number[][]> {
+        const doc = await PDFDocument.load(bytes)
+        return doc.getPages().map(page => {
+            const {x, y, width, height} = page.getTrimBox()
+            return [x, y, width, height].map(value => Math.round(value * 10) / 10)
+        })
+    }
+
+    // A 148 x 210mm page bled 3mm is (148 + 6) x (210 + 6)mm
+    const bleed = Math.round(3 / 25.4 * 72 * 10) / 10
+    const trim_w = Math.round(148 / 25.4 * 72 * 10) / 10
+    const trim_h = Math.round(210 / 25.4 * 72 * 10) / 10
+    async function bled_compile():Promise<Uint8Array> {
+        const doc = await PDFDocument.create()
+        const page = doc.addPage([(148 + 6) / 25.4 * 72, (210 + 6) / 25.4 * 72])
+        page.drawLine({start: {x: 0, y: 0}, end: {x: 1, y: 1}})
+        return doc.save()
+    }
+
+    it('marks where a bled page is trimmed', async () => {
+        const request = make_request({arrangement: 'book', page: TEST_PAGE_BLEED,
+            content: [make_custom(), make_custom()]})
+        const boxes = await trim_boxes(await generate_pdf(request, bled_compile))
+        expect(boxes[0]).toEqual([bleed, bleed, trim_w, trim_h])
+        expect(boxes[1]).toEqual([bleed, bleed, trim_w, trim_h])
+    })
+
+    it('trims a recto at its inside edge when only the outer edges bleed', async () => {
+        const request = make_request({arrangement: 'book', content: [make_custom(), make_custom()],
+            page: {...TEST_PAGE_BLEED, bleed_inside: false}})
+        const boxes = await trim_boxes(await generate_pdf(request, bled_compile))
+        expect(boxes[0]![0]).toBe(0)
+        expect(boxes[1]![0]).toBe(bleed)
+    })
+
+    it('leaves a page without bleed trimmed at its edges', async () => {
+        const request = make_request({arrangement: 'book', content: [make_custom()]})
+        const boxes = await trim_boxes(await generate_pdf(request, fake_compile))
+        expect(boxes[0]).toEqual([0, 0, 100, 200])
+    })
 })

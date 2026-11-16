@@ -4,7 +4,7 @@ import {describe, it, expect} from 'vitest'
 import {gen_picture_story} from '../src/content_picture_story.js'
 import {gen_locale_args} from '../src/lang.js'
 
-import {TEST_PAGE, make_slide, make_story} from './fixtures.js'
+import {TEST_PAGE, TEST_PAGE_BLEED, make_slide, make_story} from './fixtures.js'
 
 import type {TypstPictureStorySlide} from '../src/types.js'
 
@@ -12,8 +12,9 @@ import type {TypstPictureStorySlide} from '../src/types.js'
 // The arguments after the story itself never vary across most tests — only the layout flags do
 function gen(story:Parameters<typeof gen_picture_story>[0],
         layout:'single'|'grid' = 'single', alternate = false,
-        image_style:Parameters<typeof gen_picture_story>[2] = 'padded'):string {
-    return gen_picture_story(story, TEST_PAGE, image_style, layout, alternate, 1.5, '10pt',
+        image_style:Parameters<typeof gen_picture_story>[2] = 'padded',
+        page = TEST_PAGE):string {
+    return gen_picture_story(story, page, image_style, layout, alternate, 1.5, '10pt',
         'Noto Serif', '10pt', ['serif'], '')
 }
 
@@ -119,17 +120,34 @@ describe('image styles', () => {
     it('bleeds a borderless image past the margins to the page edge', () => {
         const out = gen(make_story({slides: [image_slide('p.jpg', null)]}), 'single', false,
             'borderless')
-        expect(out).toContain('dx: -15mm')
-        expect(out).toContain('dy: -15mm')
+        // The left edge is the page's own, whichever side its inside margin is on
+        expect(out).toContain('#context place(top + left, dx: -pb-edge-left(), dy: -15mm')
         expect(out).toContain('width: 148mm')
         expect(out).toContain('height: 210mm')
+    })
+
+    it('reaches into the bleed when the page has one', () => {
+        const out = gen(make_story({slides: [image_slide('p.jpg', null)]}), 'single', false,
+            'borderless', TEST_PAGE_BLEED)
+        expect(out).toContain('dy: -(15mm + 3mm)')
+        expect(out).toContain('width: (148mm + 3mm + 3mm)')
+        expect(out).toContain('height: (210mm + 3mm + 3mm)')
     })
 
     it('bleeds only the bottom half for an alternated borderless image', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg'), image_slide('b.jpg')]}),
             'single', true, 'borderless')
         const second = out.split('#pagebreak()')[1]!
-        expect(second).toContain('#place(bottom + left, dx: -15mm')
+        expect(second).toContain('#context place(bottom + left, dx: -pb-edge-left(), dy: 15mm')
+    })
+
+    it('takes a half image to the trim\'s half-way line plus the bleed', () => {
+        const out = gen(make_story({slides: [image_slide('a.jpg'), image_slide('b.jpg')]}),
+            'single', true, 'borderless', TEST_PAGE_BLEED)
+        const [first, second] = out.split('#pagebreak()')
+        expect(first).toContain('dy: -(15mm + 3mm)')
+        expect(first).toContain('height: (105.00mm + 3mm)')
+        expect(second).toContain('dy: (15mm + 3mm)')
     })
 })
 
@@ -212,33 +230,33 @@ describe('grid layout', () => {
         const out = gen(make_story({slides}), 'grid', true, 'borderless')
         // The image() call placed for a file, with its #place line
         const placed = (file:string) => new RegExp(
-            `#place\\(top \\+ left, dx: ([^,]+), dy: ([^\\n]+),\\n {4}image\\("${file}", `
+            `#context place\\(top \\+ left, dx: ([^,]+), dy: ([^\\n]+),\\n {4}image\\("${file}", `
             + 'width: ([^\\n]+), height: ([^\\n]+), fit: "cover"\\)\\)').exec(out)!
 
         it('bleeds a full-width top row past both sides and the top edge', () => {
             const [, dx, dy, width, height] = placed('a.jpg')
-            expect(dx).toBe('-15mm')
+            expect(dx).toBe('-pb-edge-left()')
             expect(dy).toBe('-15mm')
-            expect(width).toBe('(((148mm) - (15mm) - (15mm)) + (15mm)) + (15mm)')
-            expect(height).toBe('(((210mm - 15mm - 15mm) / 4)) + (15mm)')
+            expect(width).toBe('(((148mm) - (15mm) - (15mm)) + pb-edge-left()) + pb-edge-right()')
+            expect(height).toBe('(((210mm - 15mm - 15mm) / 4)) + 15mm')
         })
 
         it('bleeds a side image past its own page edge only', () => {
             // Right: keeps its cell's dx, widens by the right margin
             const right = placed('b.jpg')
             expect(right[1]).toBe('(((148mm) - (15mm) - (15mm)) / 2)')
-            expect(right[3]).toBe('((((148mm) - (15mm) - (15mm)) / 2)) + (15mm)')
+            expect(right[3]).toBe('((((148mm) - (15mm) - (15mm)) / 2)) + pb-edge-right()')
             expect(right[4]).toBe('((210mm - 15mm - 15mm) / 4)')
             // Left: pulled out past the left margin
             const left = placed('c.jpg')
-            expect(left[1]).toBe('-15mm')
-            expect(left[3]).toBe('((((148mm) - (15mm) - (15mm)) / 2)) + (15mm)')
+            expect(left[1]).toBe('-pb-edge-left()')
+            expect(left[3]).toBe('((((148mm) - (15mm) - (15mm)) / 2)) + pb-edge-left()')
         })
 
         it('bleeds the bottom row past the bottom edge, without moving it', () => {
             const [, , dy, , height] = placed('d.jpg')
             expect(dy).toBe('(((210mm - 15mm - 15mm) / 4)) * 3')
-            expect(height).toBe('(((210mm - 15mm - 15mm) / 4)) + (15mm)')
+            expect(height).toBe('(((210mm - 15mm - 15mm) / 4)) + 15mm')
         })
     })
 })

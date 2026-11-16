@@ -4,10 +4,10 @@ import {get_common_sizes} from 'printing-services'
 
 import {resolve_trim, resolve_reading_trim, convert_unit, typst_unit, usable_length}
     from '../src/index.js'
-import {resolve_binding_gutter, fit_margins} from '../src/trim.js'
+import {resolve_binding_gutter, resolve_interior_bleed, fit_margins} from '../src/trim.js'
 import {make_blueprint} from './fixtures.js'
 
-import type {Blueprint} from '../src/types.js'
+import type {Blueprint, ContentItem} from '../src/types.js'
 
 
 // A custom-dimensions blueprint (no named size) of the given trim size
@@ -186,5 +186,66 @@ describe('resolve_binding_gutter', () => {
             100)).toBe(0)
         expect(resolve_binding_gutter(lulu({binding_type: 'no_such_binding'} as Partial<Blueprint>),
             100)).toBe(0)
+    })
+})
+
+
+describe('resolve_interior_bleed', () => {
+
+    // A borderless Lulu US-trade paperback with one pictured passage, in mm. Content items
+    // carry only what decides whether they print an image
+    const image = {kind: 'url', url: 'https://example.com/a.jpg'}
+    const make_passage_content = (fields = {}) =>
+        ({type: 'passage', image: null, ...fields}) as unknown as ContentItem
+    const make_picture_story_content = (slide = {}) =>
+        ({type: 'picture_story', slides: [{image: null}, slide]}) as unknown as ContentItem
+    const pictured = (overrides:Partial<Blueprint> = {}):Blueprint => make_blueprint({
+        service_id: 'lulu', size_id: 'us_trade', binding_type: 'paperback', booklet: false,
+        margin_unit: 'mm', image_style: 'borderless',
+        content: [make_passage_content({image})], ...overrides} as Partial<Blueprint>)
+
+    it('takes the printing service\'s bleed, in the margin unit', () => {
+        expect(resolve_interior_bleed(pictured(), 100))
+            .toEqual({bleed: expect.closeTo(3.175), inside: true})
+        expect(resolve_interior_bleed(pictured({margin_unit: 'inch'}), 100).bleed)
+            .toBeCloseTo(0.125)
+    })
+
+    it('leaves the spine edge alone where the service bleeds only the outer three (KDP)', () => {
+        const kdp = pictured({service_id: 'kdp', size_id: 'novella'} as Partial<Blueprint>)
+        expect(resolve_interior_bleed(kdp, 100))
+            .toEqual({bleed: expect.closeTo(3.175), inside: false})
+    })
+
+    it('counts a picture story slide\'s image too', () => {
+        const story = pictured({content: [make_picture_story_content({image})]} as
+            Partial<Blueprint>)
+        expect(resolve_interior_bleed(story, 100).bleed).toBeGreaterThan(0)
+    })
+
+    it('needs borderless images to bleed', () => {
+        expect(resolve_interior_bleed(pictured({image_style: 'padded'}), 100).bleed).toBe(0)
+        expect(resolve_interior_bleed(pictured({content: [make_passage_content()]} as
+            Partial<Blueprint>), 100).bleed).toBe(0)
+    })
+
+    it('takes the custom service\'s entered bleed, converted to the margin unit', () => {
+        const custom = (fields:Partial<Blueprint>) => pictured({service_id: 'custom',
+            custom_unit: 'inch', custom_bleed: 0.125, ...fields} as Partial<Blueprint>)
+        expect(resolve_interior_bleed(custom({}), 100))
+            .toEqual({bleed: expect.closeTo(3.175), inside: true})
+        expect(resolve_interior_bleed(custom({custom_bleed: 0}), 100).bleed).toBe(0)
+        expect(resolve_interior_bleed(custom({custom_bleed: '' as unknown as number}), 100).bleed)
+            .toBe(0)
+        expect(resolve_interior_bleed(custom({booklet: true}), 100).bleed).toBe(0)
+        expect(resolve_interior_bleed(custom({image_style: 'padded'}), 100).bleed).toBe(0)
+    })
+
+    it('never bleeds where no printing service is known', () => {
+        for (const service_id of ['home', '', 'no_such_service']){
+            expect(resolve_interior_bleed(pictured({service_id} as Partial<Blueprint>), 100).bleed)
+                .toBe(0)
+        }
+        expect(resolve_interior_bleed(pictured({booklet: true}), 100).bleed).toBe(0)
     })
 })

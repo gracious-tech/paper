@@ -5,6 +5,7 @@ import {CHAPTER_HEADING_LEVEL, LARGE_POETRY, LOTS_OF_POETRY, SECTION_HEADING_LEV
     escape_typst, escape_svg_for_typst, parse_unit} from './helpers.js'
 import {build_aligned_rows} from './bilingual.js'
 import {gen_detected_dir_arg} from './lang.js'
+import {bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
 import type {ImageStyle, PageConfig, TypstContentItem, TypstPassage, TypstPassageImage}
     from './types.js'
@@ -44,23 +45,21 @@ export function max_chapter_in_content(content:TypstContentItem[]):number {
 
 
 // Generate Typst markup for a passage's image, shown in the top half of its first page before
-// any headings/content. 'borderless' bleeds to the true page edge (place()'d outside the margin
-// box, with a #v() spacer to reserve the same vertical space in the flow so subsequent content
-// isn't overlapped); every other style stays within the normal page margins (plain in-flow
-// content). 'painted'/'torn' images arrive pre-masked (irregular transparent edge baked into the
-// pixels by the app before upload — see image_frame.ts) so they use fit: "contain" rather than
-// "cover", which would crop back into a hard rectangle and cut the masked edge away
+// any headings/content. 'borderless' reaches the printed page's edges, bleed included (place()'d
+// outside the margin box, with a #v() spacer to reserve the same vertical space in the flow so
+// subsequent content isn't overlapped); every other style stays within the normal page margins
+// (plain in-flow content). 'painted'/'torn' images arrive pre-masked (irregular transparent edge
+// baked into the pixels by the app before upload — see image_frame.ts) so they use fit: "contain"
+// rather than "cover", which would crop back into a hard rectangle and cut the masked edge away
 function gen_passage_image(
     image:TypstPassageImage, page:PageConfig, image_style:ImageStyle,
 ):string {
     const filename = escape_typst_str(image.filename)
-    const page_h = parse_unit(page.height)
-    const half_h = `${(page_h.num / 2).toFixed(2)}${page_h.unit}`
+    const half_h = trim_half_height(page)
 
     if (image_style === 'borderless') {
         return `#v(${half_h})
-#place(top + left, dx: -${page.margin_left}, dy: -${page.margin_top},
-    image("${filename}", width: ${page.width}, height: ${half_h}, fit: "cover"))`
+${gen_bleed_image_place(filename, page, '-pb-edge-left()', half_h)}`
     }
 
     // Padded (plain/painted/torn): normal in-flow content already respects the page's margins.
@@ -70,6 +69,26 @@ function gen_passage_image(
     const content_h = `${half_h} - ${page.margin_top}`
     return `#box(width: 100%, height: ${content_h}, clip: true,
     image("${filename}", width: 100%, height: 100%, fit: "${fit}"))`
+}
+
+
+// Half the trim's height, which a passage image fills down to
+function trim_half_height(page:PageConfig):string {
+    const page_h = parse_unit(page.height)
+    return `${(page_h.num / 2).toFixed(2)}${page_h.unit}`
+}
+
+
+// A borderless passage image, placed out of the flow from the printed page's top-left corner
+// (bleed included) down to the trim's half-way line. dx is how far right of the content area's
+// left edge the page's own left edge lies (an expression needing context, see pb-edge-left in
+// preamble.ts)
+function gen_bleed_image_place(
+    filename:string, page:PageConfig, dx:string, half_h:string,
+):string {
+    return `#context place(top + left, dx: ${dx}, dy: -${bled_margins(page).top},
+    image("${filename}", width: ${bled_width(page)}, height: ${plus_bleed_y(half_h, page)}, `
+        + 'fit: "cover"))'
 }
 
 
@@ -206,8 +225,19 @@ export function gen_passage_facing(
 ):string {
     const parts:string[] = []
 
-    // The image repeats on both halves too, same as the title block below
-    if (passage.image) {
+    // A borderless image repeats on both halves too, each placed from its own half's left edge:
+    // the double page's own for the verso, and one printed page further right for the recto
+    if (passage.image && image_style === 'borderless') {
+        const filename = escape_typst_str(passage.image.filename)
+        const half_h = trim_half_height(page)
+        parts.push(`#v(${half_h})`)
+        parts.push(gen_bleed_image_place(filename, page, '-pb-edge-left()', half_h))
+        parts.push(gen_bleed_image_place(
+            filename, page, `${bled_width(page)} - pb-edge-left()`, half_h))
+        parts.push('')
+
+    // Any other image repeats on both halves within their margins, same as the title block below
+    } else if (passage.image) {
         const half = gen_passage_image(passage.image, page, image_style)
         parts.push(`#grid(columns: (1fr, 1fr), column-gutter: ${gutter},
     ${half},

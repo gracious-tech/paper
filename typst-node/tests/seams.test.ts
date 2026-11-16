@@ -102,7 +102,7 @@ function make_request():TypstRequest {
     return {
         title: 'Seams',
         page: {width: '148mm', height: '210mm', margin_top: '15mm', margin_bottom: '15mm',
-            margin_left: '15mm', margin_right: '15mm'},
+            margin_left: '15mm', margin_right: '15mm', bleed: '0mm', bleed_inside: true},
         typography: {font_text: 'serif', font_text2: 'serif', font_fallbacks: [],
             font_fallbacks2: [], font_size: '10pt', footnote_size: '8.5pt', lang: 'en',
             lang2: null, dir: 'ltr', dir2: null, notes_lang: null, notes_dir: null,

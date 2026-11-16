@@ -9,16 +9,19 @@
 // decode it.
 
 import {assemble_reading_preview} from './assemble.js'
+import {trim_box_pt} from './page_bleed.js'
 
 import type {PageBackend} from './assemble.js'
-import type {TypstRequest, ProgressFn} from './types.js'
+import type {PageConfig, TypstRequest, ProgressFn} from './types.js'
 
 
 // One page of an SVG preview: the markup drawn on it, and which part of it is shown, in points.
-// x is non-zero only for the right half of a page split down the middle (see svg_page_half)
+// x is non-zero for the right half of a page split down the middle (see svg_page_half), and x and
+// y both for a page whose bleed is cropped off (see crop_to_trim)
 export interface SvgPage {
     inner:string
     x:number
+    y:number
     width:number
     height:number
 }
@@ -65,7 +68,7 @@ export function split_typst_svg(svg:string):SvgPage[] {
         const body = '<g>' + markup.slice(open.length)
             .replace(/<foreignObject[\s\S]*?<\/foreignObject>/g, '')
             .replace(/ data-tid="[^"]*"/g, '')
-        pages.push({inner: with_definitions(body, defs), x: 0, width, height})
+        pages.push({inner: with_definitions(body, defs), x: 0, y: 0, width, height})
         start = next
     }
     return pages
@@ -96,9 +99,9 @@ export function parse_standalone_svg(svg:string):SvgPage {
     // definitions): its markup, sized from the root's viewBox
     const open_end = svg.indexOf('>', svg.indexOf('<svg')) + 1
     const view_box = /viewBox="([^"]+)"/.exec(svg.slice(0, open_end))?.[1] ?? '0 0 0 0'
-    const [x, , width, height] = view_box.trim().split(/[\s,]+/).map(Number)
-    return {inner: svg.slice(open_end, svg.lastIndexOf('</svg>')), x: x ?? 0, width: width ?? 0,
-        height: height ?? 0}
+    const [x, y, width, height] = view_box.trim().split(/[\s,]+/).map(Number)
+    return {inner: svg.slice(open_end, svg.lastIndexOf('</svg>')), x: x ?? 0, y: y ?? 0,
+        width: width ?? 0, height: height ?? 0}
 }
 
 
@@ -113,9 +116,9 @@ export function svg_page_half(page:SvgPage, side:'left'|'right'):SvgPage {
 export function svg_page_markup(page:SvgPage):string {
     // A page as a standalone SVG document, sized in points. Shapes typst.ts leaves unfilled rely
     // on its stylesheet's `svg {fill: none}`, which is all of it a page needs
-    const {x, width, height} = page
+    const {x, y, width, height} = page
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"'
-        + ` viewBox="${x} 0 ${width} ${height}" width="${width}pt" height="${height}pt">`
+        + ` viewBox="${x} ${y} ${width} ${height}" width="${width}pt" height="${height}pt">`
         + `<style>svg{fill:none}</style>${page.inner}</svg>`
 }
 
@@ -138,5 +141,19 @@ export async function generate_svg_preview(request:TypstRequest, compile_fn:SvgC
     const {assembly} = await assemble_reading_preview(request, svg_backend(compile_fn),
         on_progress)
     on_progress?.({stage: 'finalize'})
-    return assembly.pages.map(({doc, index}) => doc[index]!)
+    return assembly.pages.map(({doc, index}, position) =>
+        crop_to_trim(doc[index]!, request.page, position % 2 === 0))
+}
+
+
+export function crop_to_trim(page:SvgPage, config:PageConfig, recto:boolean):SvgPage {
+    // A page that bleeds, shown as the reader will see it once it's trimmed: a preview is
+    // physical size and set out in spreads, so its bleed would only make pages look too big and
+    // part their images at the spine. Unchanged when it doesn't bleed
+    const trim = trim_box_pt(config, recto)
+    if (!trim) {
+        return page
+    }
+    return {...page, x: page.x + trim.left, y: page.y + trim.top, width: trim.width,
+        height: trim.height}
 }

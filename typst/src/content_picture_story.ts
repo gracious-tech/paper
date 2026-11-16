@@ -2,6 +2,7 @@
 import {escape_typst_str} from 'typst-utils'
 
 import {parse_unit} from './helpers.js'
+import {bled_height, bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
 import type {ImageStyle, PageConfig, TypstPictureStory, TypstPictureStorySlide} from './types.js'
 
@@ -180,7 +181,7 @@ function gen_slide(
     image_position:'top'|'bottom', line_height:number, font_size:string, font_text2:string,
     font_size2:string, font_fallbacks2:string[], locale2:string, story_key:string,
 ):string {
-    // Full page height (for a borderless bleed) and half of it
+    // Half the trim's height (where a borderless half image ends)
     const page_h = parse_unit(page.height)
     const half_page = `${(page_h.num / 2).toFixed(2)}${page_h.unit}`
     // The content area (within the margins) and half of it — the region places are measured in
@@ -222,9 +223,9 @@ function gen_slide(
 
 
 // Absolutely-placed image for one half of a slide. Padded (plain/painted/torn) keeps the image
-// within the margins (placed in its content-area half); 'borderless' bleeds it to the true page
-// edge. Painted/torn use fit: "contain" since the image arrives pre-masked with an irregular
-// transparent edge (see gen_passage_image)
+// within the margins (placed in its content-area half); 'borderless' takes it out to the printed
+// page's edges, bleed included, and to the trim's half-way line. Painted/torn use fit: "contain"
+// since the image arrives pre-masked with an irregular transparent edge (see gen_passage_image)
 function gen_half_image(
     filename:string, page:PageConfig, image_style:ImageStyle,
     which:'top'|'bottom', half_content:string, half_page:string,
@@ -236,12 +237,14 @@ function gen_half_image(
     block(width: 100%, height: ${half_content}, clip: true,
         image("${filename}", width: 100%, height: 100%, fit: "${fit}")))`
     }
-    // Borderless: bleed to the page edge (offset out past the margins by the margin amount)
+    // Borderless: offset out past the margins and bleed to the page's edges
+    const margins = bled_margins(page)
+    const sized = `image("${filename}", width: ${bled_width(page)}, height: ${
+        plus_bleed_y(half_page, page)}, fit: "cover")`
     return which === 'top'
-        ? `#place(top + left, dx: -${page.margin_left}, dy: -${page.margin_top},
-    image("${filename}", width: ${page.width}, height: ${half_page}, fit: "cover"))`
-        : `#place(bottom + left, dx: -${page.margin_left}, dy: ${page.margin_bottom},
-    image("${filename}", width: ${page.width}, height: ${half_page}, fit: "cover"))`
+        ? `#context place(top + left, dx: -pb-edge-left(), dy: -${margins.top},\n    ${sized})`
+        : `#context place(bottom + left, dx: -pb-edge-left(), dy: ${margins.bottom},\n    ${
+            sized})`
 }
 
 
@@ -255,9 +258,9 @@ function gen_full_image(
     block(width: 100%, height: ${content_h}, clip: true,
         image("${filename}", width: 100%, height: 100%, fit: "${fit}")))`
     }
-    // Borderless: bleeds to every page edge
-    return `#place(top + left, dx: -${page.margin_left}, dy: -${page.margin_top},
-    image("${filename}", width: ${page.width}, height: ${page.height}, fit: "cover"))`
+    // Borderless: reaches every edge of the printed page, bleed included
+    return `#context place(top + left, dx: -pb-edge-left(), dy: -${bled_margins(page).top},
+    image("${filename}", width: ${bled_width(page)}, height: ${bled_height(page)}, fit: "cover"))`
 }
 
 
@@ -374,10 +377,10 @@ function gen_grid_text_place(
 
 
 // Absolutely-placed image for one cell of the grid. Padded (plain/painted/torn) keeps the image
-// within its cell; 'borderless' bleeds past the margin on any edge of the cell that's also a true
-// page edge — the left and/or right edge of the cell that touches the page side (an image
-// spanning the full row width bleeds both), and/or the top/bottom edge of the row when it's the
-// first/last on the page
+// within its cell; 'borderless' reaches past the margin to the printed page's edge (bleed
+// included) on any edge of the cell that's also a page edge — the left and/or right edge of the
+// cell that touches the page side (an image spanning the full row width reaches both), and/or the
+// top/bottom edge of the row when it's the first/last on the page
 function gen_grid_cell_image(
     filename:string, page:PageConfig, image_style:ImageStyle,
     dx:string, dy:string, width:string, height:string,
@@ -392,21 +395,22 @@ function gen_grid_cell_image(
     let bleed_dx = dx
     let bleed_w = width
     if (bleed_left) {
-        bleed_dx = `-${page.margin_left}`
-        bleed_w = `(${bleed_w}) + (${page.margin_left})`
+        bleed_dx = '-pb-edge-left()'
+        bleed_w = `(${bleed_w}) + pb-edge-left()`
     }
     if (bleed_right) {
-        bleed_w = `(${bleed_w}) + (${page.margin_right})`
+        bleed_w = `(${bleed_w}) + pb-edge-right()`
     }
+    const margins = bled_margins(page)
     let bleed_dy = dy
     let bleed_h = height
     if (is_top) {
-        bleed_dy = `-${page.margin_top}`
-        bleed_h = `(${bleed_h}) + (${page.margin_top})`
+        bleed_dy = `-${margins.top}`
+        bleed_h = `(${bleed_h}) + ${margins.top}`
     }
     if (is_bottom) {
-        bleed_h = `(${bleed_h}) + (${page.margin_bottom})`
+        bleed_h = `(${bleed_h}) + ${margins.bottom}`
     }
-    return `#place(top + left, dx: ${bleed_dx}, dy: ${bleed_dy},
+    return `#context place(top + left, dx: ${bleed_dx}, dy: ${bleed_dy},
     image("${filename}", width: ${bleed_w}, height: ${bleed_h}, fit: "cover"))`
 }

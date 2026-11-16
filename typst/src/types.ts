@@ -91,13 +91,21 @@ export interface FeatureConfig {
 
 // Page dimensions and margins
 export interface PageConfig {
-    // Typst-native unit strings, e.g. "210mm", "8.5in"
+    // Typst-native unit strings, e.g. "210mm", "8.5in". All of these describe the trimmed page
+    // (margin_left is the inside margin, margin_right the outside), whether or not it bleeds
     width:string
     height:string
     margin_top:string
     margin_bottom:string
     margin_left:string
     margin_right:string
+    // How far the printed page reaches past the trim on each edge that bleeds ('0mm' when it
+    // doesn't, see resolve_interior_bleed). The page itself and its margins grow by it when
+    // emitted (see page_bleed.ts), so the text block sits where it would on an unbled page and
+    // only borderless images reach out into it
+    bleed:string
+    // Whether the inside (spine) edge bleeds too, rather than only the outer three (KDP)
+    bleed_inside:boolean
 }
 
 

@@ -1,11 +1,12 @@
 
 // Resolve a Blueprint's trim (page) size from its printing service + named size, or its
 // manually entered custom dimensions. Shared by the interior margin clamp (bible_content.ts)
-// and the cover's narrow-book back-margin default (app/src/services/cover.ts).
+// and the cover's narrow-book back-margin default (app/src/services/cover.ts). Also the extras
+// the printing service adds around the interior's trim: the binding gutter and the bleed.
 
 import {get_common_sizes, get_service} from 'printing-services'
 
-import type {BindingTypeId, SizeId} from 'printing-services'
+import type {BindingTypeId, GetDimensionsResult, SizeId} from 'printing-services'
 import type {Blueprint, MeasureUnit} from './types.js'
 
 
@@ -138,25 +139,24 @@ export function resolve_reading_trim(blue:Blueprint)
 }
 
 
-// The binding gutter (extra inner-margin space that's swallowed by the spine) for the
-// blueprint's chosen printing service, size and binding, as calculated by printing-services —
-// returned in the blueprint's own margin unit. Returns 0 when there's no service to ask
-// (home/booklet/custom modes) or the service can't produce a figure for this combination.
-// `page_count` matters because a thicker book needs a deeper gutter, so callers pass their
-// best current estimate (see margin_gutter_auto).
-export function resolve_binding_gutter(blue:Blueprint, page_count:number):number {
+// The blueprint's chosen printing service's dimensions for its size, binding and page count, in
+// the blueprint's own margin unit. Null when there's no service to ask (the fold-at-home and
+// bring-your-own modes, whose interiors print as they are) or the service can't produce figures
+// for this combination
+function service_dimensions(blue:Blueprint, page_count:number)
+        :GetDimensionsResult<number>|null {
 
-    // Only a real printing service (not the fold-at-home / bring-your-own modes) has a gutter
+    // Only a real printing service (not the fold-at-home / bring-your-own modes) has any
     if (blue.booklet || blue.service_id === 'home' || blue.service_id === 'custom'
             || blue.service_id === '') {
-        return 0
+        return null
     }
 
     // Ask the service for its interior dimensions at this size, binding and page count
     try {
         const service = get_service(blue.service_id as Parameters<typeof get_service>[0])
         if (!service) {
-            return 0
+            return null
         }
         const size = blue.size_id !== ''
             ? blue.size_id as SizeId
@@ -165,16 +165,66 @@ export function resolve_binding_gutter(blue:Blueprint, page_count:number):number
                 width: blue.custom_trim_width,
                 height: blue.custom_trim_height,
             }
-        const dims = service.get_dimensions({
+        return service.get_dimensions({
             size,
             pages: Math.max(1, Math.round(page_count)),
             binding_type: blue.binding_type as BindingTypeId,
             unit: blue.margin_unit,
             numbers: 'number',
         })
-        return Math.max(0, dims.interior_gutter)
     } catch {
-        // Size/binding combination this service doesn't support — no gutter to add
-        return 0
+        // Size/binding combination this service doesn't support
+        return null
     }
+}
+
+
+// The binding gutter (extra inner-margin space that's swallowed by the spine) for the
+// blueprint's chosen printing service, size and binding, as calculated by printing-services —
+// returned in the blueprint's own margin unit. Returns 0 when there's no service to ask
+// (home/booklet/custom modes) or the service can't produce a figure for this combination.
+// `page_count` matters because a thicker book needs a deeper gutter, so callers pass their
+// best current estimate (see margin_gutter_auto).
+export function resolve_binding_gutter(blue:Blueprint, page_count:number):number {
+    const dims = service_dimensions(blue, page_count)
+    return dims ? Math.max(0, dims.interior_gutter) : 0
+}
+
+
+// Whether any of the blueprint's content prints an image (a passage's, or a picture story slide's)
+function has_content_image(blue:Blueprint):boolean {
+    return blue.content.some(item => (item.type === 'passage' && !!item.image)
+        || (item.type === 'picture_story' && item.slides.some(slide => !!slide.image)))
+}
+
+
+// The bleed around the interior's pages, in the blueprint's margin unit: the printing service's
+// own interior bleed (the custom service's is the one bleed the user entered, shared with the
+// cover), but only when there's something to bleed, i.e. borderless images. Without any, a
+// trim-size interior is what every service expects, and KDP would otherwise need its bleed option
+// chosen at upload for nothing. `inside` is whether the spine edge bleeds too (KDP bleeds only
+// the outer three). A booklet is never bled, as its pages are imposed onto folded sheets
+export function resolve_interior_bleed(blue:Blueprint, page_count:number)
+        :{bleed:number, inside:boolean} {
+    const none = {bleed: 0, inside: true}
+    if (blue.image_style !== 'borderless' || !has_content_image(blue)) {
+        return none
+    }
+
+    // The custom service's bleed is entered by hand, in its own unit
+    if (blue.service_id === 'custom') {
+        if (blue.booklet) {
+            return none
+        }
+        const bleed = convert_unit(usable_length(blue.custom_bleed), blue.custom_unit,
+            blue.margin_unit)
+        return {bleed, inside: true}
+    }
+
+    // Any other service's comes from printing-services
+    const dims = service_dimensions(blue, page_count)
+    if (!dims || !dims.interior_has_bleed || dims.interior_bleed <= 0) {
+        return none
+    }
+    return {bleed: dims.interior_bleed, inside: dims.interior_has_bleed !== 'outer-only'}
 }

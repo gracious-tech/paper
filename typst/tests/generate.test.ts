@@ -4,7 +4,7 @@ import {describe, it, expect} from 'vitest'
 import {generate_typst, generate_typst_facing, generate_typst_blank,
     generate_typst_lines} from '../src/generate.js'
 import {make_request, make_passage, make_title, make_custom, make_lines,
-    TEST_PAGE, TEST_TYPOGRAPHY} from './fixtures.js'
+    TEST_PAGE, TEST_PAGE_BLEED, TEST_TYPOGRAPHY} from './fixtures.js'
 
 
 describe('generate_typst', () => {
@@ -398,6 +398,30 @@ describe('generate_typst_facing', () => {
         expect(result.indexOf('passage_img_x.jpg')).toBeLessThan(result.indexOf('NIV content'))
     })
 
+    it('bleeds both outer edges and both sides of the centre cut', () => {
+        const image = {filename: 'passage_img_x.jpg', bytes: new Uint8Array([1])}
+        const result = generate_typst_facing(make_request({
+            page: {...TEST_PAGE, margin_left: '10mm', margin_right: '20mm', bleed: '3mm'},
+            image_style: 'borderless',
+        }), {...facing_passage(), image})
+        expect(result).toContain('width: 2 * (148mm + 3mm + 3mm)')
+        expect(result).toContain('left: (20mm + 3mm), right: (20mm + 3mm)')
+        expect(result).toContain('column-gutter: 2 * (10mm + 3mm)')
+        // Each half's image is placed from that half's own left edge
+        expect(result).toContain('#let pb-edge-left() = (20mm + 3mm)')
+        expect(result).toContain('dx: -pb-edge-left(), dy: -(15mm + 3mm)')
+        expect(result).toContain('dx: (148mm + 3mm + 3mm) - pb-edge-left(), dy: -(15mm + 3mm)')
+    })
+
+    it('bleeds no centre cut when only the outer edges bleed', () => {
+        const result = generate_typst_facing(make_request({
+            page: {...TEST_PAGE, margin_left: '10mm', margin_right: '20mm', bleed: '3mm',
+                bleed_inside: false},
+        }), facing_passage())
+        expect(result).toContain('width: 2 * (148mm + 3mm)')
+        expect(result).toContain('column-gutter: 2 * 10mm')
+    })
+
     it('seeds the running heading from the passage, so the first spread is not blank', () => {
         const result = generate_typst_facing(
             {...facing_request(), running_headings: true},
@@ -476,6 +500,13 @@ describe('generate_typst_blank', () => {
         expect(result).toContain('#set page(')
         expect(result).toContain('width: 148mm')
         expect(result).toContain('height: 210mm')
+    })
+
+    it('is as big as the other pages when they bleed', () => {
+        const result = generate_typst_blank(make_request({page: TEST_PAGE_BLEED}))
+        expect(result).toContain('width: (148mm + 3mm + 3mm)')
+        expect(result).toContain('height: (210mm + 3mm + 3mm)')
+        expect(result).toContain('inside: (15mm + 3mm), outside: (15mm + 3mm)')
     })
 
     it('does not include preamble fonts/text', () => {

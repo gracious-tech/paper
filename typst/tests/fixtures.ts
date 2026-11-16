@@ -14,7 +14,13 @@ export const TEST_PAGE:PageConfig = {
     margin_bottom: '15mm',
     margin_left: '15mm',
     margin_right: '15mm',
+    bleed: '0mm',
+    bleed_inside: true,
 }
+
+
+// The same page bled 3mm on every edge, as most printing services bleed
+export const TEST_PAGE_BLEED:PageConfig = {...TEST_PAGE, bleed: '3mm'}
 
 
 // Reusable test typography config

@@ -3,6 +3,8 @@ import {escape_typst_str} from 'typst-utils'
 
 import {CHAPTER_HEADING_LEVEL, TITLE_ON_PAGE, parse_unit, to_pt} from './helpers.js'
 import {gen_locale_args} from './lang.js'
+import {alternating_margin_dict, bled_height, bled_margins, bled_width, edge_left_expr}
+    from './page_bleed.js'
 
 import type {TextDir, TypstRequest, TypographyConfig} from './types.js'
 
@@ -113,6 +115,10 @@ export interface PreambleOverrides {
     header?:string
     footer?:string
     binding?:'left'|'right'
+    // Where the page's physical left edge lies from its content area, as a Typst expression
+    // that may need context (see edge_left_expr in page_bleed.ts); defaults to alternating with
+    // the binding. Borderless images read it through pb-edge-left()
+    edge_left?:string
     // What the running-head states read as before this compile's content updates them — see
     // RunningSeed. Callers that render their own content list pass the seed of the item the
     // compile opens on; anything else gets the inert defaults
@@ -435,10 +441,12 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
     // "odd"), not the counter(page) value set below — so when a content item's true position
     // in the assembled book is even, the caller passes binding: 'right' to mirror it and keep
     // "inside" on the correct physical side (see generate_typst's start_page parity)
-    const margin = overrides.margin
-        ?? `(top: ${page.margin_top}, bottom: ${page.margin_bottom}, `
-        + `inside: ${page.margin_left}, outside: ${page.margin_right})`
+    const margin = overrides.margin ?? alternating_margin_dict(page)
     const binding = overrides.binding ?? 'left'
+    const edge_left = overrides.edge_left ?? edge_left_expr(page, binding)
+    // The rest of the page's width outside the content area lies past its right edge
+    const margins = bled_margins(page)
+    const edge_right = `(${margins.inside}) + (${margins.outside}) - pb-edge-left()`
 
     // Page number + running heading, combined into whichever slot (header/footer) the
     // blueprint chose — see gen_page_furniture_row
@@ -609,8 +617,8 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
 // Document setup
 #set document(title: "${escape_typst_str(request.title)}")
 #set page(
-    width: ${overrides.width ?? page.width},
-    height: ${page.height},
+    width: ${overrides.width ?? bled_width(page)},
+    height: ${bled_height(page)},
     margin: ${margin},
     binding: ${binding},
     header: ${header},
@@ -618,10 +626,15 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
     // Gap between the running header/footer and the body, as a share of the margin it sits in
     // (Typst's own default is 30%). Deliberately margin-relative rather than font-relative: an
     // em-based gap grows with the text size while the margin doesn't, so a large font would
-    // push the running head off the top of the page
-    header-ascent: 40%,
-    footer-descent: 40%,
+    // push the running head off the top of the page. A share of the trim's margin, not the
+    // emitted one, so a bleed doesn't move the running head
+    header-ascent: (${page.margin_top}) * 40%,
+    footer-descent: (${page.margin_bottom}) * 40%,
 )
+// How far the page's physical left and right edges lie beyond its content area (margin plus
+// bleed), which borderless images reach out by. Need context
+#let pb-edge-left() = ${edge_left}
+#let pb-edge-right() = ${edge_right}
 #set text(font: (${fonts}), size: ${typography.font_size}, lang: "${typography.lang}", dir: ${
         typography.dir}, hyphenate: ${typography.hyphenate}${
         typography.text_color ? `, fill: rgb("${typography.text_color}")` : ''})

@@ -7,8 +7,8 @@
 import {FetchClient, PassageReference} from '@gracious.tech/fetch-client'
 
 import {LruCache, estimate_bytes, escape_typst, emphasize_sentences} from './helpers.js'
-import {resolve_reading_trim, convert_unit, resolve_binding_gutter, typst_unit, usable_length,
-    fit_margins}
+import {resolve_reading_trim, convert_unit, resolve_binding_gutter, resolve_interior_bleed,
+    typst_unit, usable_length, fit_margins}
     from './trim.js'
 import {prose_to_typst, replace_copyright_marker} from './prose.js'
 import {gen_copyright_typst} from './copyright.js'
@@ -545,6 +545,9 @@ export class BibleContent {
         const trim_unit = typst_unit(trim.unit)
         const margin_unit = typst_unit(blue.margin_unit)
 
+        // The printing service's bleed, when borderless images need one (in the margin unit)
+        const bleed = resolve_interior_bleed(blue, page_count)
+
         return {
             // Reading-page size (already halved above for booklets); the 2-up sheet is
             // reassembled in apply_booklet()
@@ -555,6 +558,8 @@ export class BibleContent {
             // Inner/outer map to typst's inside/outside binding-aware margins
             margin_left: `${margin_inner}${margin_unit}`,
             margin_right: `${margin_outer}${margin_unit}`,
+            bleed: `${bleed.bleed}${margin_unit}`,
+            bleed_inside: bleed.inside,
         }
     }
 

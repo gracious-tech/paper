@@ -4,7 +4,7 @@ import {describe, it, expect} from 'vitest'
 import {gen_passage, passage_columns, max_chapter_in_content} from '../src/content_passage.js'
 import {CHAPTER_HEADING_LEVEL, SECTION_HEADING_LEVELS} from '../src/helpers.js'
 import {gen_locale_args} from '../src/lang.js'
-import {make_passage, make_title, TEST_PAGE} from './fixtures.js'
+import {make_passage, make_title, TEST_PAGE, TEST_PAGE_BLEED} from './fixtures.js'
 
 import type {ChapterStyle} from '../src/content_passage.js'
 import type {TypstPassage} from '../src/types.js'
@@ -631,8 +631,17 @@ describe('gen_passage', () => {
         it('bleeds past the page margins in borderless mode', () => {
             const result = gen_passage(make_passage({image}), TEST_PAGE, 'borderless',
                 FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
-            expect(result).toContain('#place(top + left')
-            expect(result).toContain(`dx: -${TEST_PAGE.margin_left}`)
+            expect(result).toContain('#context place(top + left, dx: -pb-edge-left(), dy: -15mm')
+            expect(result).toContain('width: 148mm, height: 105.00mm')
+        })
+
+        it('reaches into the bleed when the page has one', () => {
+            const result = gen_passage(make_passage({image}), TEST_PAGE_BLEED, 'borderless',
+                FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
+            // Text still starts at the trim's half-way line; only the image grows
+            expect(result).toContain('#v(105.00mm)')
+            expect(result).toContain('dy: -(15mm + 3mm)')
+            expect(result).toContain('width: (148mm + 3mm + 3mm), height: (105.00mm + 3mm)')
         })
     })
 

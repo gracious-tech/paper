@@ -5,9 +5,9 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {split_typst_svg, parse_standalone_svg, svg_page_half, svg_page_markup,
+import {split_typst_svg, parse_standalone_svg, svg_page_half, svg_page_markup, crop_to_trim,
     generate_svg_preview} from '../src/svg_pages.js'
-import {make_request, make_passage, make_title} from './fixtures.js'
+import {make_request, make_passage, make_title, TEST_PAGE, TEST_PAGE_BLEED} from './fixtures.js'
 
 import type {SvgPage} from '../src/svg_pages.js'
 
@@ -84,7 +84,7 @@ describe('parse_standalone_svg', () => {
 describe('svg_page_markup', () => {
 
     it('is a standalone SVG sized in points, framing the part of the page shown', () => {
-        const page:SvgPage = {inner: '<g/>', x: 0, width: 200, height: 140}
+        const page:SvgPage = {inner: '<g/>', x: 0, y: 0, width: 200, height: 140}
         const right = svg_page_markup(svg_page_half(page, 'right'))
         expect(right).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/)
         expect(right).toContain('viewBox="100 0 100 140"')
@@ -99,7 +99,7 @@ describe('svg_page_markup', () => {
 async function fake_compile(source:string):Promise<SvgPage[]> {
     const kind = source.includes('In the beginning') ? 'passage'
         : source.includes('TITLE') ? 'title' : 'other'
-    return [{inner: kind, x: 0, width: 100, height: 200}]
+    return [{inner: kind, x: 0, y: 0, width: 100, height: 200}]
 }
 
 
@@ -125,10 +125,44 @@ describe('generate_svg_preview', () => {
         // The facing passage compiles double-width, everything else (the blanks) single
         const pages = await generate_svg_preview(request, async source =>
             source.includes('Au commencement')
-                ? [{inner: 'wide', x: 0, width: 200, height: 200}]
-                : [{inner: 'blank', x: 0, width: 100, height: 200}])
+                ? [{inner: 'wide', x: 0, y: 0, width: 200, height: 200}]
+                : [{inner: 'blank', x: 0, y: 0, width: 100, height: 200}])
         // A blank recto first, so the split pair reads as one open spread
         expect(pages.map(page => [page.inner, page.x, page.width]))
             .toEqual([['blank', 0, 100], ['wide', 0, 100], ['wide', 100, 100]])
+    })
+
+    it('crops a bled page to its trim, each by its own side', async () => {
+        // A bled 148 x 210mm page compiles to (148 + 6) x (210 + 6)mm, about 436.5 x 612.3pt
+        const request = make_request({arrangement: 'book',
+            content: [make_title(), make_title()], page: {...TEST_PAGE_BLEED, bleed_inside: false}})
+        const pages = await generate_svg_preview(request, async () =>
+            [{inner: 'page', x: 0, y: 0, width: 428, height: 612.3}])
+        const bleed = 3 / 25.4 * 72
+        // Outer edges bleed only: a recto's trim starts at its left (inside) edge, a verso's
+        // one bleed in
+        expect(pages[0]!.x).toBe(0)
+        expect(pages[1]!.x).toBeCloseTo(bleed)
+        expect(pages[0]!.y).toBeCloseTo(bleed)
+        expect(pages[0]!.width).toBeCloseTo(148 / 25.4 * 72)
+        expect(pages[0]!.height).toBeCloseTo(210 / 25.4 * 72)
+    })
+})
+
+
+describe('crop_to_trim', () => {
+
+    const page:SvgPage = {inner: '<g/>', x: 100, y: 0, width: 436.5, height: 612.3}
+
+    it('leaves a page without bleed as it is', () => {
+        expect(crop_to_trim(page, TEST_PAGE, true)).toBe(page)
+    })
+
+    it('moves in by the bleed on both sides when the inside edge bleeds too', () => {
+        const bleed = 3 / 25.4 * 72
+        const recto = crop_to_trim(page, TEST_PAGE_BLEED, true)
+        expect(recto.x).toBeCloseTo(100 + bleed)
+        expect(recto.y).toBeCloseTo(bleed)
+        expect(crop_to_trim(page, TEST_PAGE_BLEED, false).x).toBeCloseTo(100 + bleed)
     })
 })

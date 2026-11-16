@@ -20,6 +20,8 @@ const TEST_PAGE:PageConfig = {
     margin_bottom: '15mm',
     margin_left: '15mm',
     margin_right: '15mm',
+    bleed: '0mm',
+    bleed_inside: true,
 }
 
 const TEST_TYPOGRAPHY:TypographyConfig = {
