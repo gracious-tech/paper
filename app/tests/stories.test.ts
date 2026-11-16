@@ -5,11 +5,13 @@
 import {describe, it, expect, afterEach, vi} from 'vitest'
 
 import {content, reset_content} from './stubs/content'
-import {fetch_stories, get_story_significance, image_endpoint, story_canonical_cmp,
-    story_reference_label, story_to_slides} from '@/services/stories'
+import {fetch_stories, fetch_image_credits, credit_for_image_url, get_story_significance,
+    image_endpoint, license_display_name, story_canonical_cmp, story_reference_label,
+    story_to_slides} from '@/services/stories'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
 import type {Story, StoryVerse} from '@/services/stories'
+import type {ImageCredit} from '@/services/types'
 
 
 // A story spanning the given range, illustrated as each verse says
@@ -124,7 +126,7 @@ describe('story_reference_label', () => {
 describe('story_to_slides', () => {
 
     it('makes one unillustrated slide of the whole story when no verse has an image', () => {
-        const slides = story_to_slides(make_story({verses: [verse(2, 8), verse(2, 9)]}))
+        const slides = story_to_slides(make_story({verses: [verse(2, 8), verse(2, 9)]}), {})
         expect(slides).toHaveLength(1)
         expect(slides[0]).toMatchObject({image: null, mode: 'passage', book: 'luk',
             start_chapter: 2, start_verse: 8, end_chapter: 2, end_verse: 20})
@@ -135,14 +137,14 @@ describe('story_to_slides', () => {
         const slides = story_to_slides(make_story({verses: [
             verse(2, 8), verse(2, 9), verse(2, 10, ['a']), verse(2, 11),
             verse(2, 14, ['b']), verse(2, 15),
-        ]}))
+        ]}), {})
         expect(slides.map(slide => [slide.start_chapter, slide.start_verse, slide.end_chapter,
             slide.end_verse])).toEqual([[2, 8, 2, 10], [2, 11, 2, 20]])
     })
 
     it('carries ranges across chapters', () => {
         const slides = story_to_slides(make_story({start_chapter: 1, start_verse: 30,
-            end_chapter: 2, end_verse: 5, verses: [verse(1, 33, ['a']), verse(2, 2, ['b'])]}))
+            end_chapter: 2, end_verse: 5, verses: [verse(1, 33, ['a']), verse(2, 2, ['b'])]}), {})
         expect(slides.map(slide => [slide.start_chapter, slide.start_verse, slide.end_chapter,
             slide.end_verse])).toEqual([[1, 30, 1, 33], [1, 34, 2, 5]])
     })
@@ -151,23 +153,31 @@ describe('story_to_slides', () => {
         // The 'decent' jpg variant, since Typst can't decode avif
         const slides = story_to_slides(make_story({verses: [
             {chapter: 2, verse: 10, images: {other: ['x'], wildbible: ['first', 'second']}},
-        ]}))
+        ]}), {})
         expect(slides[0]!.image).toEqual({source: 'url',
             url: `${image_endpoint}wildbible/first/decent.jpg`, path: null, hash: null,
             original: null})
     })
 
+    it('credits every image with the collection\'s credit when one is known', () => {
+        const credit:ImageCredit = {collection: 'wildbible', attribution: 'Wild Bible',
+            license: 'custom-nc', license_name: 'Max7 non-commercial license'}
+        const slides = story_to_slides(make_story({verses: [verse(2, 9, ['a']),
+            verse(2, 12, ['b'])]}), {wildbible: credit})
+        expect(slides.map(slide => slide.image?.credit)).toEqual([credit, credit])
+    })
+
     it('ignores images from other collections', () => {
         const slides = story_to_slides(make_story({verses: [
             {chapter: 2, verse: 10, images: {other: ['x']}},
-        ]}))
+        ]}), {})
         expect(slides).toHaveLength(1)
         expect(slides[0]!.image).toBe(null)
     })
 
     it('gives every slide its own id and an empty, editable body', () => {
         const slides = story_to_slides(make_story({verses: [verse(2, 9, ['a']),
-            verse(2, 12, ['b'])]}))
+            verse(2, 12, ['b'])]}), {})
         expect(new Set(slides.map(slide => slide.id)).size).toBe(2)
         for (const slide of slides){
             expect(slide.doc).toEqual({type: 'doc', content: [{type: 'paragraph'}]})
@@ -187,6 +197,46 @@ describe('fetch_stories', () => {
         expect(await fetch_stories()).toEqual(stories)
         expect(fetch).toHaveBeenCalledTimes(1)
         expect(fetch).toHaveBeenCalledWith(`${image_endpoint}stories.json`)
+    })
+
+})
+
+
+// A manifest.json with the given collections (only the fields credits read)
+function manifest_response(orgs:Record<string, object>):Response {
+    return new Response(JSON.stringify({orgs, images: {}}))
+}
+
+
+describe('license_display_name', () => {
+
+    it('prefers the collection\'s own licence name, else spells the CC id', () => {
+        expect(license_display_name({license: 'custom-nc', attribution: 'x',
+            license_name: 'Max7 non-commercial license'})).toBe('Max7 non-commercial license')
+        expect(license_display_name({license: 'cc-by-nc-sa', attribution: 'x'}))
+            .toBe('CC BY-NC-SA')
+        expect(license_display_name({license: 'cc0', attribution: 'x'})).toBe('CC0')
+    })
+
+})
+
+
+describe('fetch_image_credits / credit_for_image_url', () => {
+
+    it('builds each collection\'s credit from the manifest, and finds it by image URL', async () => {
+        const fetch = vi.fn(async () => manifest_response({
+            sweetpub: {license: 'cc-by-sa', attribution: 'Sweet Publishing', title: 'x'},
+        }))
+        vi.stubGlobal('fetch', fetch)
+        const credit = {collection: 'sweetpub', attribution: 'Sweet Publishing',
+            license: 'cc-by-sa', license_name: 'CC BY-SA'}
+        expect(await fetch_image_credits()).toEqual({sweetpub: credit})
+        expect(await credit_for_image_url(`${image_endpoint}sweetpub/gen_1:1/decent.jpg`))
+            .toEqual(credit)
+        expect(await credit_for_image_url(`${image_endpoint}other/x/decent.jpg`)).toBe(null)
+        expect(await credit_for_image_url('https://example.org/sweetpub/x.jpg')).toBe(null)
+        expect(fetch).toHaveBeenCalledTimes(1)
+        expect(fetch).toHaveBeenCalledWith(`${image_endpoint}manifest.json`)
     })
 
 })

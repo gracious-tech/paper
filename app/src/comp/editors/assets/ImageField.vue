@@ -37,6 +37,8 @@ import {useI18n} from '@/services/i18n'
 import {upload_passage_image} from '@/services/content_images'
 import {current_design_id} from '@/services/designs'
 import {request_reconcile} from '@/services/design_assets'
+import {credit_for_image_url} from '@/services/stories'
+import {report_error} from '@/services/errors'
 import AppIcon from '@/comp/global/AppIcon.vue'
 
 import type {ContentPassageImage} from '@/services/types'
@@ -95,12 +97,29 @@ function release_previous(previous:string|null):void {
 }
 
 
-// Commit the typed URL as the image config (empty = no image)
+// Commit the typed URL as the image config (empty = no image). A URL into the image collection
+// gets its collection's credit for the copyright statement once that's known
 function apply_url():void {
     const url = url_input.value.trim()
     const previous = image.value?.path ?? null
     image.value = url ? {source: 'url', url, path: null, hash: null, original: null} : null
     release_previous(previous)
+    if (url){
+        void add_credit(url)
+    }
+}
+
+
+// Attach the collection's credit to the image at this URL, unless it was replaced meanwhile
+async function add_credit(url:string):Promise<void> {
+    try {
+        const credit = await credit_for_image_url(url)
+        if (credit && image.value?.source === 'url' && image.value.url === url){
+            image.value = {...image.value, credit}
+        }
+    } catch (err){
+        report_error('silent', err, {context: {stage: 'image_credit'}})
+    }
 }
 
 

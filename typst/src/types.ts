@@ -553,6 +553,17 @@ export interface ContentPassage {
 }
 
 
+// Credit for an image from an image collection (Freely Given Images), copied from the collection's
+// manifest when the image is picked, so the copyright statement can attribute it (see
+// copyright.ts) without fetching anything at render time
+export interface ImageCredit {
+    collection:string       // Collection id, e.g. "wildbible"
+    attribution:string      // Who to credit, e.g. "Sweet Publishing"
+    license:string          // Licence id, e.g. "cc-by-sa" or "custom-nc"
+    license_name:string     // Licence as printed, e.g. "CC BY-SA"
+}
+
+
 // A reference to one image: either a URL to an external image service, or a user-uploaded image
 // (content-addressed in Storage, mirroring CoverConfig's bg image). `url` is always the
 // fetchable address the shared typst core package fetches via plain fetch() — for 'upload' it's
@@ -564,6 +575,8 @@ export interface ContentImageRef {
     url:string|null
     path:string|null
     hash:string|null
+    // Set for an image from a collection (and kept on its masked copies), absent otherwise
+    credit?:ImageCredit
 }
 
 

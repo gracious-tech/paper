@@ -3,7 +3,7 @@
 // so the same options can drive both the in-browser and server pipelines. Re-exported here so
 // existing `@/services/types` imports keep working.
 export type {Blueprint, CoverConfig, ContentItem, ContentTitle, ContentPassage,
-    ContentPassageImage, ContentImageRef, ContentCustom, ContentPictureStory,
+    ContentPassageImage, ContentImageRef, ImageCredit, ContentCustom, ContentPictureStory,
     PictureStorySlide, ImageStyle, MeasureUnit, TextDir} from 'paper-bible-typst'
 
 import type {Blueprint, MeasureUnit, StoredFontMeta} from 'paper-bible-typst'

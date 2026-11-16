@@ -40,7 +40,7 @@ import {useI18n} from '@/services/i18n'
 import {blue, state, has_copyright, has_interior_copyright, requires_copyright} from '@/services/state'
 import {gen_content_name} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
-import {story_to_slides, story_reference_label} from '@/services/stories'
+import {fetch_image_credits, story_to_slides, story_reference_label} from '@/services/stories'
 import DialogPictureStoryPicker from '@/comp/dialogs/DialogPictureStoryPicker.vue'
 import AppDraggableList from '@/comp/global/AppDraggableList.vue'
 
@@ -134,15 +134,17 @@ const add_picture_story = () => {
 }
 
 
-// Pre-fill a picture story from a predefined story (still fully editable afterward)
-const add_picture_story_from = (story:Story) => {
+// Pre-fill a picture story from a predefined story (still fully editable afterward). The picker
+// already fetched the image credits before offering any story, so this resolves at once
+const add_picture_story_from = async (story:Story) => {
+    const credits = await fetch_image_credits()
     open_picture_story_editor(reactive({
         id: generate_token(),
         type: 'picture_story',
         title: story.heading,
         title_subtitle: story_reference_label(story),
         title_icon: null,
-        slides: story_to_slides(story),
+        slides: story_to_slides(story, credits),
     }))
 }
 

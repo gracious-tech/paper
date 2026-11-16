@@ -1,7 +1,7 @@
 
 // Build the document's copyright / attribution statement as Typst markup. The licensing
-// conditions are computed from the selected translations (+ study notes + the creator's own
-// material), then rendered into a small footer-style block, worded in the language of the
+// conditions are computed from the selected translations (+ study notes + collection images + the
+// creator's own material), then rendered into a small footer-style block, worded in the language of the
 // document's primary translation (see doc_strings.ts).
 
 import {escape_typst_str} from 'typst-utils'
@@ -12,7 +12,7 @@ import {doc_translator, doc_language} from './doc_strings.js'
 import {detect_dir} from './lang.js'
 import {COPYRIGHT_MARKER} from './prose.js'
 
-import type {Blueprint} from './types.js'
+import type {Blueprint, ContentPassageImage, ImageCredit} from './types.js'
 import type {DocTranslate} from './doc_strings.js'
 import type {GetResourcesItem, RuntimeLicense} from '@gracious.tech/fetch-client'
 
@@ -42,6 +42,42 @@ const STATEMENT = {
     modify: 'doc.copyright.modify',
     share: 'doc.copyright.share',
 } as const
+
+
+// Every image collection the blueprint's content draws on, once each in order of first use. An
+// image's own credit is checked before its unmasked original's, though a masked copy carries both
+function image_credits(blue:Blueprint):ImageCredit[] {
+    const found = new Map<string, ImageCredit>()
+    const add = (image:ContentPassageImage|null) => {
+        const credit = image?.credit ?? image?.original?.credit
+        if (credit && !found.has(credit.collection)){
+            found.set(credit.collection, credit)
+        }
+    }
+    for (const item of blue.content){
+        if (item.type === 'passage'){
+            add(item.image)
+        } else if (item.type === 'picture_story'){
+            item.slides.forEach(slide => add(slide.image))
+        }
+    }
+    return [...found.values()]
+}
+
+
+// The conditions a collection's licence id carries: Creative Commons ids and custom ones
+// ("custom-nc") both spell their terms as letters (nc, nd, sa), and only cc0 needs no credit
+function image_conditions(license:string):RuntimeLicense['restrictions'] {
+    const terms = license.toLowerCase().split('-')
+    return {
+        forbid_attributionless: license !== 'cc0',
+        forbid_commercial: terms.includes('nc'),
+        forbid_derivatives: terms.includes('nd') ? true
+            : terms.includes('sa') ? 'same-license' : false,
+        forbid_other: false,
+        forbid_limitless: false,
+    }
+}
 
 
 // Gather the licensing conditions and attributions for the current blueprint
@@ -79,6 +115,16 @@ function compute_copyright(
         resource_rows.push({
             text: `${t('doc.copyright.study_notes')} — Tyndale House Publishers`,
             license: 'CC BY-SA',
+            url: '',
+        })
+    }
+
+    // Images from collections (picture stories, passage images)
+    for (const credit of image_credits(blue)) {
+        conditions.push(image_conditions(credit.license))
+        resource_rows.push({
+            text: `${t('doc.copyright.images')} — ${credit.attribution}`,
+            license: credit.license_name,
             url: '',
         })
     }

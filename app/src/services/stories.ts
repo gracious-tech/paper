@@ -6,7 +6,7 @@ import {default_bible} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
-import type {PictureStorySlide} from '@/services/types'
+import type {ImageCredit, PictureStorySlide} from '@/services/types'
 
 
 // Only collection currently published by the image service
@@ -47,9 +47,18 @@ export interface StorySignificance {
 }
 
 
+// The fields of a collection's metadata in manifest.json that crediting it needs
+interface CollectionMeta {
+    license:string
+    license_name?:string
+    attribution:string
+}
+
+
 // Module-level caches so repeated dialog opens don't refetch
 let stories_promise:Promise<Story[]>|null = null
 let sections_promise:Promise<SectionData>|null = null
+let credits_promise:Promise<Record<string, ImageCredit>>|null = null
 
 
 // Fetch the predefined story list (cached after first call)
@@ -58,6 +67,48 @@ export function fetch_stories():Promise<Story[]> {
         .then(response => response.json())
         .then((data:{stories:Story[]}) => data.stories)
     return stories_promise
+}
+
+
+// A licence as printed in a credit: the collection's own name for it, else its Creative Commons
+// id spelt the usual way ("cc-by-sa" -> "CC BY-SA", "cc0" -> "CC0")
+export function license_display_name(meta:CollectionMeta):string {
+    return meta.license_name ?? meta.license.toUpperCase().replace(/^CC-/, 'CC ')
+}
+
+
+// Every image collection's credit, keyed by collection id, from the collection's manifest
+// (cached after the first success; a failure is retried by the next call)
+export function fetch_image_credits():Promise<Record<string, ImageCredit>> {
+    credits_promise ??= fetch(`${image_endpoint}manifest.json`)
+        .then(response => {
+            if (!response.ok){
+                throw new Error(`Image collection manifest failed: ${response.status}`)
+            }
+            return response.json()
+        })
+        .then((data:{orgs:Record<string, CollectionMeta>}) => {
+            return Object.fromEntries(Object.entries(data.orgs).map(([collection, meta]) => {
+                return [collection, {collection, attribution: meta.attribution,
+                    license: meta.license, license_name: license_display_name(meta)}]
+            }))
+        })
+        .catch((error:unknown) => {
+            credits_promise = null
+            throw error
+        })
+    return credits_promise
+}
+
+
+// The credit for an image URL if it's one of the image collection's (`{endpoint}{collection}/
+// {image id}/...`), else null — a URL from anywhere else has no known credit
+export async function credit_for_image_url(url:string):Promise<ImageCredit|null> {
+    if (!url.startsWith(image_endpoint)){
+        return null
+    }
+    const collection = url.slice(image_endpoint.length).split('/')[0] ?? ''
+    return (await fetch_image_credits())[collection] ?? null
 }
 
 
@@ -123,8 +174,11 @@ function story_image_url(collection:string, image_id:string):string {
 // verse with a wildbible image (using its first listed image), folding any run of un-illustrated
 // verses into the *following* image's slide (or the *last* slide, for a trailing run) so every
 // generated slide is illustrated — mirrors what a user would build by hand with the existing
-// slide-by-slide editor, and stays fully editable afterward
-export function story_to_slides(story:Story):PictureStorySlide[] {
+// slide-by-slide editor, and stays fully editable afterward. `credits` (from
+// fetch_image_credits) supplies each image's credit for the book's copyright statement
+export function story_to_slides(story:Story, credits:Record<string, ImageCredit>)
+        :PictureStorySlide[] {
+    const credit = credits[WILDBIBLE]
     const imaged = story.verses.filter(verse => verse.images[WILDBIBLE]?.length)
     if (!imaged.length){
         return [{
@@ -148,7 +202,7 @@ export function story_to_slides(story:Story):PictureStorySlide[] {
         slides.push({
             id: generate_token(),
             image: {source: 'url', url: story_image_url(WILDBIBLE, image_id), path: null,
-                hash: null, original: null},
+                hash: null, original: null, ...(credit ? {credit} : {})},
             mode: 'passage',
             book: story.book,
             start_chapter: range_start.chapter,

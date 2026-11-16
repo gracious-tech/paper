@@ -5,7 +5,7 @@ import type {PmDoc} from 'pm-to-typst'
 import {is_builtin_background} from './cover.js'
 
 import type {Blueprint, ContentImageRef, ContentItem, ContentPassageImage, CoverConfig,
-    PictureStorySlide} from './types.js'
+    ImageCredit, PictureStorySlide} from './types.js'
 
 
 // Zod validation for untrusted Blueprint data (Firestore docs written by co-editors). The TS
@@ -36,6 +36,16 @@ const content_title_schema = z.object({
 }) satisfies z.ZodType<ContentItem>
 
 
+// A collection image's credit (see ImageCredit), all or nothing: a credit missing any field
+// can't be printed, so it's dropped and the image stays without one
+const image_credit_schema = z.object({
+    collection: z.string().min(1),
+    attribution: z.string().min(1),
+    license: z.string().min(1),
+    license_name: z.string().min(1),
+}) satisfies z.ZodType<ImageCredit>
+
+
 // A passage image (URL or user-uploaded, see ContentPassageImage) — per-field .catch() so a
 // malformed image config degrades to "no image" rather than dropping the whole passage
 const content_image_ref_schema = z.object({
@@ -43,6 +53,7 @@ const content_image_ref_schema = z.object({
     url: z.string().nullable().catch(null),
     path: z.string().nullable().catch(null),
     hash: z.string().nullable().catch(null),
+    credit: image_credit_schema.optional().catch(undefined),
 }) satisfies z.ZodType<ContentImageRef>
 const content_passage_image_schema = content_image_ref_schema.extend({
     // A bad unmasked source costs the image its "undo the mask" path, not the image itself —

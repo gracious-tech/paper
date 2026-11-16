@@ -890,7 +890,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   bookcover's `typst_substitutions` (`cover_typst_substitutions()` in `typst/src/copyright.ts`,
   passed by every cover render and in the widget's `InitMessage` so its preview matches while
   the form keeps the literal marker). New covers seed it into the rear blurb, so `has_copyright`
-  (`state.ts`) counts the cover too
+  (`state.ts`) counts the cover too. Images from the image collection are credited in it from
+  the `credit` on each image reference, copied from the collection's `manifest.json` when the
+  image is picked (`fetch_image_credits()` in `stories.ts`) and kept on masked copies, so the
+  statement never fetches anything. An image with no `credit` (an upload, a URL from elsewhere)
+  is the creator's own material
 - **Units are printing-services' spelling everywhere** (`MeasureUnit = 'mm'|'inch'`, used by
   both `custom_unit` and `margin_unit`). Typst wants `in`, not `inch` — `typst_unit()` in
   `typst/src/trim.ts` is the single place that converts, applied where a length *string* is

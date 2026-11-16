@@ -42,8 +42,8 @@ import {useI18n} from '@/services/i18n'
 import {content} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
 import {report_error} from '@/services/errors'
-import {fetch_stories, fetch_story_sections, get_story_significance, story_reference_label,
-    story_canonical_cmp} from '@/services/stories'
+import {fetch_stories, fetch_story_sections, fetch_image_credits, get_story_significance,
+    story_reference_label, story_canonical_cmp} from '@/services/stories'
 import {books_ordered} from '@gracious.tech/fetch-client'
 import {use_is_mobile} from '@/services/display'
 
@@ -79,8 +79,9 @@ watch(() => props.modelValue, async open => {
     loading.value = true
     error.value = ''
     try {
+        // Credits too, so a story picked here can credit its images straight away
         const [fetched_stories, sections] = await Promise.all(
-            [fetch_stories(), fetch_story_sections()])
+            [fetch_stories(), fetch_story_sections(), fetch_image_credits()])
         stories.value = fetched_stories
         significance.value = new Map(fetched_stories.map(
             story => [story.id, get_story_significance(story, sections)]))

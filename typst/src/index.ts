@@ -112,6 +112,7 @@ export type {
     ContentPassage,
     ContentPassageImage,
     ContentImageRef,
+    ImageCredit,
     ContentCustom,
     ContentPictureStory,
     PictureStorySlide,

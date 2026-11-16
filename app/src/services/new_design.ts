@@ -12,8 +12,8 @@ import {auto_binding} from '@/services/binding_advice'
 import {seed_cover_preset, render_wizard_cover_preview} from '@/services/cover'
 import {apply_minimal_cover, render_minimal_cover_preview} from '@/services/minimal_cover'
 import {generate_token} from '@/services/utils'
-import {fetch_stories, story_to_slides, story_reference_label, story_canonical_cmp}
-    from '@/services/stories'
+import {fetch_stories, fetch_image_credits, story_to_slides, story_reference_label,
+    story_canonical_cmp} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory} from '@/services/types'
 import type {Translate} from '@/services/i18n'
@@ -504,7 +504,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
                 })
         } else {
             // Predefined stories, in canonical order, each already illustrated (see story_to_slides)
-            const stories = await fetch_stories()
+            const [stories, credits] = await Promise.all([fetch_stories(), fetch_image_credits()])
             const selected = new Set(draft.stories)
             blueprint.content = stories
                 .filter(story => selected.has(story.id))
@@ -515,7 +515,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
                     title: story.heading,
                     title_subtitle: story_reference_label(story),
                     title_icon: null,
-                    slides: story_to_slides(story),
+                    slides: story_to_slides(story, credits),
                 } as ContentPictureStory))
         }
     } else if (draft.book_mode === 'passages'){

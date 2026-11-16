@@ -8,6 +8,7 @@ import {gen_copyright_typst, cover_typst_substitutions} from '../src/copyright.j
 import {make_blueprint} from './fixtures.js'
 
 import type {EmbedFormState} from 'bookcover-core'
+import type {Blueprint, ContentPassageImage, ImageCredit} from '../src/types.js'
 import type {GetResourcesItem, RuntimeLicense} from '@gracious.tech/fetch-client'
 
 
@@ -142,6 +143,97 @@ describe('attribution rows', () => {
         const out = gen_copyright_typst(make_blueprint(), resources)
         expect(out).not.toContain('Name #with $markup')
         expect(out).toContain('\\#')
+    })
+})
+
+
+// A collection's credit, as the app copies it from the image manifest
+function make_credit(collection:string, overrides:Partial<ImageCredit> = {}):ImageCredit {
+    return {collection, attribution: 'Sweet Publishing', license: 'cc-by-sa',
+        license_name: 'CC BY-SA', ...overrides}
+}
+
+
+// An image from a collection (or the user's own, with no credit)
+function make_image(credit?:ImageCredit,
+        original:ContentPassageImage['original'] = null):ContentPassageImage {
+    return {source: 'url', url: 'https://example.org/i.jpg', path: null, hash: null, original,
+        ...(credit ? {credit} : {})}
+}
+
+
+// A blueprint whose content is one picture story with the given slide images
+function story_blueprint(images:(ContentPassageImage|null)[],
+        overrides:Partial<Blueprint> = {}):Blueprint {
+    return make_blueprint({content: [{type: 'picture_story', id: 's', title: null,
+        title_subtitle: '', title_icon: null, slides: images.map((image, index) => ({
+            id: `slide${index}`, image, mode: 'passage', book: 'mrk', start_chapter: 1,
+            start_verse: 1, end_chapter: 1, end_verse: 2, doc: {type: 'doc', content: []},
+        }))}], ...overrides})
+}
+
+
+describe('image rows', () => {
+
+    it('credits each collection once, however many of its images are used', () => {
+        const credit = make_credit('sweetpub')
+        const out = gen_copyright_typst(
+            story_blueprint([make_image(credit), make_image(credit)]), RESOURCES)
+        expect(out.split('Images — Sweet Publishing (CC BY-SA)')).toHaveLength(2)
+    })
+
+    it('credits collections across passages and stories, in order of first use', () => {
+        const wild = make_credit('wildbible', {attribution: 'Wild Bible', license: 'custom-nc',
+            license_name: 'Max7 non-commercial license'})
+        const blue = story_blueprint([make_image(wild)])
+        blue.content.unshift({type: 'passage', id: 'p', book: 'mrk', start_chapter: 1,
+            start_verse: null, end_chapter: 1, end_verse: null, title: null, title_subtitle: '',
+            title_icon: null, image: make_image(make_credit('sweetpub'))})
+        const out = gen_copyright_typst(blue, RESOURCES)
+        const sweet_at = out.indexOf('Images — Sweet Publishing (CC BY-SA)')
+        const wild_at = out.indexOf('Images — Wild Bible (Max7 non-commercial license)')
+        expect(sweet_at).toBeGreaterThan(-1)
+        expect(wild_at).toBeGreaterThan(sweet_at)
+    })
+
+    it('never prints a licence URL for an image row', () => {
+        const out = gen_copyright_typst(story_blueprint([make_image(make_credit('wildbible',
+            {license: 'custom-nc', license_name: 'Max7 non-commercial license'}))]), RESOURCES)
+        expect(out).not.toContain('max7.org')
+        expect(out).not.toContain('#linebreak()')
+    })
+
+    it('credits a masked copy by its original when it lacks a credit of its own', () => {
+        const original = {source: 'url' as const, url: 'https://example.org/i.jpg', path: null,
+            hash: null, credit: make_credit('sweetpub')}
+        const out = gen_copyright_typst(story_blueprint([make_image(undefined, original)]),
+            RESOURCES)
+        expect(out).toContain('Images — Sweet Publishing')
+    })
+
+    it('adds nothing for images without a credit (uploads, other URLs)', () => {
+        const out = gen_copyright_typst(story_blueprint([make_image(), null]), RESOURCES)
+        expect(out).not.toContain('Images —')
+    })
+
+    it('downgrades to share-only for a no-derivatives collection', () => {
+        const out = gen_copyright_typst(story_blueprint([make_image(make_credit('x',
+            {license: 'cc-by-nd', license_name: 'CC BY-ND'}))]), RESOURCES)
+        expect(out).toContain('freely copied and shared')
+    })
+
+    it('keeps the modify statement under share-alike and non-commercial terms', () => {
+        const out = gen_copyright_typst(story_blueprint([
+            make_image(make_credit('sweetpub')),
+            make_image(make_credit('wildbible', {license: 'custom-nc'})),
+        ]), RESOURCES)
+        expect(out).toContain('freely copied, modified, and translated')
+    })
+
+    it('escapes Typst-significant characters in an attribution', () => {
+        const out = gen_copyright_typst(story_blueprint([make_image(make_credit('x',
+            {attribution: 'Studio #1 $'}))]), RESOURCES)
+        expect(out).not.toContain('Studio #1 $')
     })
 })
 
