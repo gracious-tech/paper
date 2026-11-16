@@ -12,8 +12,8 @@ import type {BundledFont} from 'typst-fonts'
 import type {ContentPassage} from './types'
 
 
-export const endpoint = import.meta.env.USE_PROD_SERVICES
-    ? 'https://v1.fetch.bible/' : 'http://localhost:8430/'
+// fetch.bible's endpoint, chosen by vite.config.mts
+export const endpoint = import.meta.env.FETCH_ENDPOINT
 
 
 // Single shared Bible-content layer: owns the fetch-client, collection, and Typst book cache,

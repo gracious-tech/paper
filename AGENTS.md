@@ -521,7 +521,9 @@ browser's guess and is denied.
   `http://localhost:5301/generator_assets/` — run it alongside the stack above; the embedded
   cover editor widget is the same origin
 - Bible content comes from `http://localhost:8430/` in dev, `https://v1.fetch.bible/`
-  in prod (`app/src/services/content.ts`; server via `FETCH_ENDPOINT` env)
+  in prod. A `FETCH_ENDPOINT` env var overrides it on its own, for the server and the app's
+  dev server alike (never for a build), which is how the workspace's `.bin/serve` uses
+  production Bible content beside local everything else
 - The server workspace has no build step — node runs `server/src/*.ts` directly
   (erasable-syntax TS; typecheck with `npx tsc -p server/tsconfig.json`)
 - Everything but the Vue components is covered by tests — see the Testing section below

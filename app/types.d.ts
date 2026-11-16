@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
     // Whether to use production services instead of local dev servers
     readonly USE_PROD_SERVICES:boolean
+    // fetch.bible's endpoint: production's unless dev picked the local one (see vite.config.mts)
+    readonly FETCH_ENDPOINT:string
     // Commit the build was made from ('dev' under the dev server), sent with error reports
     readonly BUILD_COMMIT:string
     // The Firebase emulators' ports, which the dev server connects to (from firebase.json, or

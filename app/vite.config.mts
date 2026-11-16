@@ -49,10 +49,18 @@ export default defineConfig(({command}) => {
     // USE_PROD_SERVICES=true (see .bin/serve_simple). Firebase is unaffected (always emulated)
     const use_prod_services = command === 'build' || process.env['USE_PROD_SERVICES'] === 'true'
 
+    // fetch.bible's endpoint, which dev may also pick alone with FETCH_ENDPOINT (as serve_server
+    // takes it), so production Bible content can go with local everything else. Never for a
+    // build, which always uses production's
+    const prod_fetch = 'https://v1.fetch.bible/'
+    const fetch_endpoint = command === 'build' ? prod_fetch : process.env['FETCH_ENDPOINT']
+        || (use_prod_services ? prod_fetch : 'http://localhost:8430/')
+
     return {
         clearScreen: false,
         define: {
             'import.meta.env.USE_PROD_SERVICES': JSON.stringify(use_prod_services),
+            'import.meta.env.FETCH_ENDPOINT': JSON.stringify(fetch_endpoint),
             'import.meta.env.BUILD_COMMIT': JSON.stringify(
                 command === 'build' ? build_commit() : 'dev'),
             'import.meta.env.EMULATOR_PORTS': JSON.stringify(emulator_ports()),
