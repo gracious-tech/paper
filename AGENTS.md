@@ -916,7 +916,9 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 - **A picture story's photo cover is a collection image by url** (`{kind: 'url'}` in
   `CoverBgImage`): its first story's section image from the collection's `sections.json`
   (`story_cover_image()` in `stories.ts`), with the collection's credit for the copyright
-  statement. `url` is the image's `full.jpg` and `preview_url` its `decent.jpg`, which previews
+  statement. It's seeded as bookcover's `front_partial` coverage (the front's lower two thirds,
+  the title on a plain band above), where a stock photo fills the spread. `url` is the image's
+  `full.jpg` and `preview_url` its `decent.jpg`, which previews
   and the wizard cards load instead
 - **Collection images are built from their best copy and previewed from a smaller one.** Story
   slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't

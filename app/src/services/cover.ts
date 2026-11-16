@@ -725,11 +725,17 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         return {form, bg_image: null}
     }
     if (kind === 'photo'){
-        // Full-spread photo mode. Prefer the given photo, else a background themed to the first
-        // included passage's book, falling back to a fixed default when there isn't one
+        // A picture story's own image fills the front's lower two thirds, leaving the title
+        // above it on a plain band rather than over the illustration
+        if (photo){
+            form['bg_image_coverage'] = 'front_partial'
+            return {form, bg_image: photo}
+        }
+        // Otherwise a full-spread background themed to the first included passage's book,
+        // falling back to a fixed default when there isn't one
         form['bg_image_coverage'] = 'full'
         const filename = (passage && BOOK_BG_PHOTO[passage.book]) || DEFAULT_BG_PHOTO
-        return {form, bg_image: photo ?? {kind: 'builtin', id: filename}}
+        return {form, bg_image: {kind: 'builtin', id: filename}}
     }
     return {form, bg_image: null}
 }

@@ -523,12 +523,15 @@ describe('presets', () => {
         expect(cover.seed_cover_preset('icon', empty).form['icon_id']).toBe('game-icons:open-book')
     })
 
-    // A picture story's own image replaces the stock photo, but only for the photo style
+    // A picture story's own image replaces the stock photo, but only for the photo style, and
+    // fills the front's lower two thirds rather than the whole spread
     it('seeds the photo style with a given photo instead of a stock one', async () => {
         const cover = await load_cached()
         const photo = {kind: 'url' as const, url: 'https://images.test/wildbible/mrk_1:1/decent.jpg'}
         const blueprint = make_blueprint({content: []})
-        expect(cover.seed_cover_preset('photo', blueprint, photo).bg_image).toEqual(photo)
+        const seeded = cover.seed_cover_preset('photo', blueprint, photo)
+        expect(seeded.bg_image).toEqual(photo)
+        expect(seeded.form['bg_image_coverage']).toBe('front_partial')
         expect(cover.seed_cover_preset('pattern', blueprint, photo).bg_image).toBe(null)
     })
 
