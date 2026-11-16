@@ -23,7 +23,12 @@ const mocks = vi.hoisted(() => ({
     generator: {value: null as unknown},
 }))
 
-vi.mock('paper-bible-typst', () => ({truncate_for_preview: mocks.truncate, ESTIMATE_CHAR_LIMIT: 5000}))
+vi.mock('paper-bible-typst', async importOriginal => ({
+    with_preview_images: (await importOriginal<typeof import('paper-bible-typst')>())
+        .with_preview_images,
+    truncate_for_preview: mocks.truncate,
+    ESTIMATE_CHAR_LIMIT: 5000,
+}))
 vi.mock('@/services/blueprints', () => ({
     collect_passage_books: () => [],
     has_missing_books: mocks.has_missing_books,

@@ -579,6 +579,9 @@ export interface ContentImageRef {
     url:string|null
     path:string|null
     hash:string|null
+    // A smaller copy of the same image for previews and thumbnails, where `url` is the best one
+    // available for a final build (an image collection's full.jpg, see with_preview_images)
+    preview_url?:string
     // Set for an image from a collection (and kept on its masked copies), absent otherwise
     credit?:ImageCredit
 }

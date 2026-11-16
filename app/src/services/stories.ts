@@ -145,14 +145,21 @@ export function story_cover_image(story_id:string, section_images:Record<string,
 }
 
 
-// The credit for an image URL if it's one of the image collection's (`{endpoint}{collection}/
-// {image id}/...`), else null — a URL from anywhere else has no known credit
-export async function credit_for_image_url(url:string):Promise<ImageCredit|null> {
+// An image URL as the collection image it names (`{endpoint}{collection}/{image id}/<any
+// variant>`): its full-size copy for builds, its smaller one for previews, and its collection's
+// credit. null for a URL from anywhere else, which is used as given with no known credit
+export async function collection_image(url:string)
+        :Promise<{url:string, preview_url:string, credit?:ImageCredit}|null> {
     if (!url.startsWith(image_endpoint)){
         return null
     }
-    const collection = url.slice(image_endpoint.length).split('/')[0] ?? ''
-    return (await fetch_image_credits())[collection] ?? null
+    const [collection, image_id] = url.slice(image_endpoint.length).split('/')
+    if (!collection || !image_id){
+        return null
+    }
+    const credit = (await fetch_image_credits())[collection]
+    return {url: story_image_url(collection, image_id, 'full'),
+        preview_url: story_image_url(collection, image_id), ...(credit ? {credit} : {})}
 }
 
 
@@ -208,8 +215,8 @@ export function story_reference_label(story:Story):string {
 
 
 // Build the fetchable URL for one of the image service's images, as JPEG since Typst can't read
-// avif (see typst/src/image_cache.ts): 'decent' (1920px max) suits pages and previews, 'full'
-// (the original's full size) a cover printed across a whole spread
+// avif (see typst/src/image_cache.ts): 'full' (the best copy there is) for anything printed,
+// since the book's size is unknown here, and 'decent' (1920px max) for previews
 function story_image_url(collection:string, image_id:string,
         variant:'decent'|'full' = 'decent'):string {
     return `${image_endpoint}${collection}/${image_id}/${variant}.jpg`
@@ -244,11 +251,13 @@ export function story_to_slides(story:Story, credits:Record<string, ImageCredit>
     let range_start = {chapter: story.start_chapter, verse: story.start_verse}
     for (const [index, verse] of imaged.entries()){
         const is_last = index === imaged.length - 1
+        // The full-size copy for the book itself, the smaller one for previews and thumbnails
         const image_id = verse.images[WILDBIBLE]![0]!
         slides.push({
             id: generate_token(),
-            image: {source: 'url', url: story_image_url(WILDBIBLE, image_id), path: null,
-                hash: null, original: null, ...(credit ? {credit} : {})},
+            image: {source: 'url', url: story_image_url(WILDBIBLE, image_id, 'full'),
+                preview_url: story_image_url(WILDBIBLE, image_id), path: null, hash: null,
+                original: null, ...(credit ? {credit} : {})},
             mode: 'passage',
             book: story.book,
             start_chapter: range_start.chapter,

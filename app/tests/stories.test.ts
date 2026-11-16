@@ -5,7 +5,7 @@
 import {describe, it, expect, afterEach, vi} from 'vitest'
 
 import {content, reset_content} from './stubs/content'
-import {fetch_stories, fetch_image_credits, fetch_section_images, credit_for_image_url,
+import {fetch_stories, fetch_image_credits, fetch_section_images, collection_image,
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
     story_cover_image, story_reference_label, story_to_slides} from '@/services/stories'
 
@@ -149,13 +149,14 @@ describe('story_to_slides', () => {
             slide.end_verse])).toEqual([[1, 30, 1, 33], [1, 34, 2, 5]])
     })
 
-    it('uses each verse\'s first wildbible image, as a fetchable jpg', () => {
-        // The 'decent' jpg variant, since Typst can't decode avif
+    it('uses each verse\'s first wildbible image, as fetchable jpgs', () => {
+        // Jpg since Typst can't decode avif: the full-size copy for the book, decent to preview
         const slides = story_to_slides(make_story({verses: [
             {chapter: 2, verse: 10, images: {other: ['x'], wildbible: ['first', 'second']}},
         ]}), {})
         expect(slides[0]!.image).toEqual({source: 'url',
-            url: `${image_endpoint}wildbible/first/decent.jpg`, path: null, hash: null,
+            url: `${image_endpoint}wildbible/first/full.jpg`,
+            preview_url: `${image_endpoint}wildbible/first/decent.jpg`, path: null, hash: null,
             original: null})
     })
 
@@ -221,7 +222,7 @@ describe('license_display_name', () => {
 })
 
 
-describe('fetch_image_credits / credit_for_image_url', () => {
+describe('fetch_image_credits / collection_image', () => {
 
     it('builds each collection\'s credit from the manifest, and finds it by image URL', async () => {
         const fetch = vi.fn(async () => manifest_response({
@@ -231,10 +232,16 @@ describe('fetch_image_credits / credit_for_image_url', () => {
         const credit = {collection: 'sweetpub', attribution: 'Sweet Publishing',
             license: 'cc-by-sa', license_name: 'CC BY-SA'}
         expect(await fetch_image_credits()).toEqual({sweetpub: credit})
-        expect(await credit_for_image_url(`${image_endpoint}sweetpub/gen_1:1/decent.jpg`))
-            .toEqual(credit)
-        expect(await credit_for_image_url(`${image_endpoint}other/x/decent.jpg`)).toBe(null)
-        expect(await credit_for_image_url('https://example.org/sweetpub/x.jpg')).toBe(null)
+        // Whichever variant is given, the image comes back as its full and preview copies
+        expect(await collection_image(`${image_endpoint}sweetpub/gen_1:1/thumb.avif`)).toEqual({
+            url: `${image_endpoint}sweetpub/gen_1:1/full.jpg`,
+            preview_url: `${image_endpoint}sweetpub/gen_1:1/decent.jpg`, credit})
+        // A collection the manifest doesn't know has no credit; anywhere else isn't the collection
+        expect(await collection_image(`${image_endpoint}other/x/decent.jpg`)).toEqual({
+            url: `${image_endpoint}other/x/full.jpg`,
+            preview_url: `${image_endpoint}other/x/decent.jpg`})
+        expect(await collection_image('https://example.org/sweetpub/x.jpg')).toBe(null)
+        expect(await collection_image(`${image_endpoint}stories.json`)).toBe(null)
         expect(fetch).toHaveBeenCalledTimes(1)
         expect(fetch).toHaveBeenCalledWith(`${image_endpoint}manifest.json`)
     })

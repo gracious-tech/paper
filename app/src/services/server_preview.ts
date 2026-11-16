@@ -24,6 +24,8 @@ import {settle_server_mode} from '@/services/compile_mode'
 import {remember_previewed_cover, cover_json} from '@/services/cover'
 import {report_error} from '@/services/errors'
 
+import {with_preview_images} from 'paper-bible-typst'
+
 import type {PreviewPages, PreviewSection, PreviewSize} from 'paper-bible-typst'
 import type {CompileProgress} from '@/services/compile_progress'
 import type {Preview} from '@/services/preview'
@@ -78,8 +80,10 @@ export async function request_server_preview(size:PreviewSize, section:PreviewSe
     // which the server knew no such design
     await flush_changes()
     await waitForPendingWrites(firestore)
+    // Masked from the images' preview copies, which the server previews from too
     if (is_masked_image_style(blue.image_style)){
-        await resolve_content_for_style(design_id, blue.content, blue.image_style)
+        await resolve_content_for_style(design_id, with_preview_images(blue.content),
+            blue.image_style)
     }
 
     // Accepted straight away, or refused (an ApiError) — a lost connection is waited out, since

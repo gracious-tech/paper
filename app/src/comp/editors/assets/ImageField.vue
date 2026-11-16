@@ -7,7 +7,7 @@ div.image-field
     div.image-body
         div.image-row
             template(v-if='image')
-                img.thumb(:src='image.url ?? ""' alt='')
+                img.thumb(:src='image.preview_url ?? image.url ?? ""' alt='')
                 span(class='text-body-small text-medium-emphasis') {{ status_text }}
                 v-btn(icon variant='text' size='small' :aria-label='$t("editor.image.remove")'
                     @click='clear')
@@ -37,7 +37,7 @@ import {useI18n} from '@/services/i18n'
 import {upload_passage_image} from '@/services/content_images'
 import {current_design_id} from '@/services/designs'
 import {request_reconcile} from '@/services/design_assets'
-import {credit_for_image_url} from '@/services/stories'
+import {collection_image} from '@/services/stories'
 import {report_error} from '@/services/errors'
 import AppIcon from '@/comp/global/AppIcon.vue'
 
@@ -98,24 +98,26 @@ function release_previous(previous:string|null):void {
 
 
 // Commit the typed URL as the image config (empty = no image). A URL into the image collection
-// gets its collection's credit for the copyright statement once that's known
+// is upgraded once that's known (see use_collection_copies)
 function apply_url():void {
     const url = url_input.value.trim()
     const previous = image.value?.path ?? null
     image.value = url ? {source: 'url', url, path: null, hash: null, original: null} : null
     release_previous(previous)
     if (url){
-        void add_credit(url)
+        void use_collection_copies(url)
     }
 }
 
 
-// Attach the collection's credit to the image at this URL, unless it was replaced meanwhile
-async function add_credit(url:string):Promise<void> {
+// Point an image at this URL's collection copies (the full-size one for the book, the smaller
+// one for previews) with the collection's credit, whichever variant was pasted, unless it was
+// replaced meanwhile
+async function use_collection_copies(url:string):Promise<void> {
     try {
-        const credit = await credit_for_image_url(url)
-        if (credit && image.value?.source === 'url' && image.value.url === url){
-            image.value = {...image.value, credit}
+        const found = await collection_image(url)
+        if (found && image.value?.source === 'url' && image.value.url === url){
+            image.value = {...image.value, ...found}
         }
     } catch (err){
         report_error('silent', err, {context: {stage: 'image_credit'}})

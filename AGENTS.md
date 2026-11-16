@@ -916,9 +916,17 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 - **A picture story's photo cover is a collection image by url** (`{kind: 'url'}` in
   `CoverBgImage`): its first story's section image from the collection's `sections.json`
   (`story_cover_image()` in `stories.ts`), with the collection's credit for the copyright
-  statement. `url` is the image's `full.jpg` (full size, since a cover spans a whole spread),
-  `preview_url` its `decent.jpg`, which previews and the wizard cards load instead; story slides
-  inside the book stay on `decent.jpg`, already ample at page width. Like a builtin it's public for good, so versions keep it as a reference; the
+  statement. `url` is the image's `full.jpg` and `preview_url` its `decent.jpg`, which previews
+  and the wizard cards load instead
+- **Collection images are built from their best copy and previewed from a smaller one.** Story
+  slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't
+  known when it's picked, so nothing is capped) and `preview_url` = its `decent.jpg`. Every
+  preview path (the live preview and page estimate in `compile_preview_window()`, server previews
+  in both the client's masking and `run_preview`) runs the content through
+  `with_preview_images()` first; a build never does, so only it fetches the full copies. A
+  painted/torn image is masked from whichever copy that path uses, and the masked copy keeps the
+  credit but no `preview_url` (that would be the unmasked image). The server checks `preview_url`
+  against the image url rule too, since its previews fetch it Like a builtin it's public for good, so versions keep it as a reference; the
   editor sends it to the widget as bytes and keeps the reference when the same bytes come back,
   while any change becomes an upload. The server fetches it under the passage-image url rule
   (`is_fetchable_image_url`, checked in `check_assets()`)

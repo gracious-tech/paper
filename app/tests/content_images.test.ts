@@ -258,6 +258,24 @@ describe('resolve_content_for_style', () => {
         expect((resolved[0] as {image:ContentPassageImage}).image.original).toEqual(original)
     })
 
+    it('masks a collection image from its full copy, keeping both copies on its original',
+            async () => {
+        const fetch = serve_images()
+        const credit = {collection: 'c', attribution: 'A', license: 'cc-by', license_name: 'CC BY'}
+        const image:ContentPassageImage = {source: 'url', url: 'https://x.test/full.jpg',
+            preview_url: 'https://x.test/decent.jpg', path: null, hash: null, original: null,
+            credit}
+        const resolved = await resolve_content_for_style('r6', [make_passage('p', {image})],
+            'torn')
+        const masked = (resolved[0] as {image:ContentPassageImage}).image
+        expect(fetch).toHaveBeenCalledWith('https://x.test/full.jpg')
+        // The masked copy keeps the credit but not a preview copy, which would be unmasked
+        expect(masked).toMatchObject({source: 'upload', credit})
+        expect(masked.preview_url).toBeUndefined()
+        expect(masked.original).toEqual({source: 'url', url: 'https://x.test/full.jpg',
+            preview_url: 'https://x.test/decent.jpg', path: null, hash: null, credit})
+    })
+
     it('processes an unchanged image once per style and variant', async () => {
         const fetch = serve_images()
         const content = [make_passage('p', {image: uploaded('design_assets/r4/a.png')})]

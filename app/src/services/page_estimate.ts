@@ -1,7 +1,7 @@
 
 import {watch, onUnmounted} from 'vue'
 import {debounce} from 'lodash-es'
-import {truncate_for_preview, ESTIMATE_CHAR_LIMIT} from 'paper-bible-typst'
+import {truncate_for_preview, with_preview_images, ESTIMATE_CHAR_LIMIT} from 'paper-bible-typst'
 
 import {blue, estimated_pages, page_count_guess} from '@/services/state'
 import {content, bible_content} from '@/services/content'
@@ -84,13 +84,15 @@ export async function compile_preview_window(generator:TypstWorkerClient, sectio
         ?? {blueprint: blue, design_id: current_design_id.value}
     const signature = render_signature(blueprint)
 
-    // Swap in painted/torn variants of any images before resolving (a no-op for the plain
-    // styles) — see content_images.ts for why this can't just happen inside resolve() itself.
-    // Styled variants are cached under the design, so this only applies once one is open
-    // (the very first boot preview can run before that, and needs no masking anyway)
+    // Images at their smaller preview copies (a preview only has to look right on screen, and
+    // lays out exactly like the full-size ones), then painted/torn variants swapped in (a no-op
+    // for the plain styles) — see content_images.ts for why this can't just happen inside
+    // resolve() itself. Styled variants are cached under the design, so this only applies once
+    // one is open (the very first boot preview can run before that, and needs no masking anyway)
+    const preview_content = with_preview_images(blueprint.content)
     const styled_content = design_id
-        ? await resolve_content_for_style(design_id, blueprint.content, blueprint.image_style)
-        : blueprint.content
+        ? await resolve_content_for_style(design_id, preview_content, blueprint.image_style)
+        : preview_content
 
     // The design's production URL, for the "customise this design" link + QR code in any
     // auto-copyright block (a created version uses its own version URL instead — see

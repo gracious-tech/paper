@@ -14,8 +14,8 @@ import {gzipSync} from 'node:zlib'
 
 import {Timestamp, FieldValue} from 'firebase-admin/firestore'
 import {design_assets_prefix, design_cache_prefix, truncate_for_preview, PREVIEW_LIMITS,
-    svg_page_markup, cover_page_geometry, crop_cover_svg, COMPILE_STATS_LIFETIME_MS}
-    from 'paper-bible-typst'
+    svg_page_markup, cover_page_geometry, crop_cover_svg, COMPILE_STATS_LIFETIME_MS,
+    with_preview_images} from 'paper-bible-typst'
 import {compile_svg_preview, load_fonts_dir} from 'paper-bible-typst-node'
 
 import {admin_db, admin_bucket} from './firebase.ts'
@@ -159,7 +159,10 @@ export async function run_preview(job:PreviewJob, prepare?:() => Promise<void>):
         }
         await prepare?.()
         const custom_fonts = await download_fonts(checked.design.fonts_meta)
-        const blueprint = await with_styled_images(job.design_id, checked.design.blueprint)
+        // Images at their smaller preview copies, as the browser previews them
+        const design = checked.design.blueprint
+        const blueprint = await with_styled_images(job.design_id,
+            {...design, content: with_preview_images(design.content)})
 
         // Resolved as the browser resolves it (see compile_preview in the app), with the curated
         // font manifest loaded first so script detection can match fallback styles

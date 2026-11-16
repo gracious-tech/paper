@@ -54,10 +54,11 @@ export async function upload_passage_image(design_id:string, bytes:Uint8Array, l
 }
 
 
-// Strip a passage image down to a bare reference, for storing as another image's `original`
+// Strip a passage image down to a bare reference, for storing as another image's `original`,
+// keeping its preview copy so the image is still whole if it's ever restored from there
 function as_ref(image:ContentPassageImage):ContentImageRef {
     return {source: image.source, url: image.url, path: image.path, hash: image.hash,
-        ...credit_of(image)}
+        ...(image.preview_url ? {preview_url: image.preview_url} : {}), ...credit_of(image)}
 }
 
 
@@ -151,7 +152,8 @@ async function process_styled_passage_image(
     // The unmasked source rides along, so the mask is never applied twice: whatever later reads
     // this image back (a duplicate, a restore, a copy) can recover what the user supplied rather
     // than treating the masked copy as the original — see version_assets.ts. It's still the same
-    // picture, so it keeps the credit the copyright statement prints for it
+    // picture, so it keeps the credit the copyright statement prints for it, but not a preview
+    // copy, which would be the unmasked one
     return {source: 'upload', url: storage_public_url(path), path,
         hash: await hash_bytes(styled_bytes), original: image.original ?? as_ref(image),
         ...credit_of(image)}

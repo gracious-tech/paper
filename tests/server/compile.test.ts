@@ -170,6 +170,13 @@ describe('check_assets', () => {
         }
     })
 
+    it('refuses a preview copy no server should fetch, since server previews use it', () => {
+        const blueprint = {cover: null, content: [passage_with_image('p1',
+            {source: 'url', url: 'https://example.com/full.jpg',
+                preview_url: 'file:///etc/passwd', path: null, hash: null})]}
+        expect(check_assets(blueprint as unknown as Blueprint, [], PREFIX)).toBe('bad_image_url')
+    })
+
     it('refuses a passage image no server should fetch', () => {
         const blueprint = {cover: null, content: [passage_with_image('p1',
             {source: 'url', url: 'file:///etc/passwd', path: null, hash: null})]}

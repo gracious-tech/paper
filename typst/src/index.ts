@@ -73,6 +73,7 @@ export {PATTERNS} from './generated/patterns.js'
 // magic-number check that decides an image's real format whatever its name or type says
 export {fetch_image_bytes, is_fetchable_image_url, MAX_IMAGE_BYTES, sniff_image_mime}
     from './image_cache.js'
+export {with_preview_images} from './preview_images.js'
 
 // Custom-page prose helpers (ProseMirror → Typst + the auto-copyright marker)
 export {prose_to_typst, prose_to_text, doc_has_copyright, replace_copyright_marker,

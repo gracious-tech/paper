@@ -67,6 +67,10 @@ export function collect_image_urls(blueprint:Blueprint):string[]{
         if (typeof image.url === 'string' && image.url){
             urls.push(image.url)
         }
+        // A server preview fetches the smaller copy instead (see with_preview_images)
+        if (typeof image.preview_url === 'string' && image.preview_url){
+            urls.push(image.preview_url)
+        }
     })
     return urls
 }
