@@ -31,10 +31,14 @@ const container = ref<HTMLElement>()
 
 // forceFallback swaps out native HTML5 drag-and-drop (which renders its own translucent drag
 // image that can appear misaligned or duplicated, especially inside flex/list layouts) for
-// SortableJS's own cursor-following clone, giving a single, precisely-positioned drag visual
+// SortableJS's own cursor-following clone, giving a single, precisely-positioned drag visual.
+// Holding a dragged row near the edge of a scrollable list (or the page) keeps scrolling it;
+// the zone and speed are raised from SortableJS's 30px/10px so reaching far rows isn't a chore
 useSortable(container, props.list, {
     handle: props.handle,
     animation: 150,
+    scrollSensitivity: 50,
+    scrollSpeed: 15,
     forceFallback: true,
     fallbackOnBody: true,
     ghostClass: 'app_draggable_ghost',

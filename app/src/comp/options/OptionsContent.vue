@@ -1,7 +1,9 @@
 
 <template lang='pug'>
 
-v-list(bg-color='transparent')
+//- Capped in height (scrolls past that) so a long book list doesn't push the rest of the
+//- options far down; dragging near its edge scrolls it (see AppDraggableList)
+v-list(bg-color='transparent' class='content_list')
     AppDraggableList(:list='blue.content' :item_key='i => i.id' handle='.handle')
         template(#item='{element}')
             v-list-item(@click='() => edit(element)')
@@ -191,6 +193,10 @@ const edit = (item:ContentItem) => {
 
 <style lang='sss' scoped>
 
+.content_list
+    max-height: 50vh
+    overflow-y: auto
+
 .handle
     cursor: move
 
@@ -205,6 +211,7 @@ const edit = (item:ContentItem) => {
 
 .add
     gap: 6px
+    padding-top: 12px
 
 .warnings
     color: hsl(33, 100%, 35%)
