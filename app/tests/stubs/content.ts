@@ -31,6 +31,16 @@ function format_reference(reference:StubReference, bible:string, abbreviate?:boo
 }
 
 
+// What get_books() returns: the books set_books() declared for the translation, in the order
+// declared (so a suite lists them in canonical order to get that order back), as a list or keyed
+// by id
+function get_books(bible:string, options:{object?:boolean} = {})
+        :Partial<GetBooksItem>[]|Record<string, Partial<GetBooksItem>>{
+    const books = content.books[bible] ?? {}
+    return options.object ? books : Object.values(books)
+}
+
+
 export const endpoint = 'http://localhost:8430/'
 
 
@@ -43,6 +53,7 @@ export const content = {
     collection: {
         get_preferred_resource: () => ({id: 'eng_bsb'}) as GetResourcesItem,
         reference_to_string: format_reference,
+        get_books: get_books,
     },
     languages: {} as Record<string, unknown>,
     translations: {} as Record<string, Partial<GetResourcesItem>>,

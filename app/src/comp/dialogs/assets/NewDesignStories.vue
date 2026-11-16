@@ -2,39 +2,29 @@
 <template lang='pug'>
 
 div
-    template(v-if='draft.book_mode === "books"')
-        v-progress-circular(v-if='loading' indeterminate color='secondary' class='my-8')
-        p(v-else-if='error' class='text-body-small text-error my-4') {{ error }}
-        template(v-else)
-            p(class='mb-3 text-body-medium text-medium-emphasis')
-                | {{ $t("wizard.stories.question") }}
-            div.mode_switch
-                v-btn(size='small' variant='text' @click='draft.book_mode = "passages"')
-                    | {{ $t("common.specify_passages") }}
-            v-list(density='compact' bg-color='transparent')
-                v-list-subheader(v-if='significant.length') {{$t("common.significant_stories")}}
-                v-list-item(v-for='story of significant' :key='"sig_" + story.id' density='compact'
+    v-progress-circular(v-if='loading' indeterminate color='secondary' class='my-8')
+    p(v-else-if='error' class='text-body-small text-error my-4') {{ error }}
+    template(v-else)
+        p(class='mb-3 text-body-medium text-medium-emphasis')
+            | {{ $t("wizard.stories.question") }}
+        v-list(density='compact' bg-color='transparent')
+            v-list-subheader(v-if='significant.length') {{$t("common.significant_stories")}}
+            v-list-item(v-for='story of significant' :key='"sig_" + story.id' density='compact'
+                    :active='draft.stories.includes(story.id)' color='primary'
+                    @click='toggle(story.id)')
+                v-list-item-title {{ story.heading }}
+                v-list-item-subtitle {{ story_reference_label(story) }}
+                template(#append)
+                    app-icon(v-if='draft.stories.includes(story.id)' name='check')
+            template(v-for='book of book_order' :key='book')
+                v-list-subheader(class='mt-2') {{ book_name(book) }}
+                v-list-item(v-for='story of by_book[book]' :key='story.id' density='compact'
                         :active='draft.stories.includes(story.id)' color='primary'
                         @click='toggle(story.id)')
                     v-list-item-title {{ story.heading }}
                     v-list-item-subtitle {{ story_reference_label(story) }}
                     template(#append)
                         app-icon(v-if='draft.stories.includes(story.id)' name='check')
-                template(v-for='book of book_order' :key='book')
-                    v-list-subheader(class='mt-2') {{ book_name(book) }}
-                    v-list-item(v-for='story of by_book[book]' :key='story.id' density='compact'
-                            :active='draft.stories.includes(story.id)' color='primary'
-                            @click='toggle(story.id)')
-                        v-list-item-title {{ story.heading }}
-                        v-list-item-subtitle {{ story_reference_label(story) }}
-                        template(#append)
-                            app-icon(v-if='draft.stories.includes(story.id)' name='check')
-
-    template(v-else)
-        NewDesignPassages(:draft='draft' :hint='passages_hint')
-            template(#switch)
-                v-btn(size='small' variant='text' @click='draft.book_mode = "books"')
-                    | {{ $t("wizard.stories.choose_predefined") }}
 
 </template>
 
@@ -50,24 +40,18 @@ import {default_bible} from '@/services/blueprints'
 import {report_error} from '@/services/errors'
 import {fetch_stories, fetch_story_sections, fetch_image_credits, get_story_significance,
     story_reference_label, story_canonical_cmp} from '@/services/stories'
-import NewDesignPassages from '@/comp/dialogs/assets/NewDesignPassages.vue'
 
 import type {NewDesignDraft} from '@/services/new_design'
 import type {Story} from '@/services/stories'
 
 
 // Wizard step 2 for the picture_story type: pick from the predefined illustrated stories (each
-// already comes with its own images), or fall back to a custom passage list like the regular
-// books step — but without any image controls, since those are only ever added afterward via the
-// full picture-story editor (Advanced settings)
+// already comes with its own images). There's no free-text passage list as the text types have,
+// since only the predefined stories come with pictures
 const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
 
 const {t} = useI18n()
-
-
-// Hint passed to <NewDesignPassages> for the "specify exact passages" input
-const passages_hint = computed(() => t('wizard.passages.hint_with_images'))
 
 
 // Loaded data (fetched once per mount; the wizard resets on every open so no need to cache
@@ -145,12 +129,3 @@ const toggle = (id:string) => {
 
 </script>
 
-
-<style lang='sss' scoped>
-
-.mode_switch
-    display: flex
-    align-items: center
-    gap: 8px
-
-</style>

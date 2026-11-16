@@ -506,6 +506,16 @@ describe('get_passages and default_title', () => {
             .toContain('eng_bsb:tit')
     })
 
+    it('prefers the first passage\'s own title to its reference', () => {
+        expect(default_title(make_blueprint(
+            {name: '', content: [make_passage('p1', {book: 'mat', title: ' Matthew '})]})))
+            .toBe('Matthew')
+        // Blank is "no heading", not a title, so the reference still names it
+        expect(default_title(make_blueprint(
+            {name: '', content: [make_passage('p1', {book: 'tit', title: ''})]})))
+            .toContain('eng_bsb:tit')
+    })
+
     it('is empty with no name and no passages', () => {
         expect(default_title(make_blueprint({name: '', content: []}))).toBe('')
     })

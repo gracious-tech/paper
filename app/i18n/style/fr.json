@@ -10,6 +10,9 @@
     "booklet": "livret",
     "cover": "couverture",
     "binding": "reliure",
-    "picture story": "histoire illustrée"
+    "picture story": "histoire illustrée",
+    "Illustrated Bible": "Bible illustrée",
+    "picture style": "style d’illustration",
+    "section": "section"
   }
 }

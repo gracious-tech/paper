@@ -7,10 +7,11 @@ import {describe, it, expect, afterEach, vi} from 'vitest'
 import {content, reset_content} from './stubs/content'
 import {fetch_stories, fetch_image_credits, fetch_section_images, collection_image,
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
-    story_cover_image, story_reference_label, story_to_slides} from '@/services/stories'
+    story_cover_image, story_reference_label, story_to_slides, illustration_styles,
+    illustrated_book_passages, illustrated_cover_image} from '@/services/stories'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
-import type {Story, StoryVerse} from '@/services/stories'
+import type {CollectionSection, Story, StoryVerse} from '@/services/stories'
 import type {ImageCredit} from '@/services/types'
 
 
@@ -270,6 +271,85 @@ describe('fetch_section_images / story_cover_image', () => {
             .toEqual({kind: 'url', url: `${image_endpoint}wildbible/mrk_1:4/full.jpg`,
                 preview_url: `${image_endpoint}wildbible/mrk_1:4/decent.jpg`, credit})
         expect(story_cover_image('mrk_9:1', {'mrk_1:1-8': 'mrk_1:4'}, {})).toBe(null)
+    })
+
+})
+
+
+// A section of sections.json, illustrated by the given collections' images
+function section(book:string, start:[number, number], end:[number, number],
+        chosen:Record<string, string> = {}):CollectionSection {
+    return {id: `${book}_${start.join(':')}`, book, start_chapter: start[0], start_verse: start[1],
+        end_chapter: end[0], end_verse: end[1], chosen: Object.fromEntries(
+            Object.entries(chosen).map(([collection, image_id]) => [collection, {image_id}]))}
+}
+
+
+// A few sections: Mark illustrated by both collections bar one gap, Exodus only by sweetpub,
+// listed out of canonical order
+const SECTIONS = [
+    section('mrk', [1, 9], [1, 13], {wildbible: 'mrk_1:10', sweetpub: 'mrk_1:9'}),
+    section('mrk', [1, 1], [1, 8], {wildbible: 'mrk_1:4'}),
+    section('mrk', [1, 14], [1, 20]),
+    section('exo', [1, 1], [1, 7], {sweetpub: 'exo_1:1'}),
+]
+
+
+describe('illustration_styles', () => {
+
+    it('offers each collection that illustrates anything, with its books and a sample', () => {
+        const styles = illustration_styles(SECTIONS, {
+            wildbible: {title: 'Wild Bible'}, sweetpub: {title: 'Read n Grow'},
+            unused: {title: 'Nothing yet'}})
+        // The manifest's order, books in canonical order, sampled from the first in that order
+        expect(styles).toEqual([
+            {id: 'wildbible', title: 'Wild Bible', books: ['mrk'], sample: {
+                thumb: `${image_endpoint}wildbible/mrk_1:4/thumb.avif`,
+                fallback: `${image_endpoint}wildbible/mrk_1:4/decent.jpg`}},
+            {id: 'sweetpub', title: 'Read n Grow', books: ['exo', 'mrk'], sample: {
+                thumb: `${image_endpoint}sweetpub/exo_1:1/thumb.avif`,
+                fallback: `${image_endpoint}sweetpub/exo_1:1/decent.jpg`}},
+        ])
+    })
+
+})
+
+
+describe('illustrated_book_passages', () => {
+
+    const credit:ImageCredit = {collection: 'wildbible', attribution: 'Wild Bible',
+        license: 'custom-nc', license_name: 'Max7 non-commercial license'}
+
+    it('makes every section of the book a passage, in order, pictured where it can be', () => {
+        const passages = illustrated_book_passages('mrk', 'Mark', 'wildbible', SECTIONS,
+            {wildbible: credit})
+        expect(passages.map(item => [item.start_chapter, item.start_verse, item.end_chapter,
+            item.end_verse])).toEqual([[1, 1, 1, 8], [1, 9, 1, 13], [1, 14, 1, 20]])
+        // Only the first is titled; the rest keep to the translation's own headings
+        expect(passages.map(item => item.title)).toEqual(['Mark', '', ''])
+        expect(passages[0]!.image).toEqual({source: 'url',
+            url: `${image_endpoint}wildbible/mrk_1:4/full.jpg`,
+            preview_url: `${image_endpoint}wildbible/mrk_1:4/decent.jpg`, path: null, hash: null,
+            original: null, credit})
+        // A section the style can't illustrate is still printed, without a picture
+        expect(passages[2]!.image).toBe(null)
+        expect(new Set(passages.map(item => item.id)).size).toBe(3)
+    })
+
+    it('is empty for a book the collection doesn\'t cover', () => {
+        expect(illustrated_book_passages('gen', 'Genesis', 'sweetpub', SECTIONS, {})).toEqual([])
+    })
+
+})
+
+
+describe('illustrated_cover_image', () => {
+
+    it('takes the style\'s first picture across the chosen books, in canonical order', () => {
+        expect(illustrated_cover_image(['mrk', 'exo'], 'sweetpub', SECTIONS, {})).toEqual({
+            kind: 'url', url: `${image_endpoint}sweetpub/exo_1:1/full.jpg`,
+            preview_url: `${image_endpoint}sweetpub/exo_1:1/decent.jpg`})
+        expect(illustrated_cover_image(['exo'], 'wildbible', SECTIONS, {})).toBe(null)
     })
 
 })

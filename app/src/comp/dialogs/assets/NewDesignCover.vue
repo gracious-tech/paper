@@ -22,7 +22,7 @@ import {debounce} from 'lodash-es'
 
 import NewDesignCard from '@/comp/dialogs/assets/NewDesignCard.vue'
 import {wizard_auto_title, wizard_cover_label, wizard_first_story, wizard_preview_blueprint,
-    render_wizard_preview} from '@/services/new_design'
+    render_wizard_preview, wizard_cover_photo} from '@/services/new_design'
 import {typst_generator} from '@/services/typst'
 
 import type {NewDesignDraft, NewDesignCover} from '@/services/new_design'
@@ -38,8 +38,8 @@ const draft = props.draft
 const {t} = useI18n()
 
 
-// A picture-story draft's first story and its image, which title and illustrate its cover —
-// loaded with each render pass (see render_previews), null for any other draft
+// A picture-story draft's first story, which titles its cover — loaded with each render pass
+// (see render_previews), null for any other draft
 const first_story = ref<{story:Story, photo:CoverBgImage|null}|null>(null)
 
 
@@ -72,14 +72,17 @@ function svg_ratio(svg:string):number|null {
 // render_wizard_preview). Each card's previous blob URL is revoked once its replacement is
 // ready, so re-renders don't leak
 async function render_previews(){
-    // The first story's data is cached once the story step has loaded it; without it the
-    // previews still render, untitled and with a stock photo
-    first_story.value = await wizard_first_story(draft).catch((error:unknown) => {
+    // The first story's data (and an illustrated Bible's sections) are cached once the earlier
+    // steps have loaded them; without them the previews still render, untitled and with a stock
+    // photo
+    const log_null = (error:unknown) => {
         console.error(error)
         return null
-    })
-    const blueprint = wizard_preview_blueprint(draft, null, first_story.value?.story ?? null)
-    const photo = first_story.value?.photo ?? null
+    }
+    const [story, photo] = await Promise.all([wizard_first_story(draft).catch(log_null),
+        wizard_cover_photo(draft).catch(log_null)])
+    first_story.value = story
+    const blueprint = wizard_preview_blueprint(draft, null, story?.story ?? null)
     // Only the styles currently on offer — minimal ink costs a Typst compile of its own, so
     // don't render it for a draft that isn't printing at home
     const kinds:NewDesignCover[] = ['photo', 'pattern', 'icon']
@@ -114,7 +117,8 @@ async function render_previews(){
 // books) only triggers one render pass
 const debounced_render = debounce(() => {void render_previews()}, 400)
 watch(() => [draft.type, draft.title, draft.book_mode, draft.books, draft.passages,
-    draft.stories, draft.bibles, draft.service_id, draft.size_id, typst_generator.value],
+    draft.stories, draft.illustration_style, draft.bibles, draft.service_id, draft.size_id,
+    typst_generator.value],
     debounced_render, {deep: true, immediate: true})
 
 onBeforeUnmount(() => {

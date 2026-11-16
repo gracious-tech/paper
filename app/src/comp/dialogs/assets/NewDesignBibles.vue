@@ -45,11 +45,13 @@ import {missing_book_warnings, default_bible} from '@/services/blueprints'
 import {use_is_mobile} from '@/services/display'
 import BiblePicker from '@/comp/reuseable/BiblePicker.vue'
 
+import {draft_uses_passages} from '@/services/new_design'
+
 import type {NewDesignDraft} from '@/services/new_design'
 
 
-// Wizard step 3: choose one or two translations (the bilingual preset works with either —
-// a second translation just enables the side-by-side layout). The picker itself opens in
+// Wizard step 3: choose one or two translations (a second sets them side by side, with smaller
+// text and no footnotes whatever the type — see TWO_TRANSLATIONS in new_design.ts). The picker itself opens in
 // its own dialog (see template)
 const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
@@ -110,7 +112,7 @@ const removable = computed(() => {
 
 // Books referenced by whichever of the previous step's two modes is active
 const referenced_books = computed(() => {
-    if (draft.book_mode === 'books'){
+    if (!draft_uses_passages(draft)){
         return draft.books
     }
     return draft.passages

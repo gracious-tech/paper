@@ -3,6 +3,7 @@
 // and the assembly of a final Blueprint from a completed draft (only done once, at finish)
 
 import {z} from 'zod'
+import {PassageReference} from '@gracious.tech/fetch-client'
 
 import {content} from '@/services/content'
 import {get_default_blueprint, default_title, font_default_for_bibles, replace_missing_bibles,
@@ -12,7 +13,8 @@ import {seed_cover_preset, render_wizard_cover_preview} from '@/services/cover'
 import {apply_minimal_cover, render_minimal_cover_preview} from '@/services/minimal_cover'
 import {generate_token} from '@/services/utils'
 import {fetch_stories, fetch_image_credits, fetch_section_images, story_cover_image,
-    story_to_slides, story_reference_label, story_canonical_cmp} from '@/services/stories'
+    story_to_slides, story_reference_label, story_canonical_cmp, fetch_collection_sections,
+    illustrated_book_passages, illustrated_cover_image} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
     from '@/services/types'
@@ -21,7 +23,7 @@ import type {Translate} from '@/services/i18n'
 
 
 // The design types offered by the wizard's first step
-export type NewDesignType = 'regular'|'reading'|'notes'|'study'|'bilingual'|'picture_story'
+export type NewDesignType = 'regular'|'reading'|'notes'|'study'|'picture_story'|'illustrated'
 
 
 // The cover styles offered by the wizard's last step ('minimal' is home-printing only)
@@ -49,11 +51,15 @@ export interface NewDesignDraft {
     // the design is listed as, since the wizard never sets `blueprint.name` (renaming a design
     // is done from the /designs list — see resolve_design_name)
     title:string
-    // Which of the two content sources below is used at build. For `picture_story`, 'books'
-    // means the predefined story list (`stories`) rather than whole books
+    // Which of the two content sources below is used at build. Only the text types offer the
+    // passage list: `picture_story` always uses its predefined stories (`stories`), `illustrated`
+    // its books, whatever this says (see draft_uses_passages)
     book_mode:'books'|'passages'
     books:string[]  // fetch.bible book ids (order not significant; canonical order at build)
     stories:string[]  // Predefined picture-story ids (picture_story type only)
+    // The image collection an illustrated Bible's pictures come from (illustrated type only),
+    // chosen with the type itself
+    illustration_style:string|null
     passages:DraftPassage[]  // Free-text passages (order significant; kept even if not active,
                               // so toggling `book_mode` back and forth doesn't lose entries)
     bibles:string[]  // 1-2 translation ids
@@ -83,12 +89,16 @@ const draft_passage_schema = z.object({
 // walks the arrays, so a malformed draft would otherwise break the editor for its own owner.
 // Type-locked against NewDesignDraft so any drift in the interface is a compile error
 const wizard_draft_schema = z.object({
-    type: z.enum(['regular', 'reading', 'notes', 'study', 'bilingual', 'picture_story'])
-        .nullable().catch(null),
+    // 'bilingual' was a type of its own until two translations got its settings whatever the
+    // type (see TWO_TRANSLATIONS), so a draft that chose it now reads as the regular type
+    type: z.preprocess(value => value === 'bilingual' ? 'regular' : value,
+        z.enum(['regular', 'reading', 'notes', 'study', 'picture_story', 'illustrated'])
+            .nullable()).catch(null),
     title: z.string().catch(''),
     book_mode: z.enum(['books', 'passages']).catch('books'),
     books: z.array(z.string()).catch([]),
     stories: z.array(z.string()).catch([]),
+    illustration_style: z.string().nullable().catch(null),
     passages: z.array(draft_passage_schema).catch([]),
     bibles: z.array(z.string()).catch([]),
     service_id: z.string().nullable().catch(null),
@@ -156,6 +166,7 @@ export function get_default_draft():NewDesignDraft{
         book_mode: 'books',
         books: [],
         stories: [],
+        illustration_style: null,
         passages: [],
         bibles: [],
         service_id: null,
@@ -166,10 +177,13 @@ export function get_default_draft():NewDesignDraft{
 
 
 // The design-type presets: only the fields that differ from the blank default blueprint, so a
-// type is a starting point the user can still edit field by field afterwards. The bilingual
-// preset just turns footnotes off — a second translation is optional and is what actually
-// enables the side-by-side layout. `image` names the type's picture (see type_preset_image());
-// picture_story's is an illustration with no text, so it has no per-locale renders
+// type is a starting point the user can still edit field by field afterwards. Choosing two
+// translations (which sets them side by side) adjusts any type further, see TWO_TRANSLATIONS.
+// `image` names the type's picture (see type_preset_image());
+// picture_story's is an illustration with no text, so it has no per-locale renders, and
+// illustrated has none at all, since it shows its picture styles' own pictures instead. An
+// illustrated Bible opens each book on a title page, then gives each section a page of its own
+// headed by its picture (see illustrated_book_passages)
 export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blueprint>}[] = [
     {id: 'regular', image: 'standard', diff: {}},
     {id: 'reading', image: 'reading', diff: {
@@ -189,20 +203,42 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
         show_footnotes: false,
         notes: 'eng_tyndale',
     }},
-    {id: 'bilingual', image: 'bilingual', diff: {
-        // Twice as much text, so reduce sizes a bit
-        font_size: 9,
-        line_height: 1.2,
-        show_headings: false,  // Often don't align/match
-        show_footnotes: false,  // Only one would get them anyway
-    }},
     {id: 'picture_story', image: 'picture_story', diff: {
         hyphenate: false,
         line_height: 2,
         passage_title: 'titlepage',
         titlepage_frame: null,
     }},
+    {id: 'illustrated', image: null, diff: {
+        passage_title: 'titlepage',
+    }},
 ]
+
+
+// What two translations change over any type's preset, as they're set side by side: twice as
+// much text, so smaller and closer, and no footnotes, since only one translation would get them
+// anyway. Headings stay as the type has them
+const TWO_TRANSLATIONS:Partial<Blueprint> = {
+    font_size: 9,
+    line_height: 1.2,
+    show_footnotes: false,
+}
+
+
+// A fresh blueprint with the draft's type preset, then its translations (and what having two of
+// them changes, see TWO_TRANSLATIONS) — the start of both wizard_preview_blueprint() and
+// build_new_blueprint()
+function preset_blueprint(draft:NewDesignDraft):Blueprint{
+    const blueprint = get_default_blueprint()
+    Object.assign(blueprint, TYPE_PRESETS.find(preset => preset.id === draft.type)?.diff ?? {})
+    if (draft.bibles.length){
+        blueprint.bibles = [...draft.bibles] as [string, ...string[]]
+    }
+    if (blueprint.bibles.filter(id => id).length > 1){
+        Object.assign(blueprint, TWO_TRANSLATIONS)
+    }
+    return blueprint
+}
 
 
 // Every type picture's URL, keyed by its path (only URLs are bundled, so a visitor downloads
@@ -229,15 +265,25 @@ export const WIZARD_STEPS = ['type', 'books', 'bibles', 'print', 'cover'] as con
 export type WizardStep = typeof WIZARD_STEPS[number]
 
 
+// Whether the draft's content comes from its free-text passage list rather than its books or
+// stories. Never for the picture types, whose pictures are only known for their predefined
+// stories (picture per verse) or each book's sections (picture per section)
+export function draft_uses_passages(draft:NewDesignDraft):boolean{
+    return draft.book_mode === 'passages' && draft.type !== 'picture_story'
+        && draft.type !== 'illustrated'
+}
+
+
 // Whether a given step's choices in the draft are complete enough to move on/save — hoisted out
 // of DialogNewDesign.vue so EditorWizardStep.vue's single-step Save button can reuse the exact
 // same check
 export function is_wizard_step_valid(draft:NewDesignDraft, step:WizardStep):boolean{
     if (step === 'type'){
         return draft.type !== null
+            && (draft.type !== 'illustrated' || draft.illustration_style !== null)
     }
     if (step === 'books'){
-        if (draft.book_mode === 'passages'){
+        if (draft_uses_passages(draft)){
             return draft.passages.some(passage => passage.book !== null)
         }
         return draft.type === 'picture_story' ? draft.stories.length >= 1 : draft.books.length >= 1
@@ -282,13 +328,13 @@ export function wizard_type_label(id:NewDesignType, t:Translate):
             label: t("svc.wizard.type_study"),
             subtitle: t("svc.wizard.type_study_desc"),
         },
-        bilingual: {
-            label: t("svc.wizard.type_bilingual"),
-            subtitle: t("svc.wizard.type_bilingual_desc"),
-        },
         picture_story: {
             label: t("svc.wizard.type_story"),
             subtitle: t("svc.wizard.type_story_desc"),
+        },
+        illustrated: {
+            label: t("svc.wizard.type_illustrated"),
+            subtitle: t("svc.wizard.type_illustrated_desc"),
         },
     }
     return labels[id]
@@ -325,7 +371,7 @@ export async function render_wizard_preview(id:NewDesignCover, blueprint:Bluepri
 // draft, or before a story is chosen
 export async function wizard_first_story(draft:NewDesignDraft)
         :Promise<{story:Story, photo:CoverBgImage|null}|null>{
-    if (draft.type !== 'picture_story' || draft.book_mode !== 'books' || !draft.stories.length){
+    if (draft.type !== 'picture_story' || !draft.stories.length){
         return null
     }
     const [stories, section_images, credits] = await Promise.all(
@@ -336,6 +382,32 @@ export async function wizard_first_story(draft:NewDesignDraft)
         return null
     }
     return {story, photo: story_cover_image(story.id, section_images, credits)}
+}
+
+
+// The image a draft's photo cover is illustrated by: a picture story's first story's, an
+// illustrated Bible's first picture in its style. null for any other draft, or before there's
+// anything to take it from (the cover then gets a stock photo themed to the book)
+export async function wizard_cover_photo(draft:NewDesignDraft):Promise<CoverBgImage|null>{
+    if (draft.type === 'illustrated'){
+        if (!draft.illustration_style){
+            return null
+        }
+        const [sections, credits] = await Promise.all(
+            [fetch_collection_sections(), fetch_image_credits()])
+        return illustrated_cover_image(draft.books, draft.illustration_style, sections, credits)
+    }
+    return (await wizard_first_story(draft))?.photo ?? null
+}
+
+
+// The given book ids in canonical order, whatever order they were picked in
+function canonical_books(books:string[]):string[]{
+    const selected = new Set(books)
+    return content.collection
+        .get_books(default_bible(), {whole: true})
+        .map(book => book.id)
+        .filter(id => selected.has(id))
 }
 
 
@@ -395,24 +467,20 @@ function apply_wizard_print_defaults(blueprint:Blueprint, draft:NewDesignDraft,
 // derive it from
 export function wizard_preview_blueprint(draft:NewDesignDraft, pages:number|null = null,
         first_story:Story|null = null):Blueprint{
-    const blueprint = get_default_blueprint()
-    Object.assign(blueprint, TYPE_PRESETS.find(preset => preset.id === draft.type)?.diff ?? {})
+    const blueprint = preset_blueprint(draft)
     blueprint.service_id = draft.service_id ?? blueprint.service_id
     blueprint.size_id = draft.size_id ?? blueprint.size_id
     apply_wizard_print_defaults(blueprint, draft, pages)
     // Staged on `name` because that's where default_cover_preset() reads the title from; this
     // blueprint is a throwaway that only ever feeds the cover builder
     blueprint.name = (draft.title ?? '').trim()
-    if (draft.bibles.length){
-        blueprint.bibles = [...draft.bibles] as [string, ...string[]]
-    }
     // Matters only to the minimal-ink preview, which renders a real title page in the body font
     // (the cover styles use the cover widget's own fonts)
     blueprint.font_text = font_default_for_bibles(blueprint.bibles)
 
     let ref_args:{book:string, start_chapter:number|null, start_verse:number|null,
         end_chapter:number|null, end_verse:number|null}|null = null
-    if (draft.book_mode === 'passages'){
+    if (draft_uses_passages(draft)){
         const passage = draft.passages.find(item => item.book !== null)
         if (passage){
             ref_args = {book: passage.book!, start_chapter: passage.start_chapter,
@@ -420,11 +488,7 @@ export function wizard_preview_blueprint(draft:NewDesignDraft, pages:number|null
                 end_verse: passage.end_verse}
         }
     } else if (draft.type !== 'picture_story'){
-        const selected = new Set(draft.books)
-        const canonical = content.collection
-            .get_books(default_bible(), {whole: true})
-            .map(book => book.id)
-            .find(id => selected.has(id))
+        const canonical = canonical_books(draft.books)[0]
         if (canonical){
             ref_args = {book: canonical, start_chapter: null, start_verse: null,
                 end_chapter: null, end_verse: null}
@@ -443,7 +507,7 @@ export function wizard_preview_blueprint(draft:NewDesignDraft, pages:number|null
 
 // The title the cover falls back to when the wizard's title field is left blank: the first
 // included passage's reference (e.g. "Titus") or first story's heading, the same fallback
-// default_cover_preset() uses. Empty when there's neither (e.g. picture stories from passages),
+// default_cover_preset() uses. Empty when there's neither (e.g. before any story is chosen),
 // in which case the field simply has no placeholder text
 export function wizard_auto_title(draft:NewDesignDraft, first_story:Story|null = null):string{
     return default_title({...wizard_preview_blueprint(draft, null, first_story), name: ''})
@@ -453,10 +517,11 @@ export function wizard_auto_title(draft:NewDesignDraft, first_story:Story|null =
 // Assemble the final Blueprint from a completed draft: defaults, then the type preset's diff,
 // then each step's selections. Content becomes whole-book passages in canonical order (or the
 // user's own passage list). No copyright page is added — the auto-copyright statement lives on
-// the back of the cover. Async because the picture_story type looks up the predefined story
-// list (already cached by the time the wizard reaches this step). `pages` is the open design's
-// current page estimate when rebuilding an existing design from an edited draft (see
-// apply_wizard_edit), null for a brand new design — it only feeds the derived binding
+// the back of the cover. Async because the picture_story and illustrated types look up the image
+// collection's stories or sections (already cached by the time the wizard reaches this step).
+// `pages` is the open design's current page estimate when rebuilding an existing design from an
+// edited draft (see apply_wizard_edit), null for a brand new design — it only feeds the derived
+// binding
 export async function build_new_blueprint(draft:NewDesignDraft, pages:number|null = null):
         Promise<Blueprint>{
 
@@ -464,19 +529,15 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
     // present: the wizard's own flow can't reach here with an incomplete draft, but a stored
     // one can be reopened a step at a time (see apply_wizard_edit), and a draft that failed
     // validation comes back blank (see clean_wizard_draft). Mirrors wizard_preview_blueprint()
-    const blueprint = get_default_blueprint()
-    Object.assign(blueprint, TYPE_PRESETS.find(preset => preset.id === draft.type)?.diff ?? {})
+    // The type preset and translations come first, since the derived binding below depends on
+    // the text size two translations set
+    const blueprint = preset_blueprint(draft)
 
     // Printing — service and size are the only choices the wizard offers; booklet / binding /
     // ink / paper are derived (see apply_wizard_print_defaults)
     blueprint.service_id = draft.service_id ?? blueprint.service_id
     blueprint.size_id = draft.size_id ?? blueprint.size_id
     apply_wizard_print_defaults(blueprint, draft, pages)
-
-    // Translations (the wizard's step validation guarantees 1-2)
-    if (draft.bibles.length){
-        blueprint.bibles = [...draft.bibles] as [string, ...string[]]
-    }
 
     // Body font: Source Serif 4 for the languages it commonly covers, else Noto Serif (see
     // font_default_for_bibles)
@@ -493,50 +554,31 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
     // from each item's own reference at compile time (see bible_content.ts)
 
     if (draft.type === 'picture_story'){
-        if (draft.book_mode === 'passages'){
-            // One passage per line, exactly like the regular passages mode, just wrapped as a
-            // single unillustrated slide so an image can be added later per slide
-            blueprint.content = draft.passages
-                .filter((passage):passage is DraftPassage & {book:string} => passage.book !== null)
-                .map(passage => {
-                    const ref_args = {
-                        book: passage.book,
-                        start_chapter: passage.start_chapter,
-                        start_verse: passage.start_verse,
-                        end_chapter: passage.end_chapter,
-                        end_verse: passage.end_verse,
-                    }
-                    return {
-                        type: 'picture_story',
-                        id: generate_token(),
-                        title: null,
-                        title_subtitle: '',
-                        title_icon: null,
-                        slides: [{
-                            id: generate_token(),
-                            image: null,
-                            mode: 'passage',
-                            ...ref_args,
-                            doc: {type: 'doc', content: [{type: 'paragraph'}]},
-                        }],
-                    } as ContentPictureStory
-                })
-        } else {
-            // Predefined stories, in canonical order, each already illustrated (see story_to_slides)
-            const [stories, credits] = await Promise.all([fetch_stories(), fetch_image_credits()])
-            const selected = new Set(draft.stories)
-            blueprint.content = stories
-                .filter(story => selected.has(story.id))
-                .sort(story_canonical_cmp)
-                .map(story => ({
-                    type: 'picture_story',
-                    id: generate_token(),
-                    title: story.heading,
-                    title_subtitle: story_reference_label(story),
-                    title_icon: null,
-                    slides: story_to_slides(story, credits),
-                } as ContentPictureStory))
-        }
+        // Predefined stories, in canonical order, each already illustrated (see story_to_slides)
+        const [stories, credits] = await Promise.all([fetch_stories(), fetch_image_credits()])
+        const selected = new Set(draft.stories)
+        blueprint.content = stories
+            .filter(story => selected.has(story.id))
+            .sort(story_canonical_cmp)
+            .map(story => ({
+                type: 'picture_story',
+                id: generate_token(),
+                title: story.heading,
+                title_subtitle: story_reference_label(story),
+                title_icon: null,
+                slides: story_to_slides(story, credits),
+            } as ContentPictureStory))
+    } else if (draft.type === 'illustrated'){
+        // Every section of each selected book (canonical order) as a passage of its own, with
+        // the style's picture for it. Each book opens under its name in the first translation
+        const [sections, credits] = await Promise.all(
+            [fetch_collection_sections(), fetch_image_credits()])
+        const style = draft.illustration_style ?? ''
+        blueprint.content = canonical_books(draft.books).flatMap(book => {
+            const title = content.collection.reference_to_string(
+                new PassageReference({book}), blueprint.bibles[0])
+            return illustrated_book_passages(book, title, style, sections, credits)
+        })
     } else if (draft.book_mode === 'passages'){
         blueprint.content = draft.passages
             .filter((passage):passage is DraftPassage & {book:string} => passage.book !== null)
@@ -558,12 +600,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
                 } as ContentPassage
             })
     } else {
-        const selected = new Set(draft.books)
-        const canonical = content.collection
-            .get_books(default_bible(), {whole: true})
-            .map(book => book.id)
-            .filter(id => selected.has(id))
-        blueprint.content = canonical.map(book => {
+        blueprint.content = canonical_books(draft.books).map(book => {
             const ref_args = {
                 book, start_chapter: null, start_verse: null, end_chapter: null, end_verse: null,
             }
@@ -590,11 +627,10 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         // content item instead of a cover title (see gen_name_auto)
         apply_minimal_cover(blueprint, draft.type === 'picture_story')
     } else if (draft.cover){
-        // A picture story's photo cover shows its first story's own image (from the same
-        // collection as the stories fetched above, all cached by the wizard's earlier steps),
-        // else a stock photo themed to the book like any other design
-        const photo = draft.cover === 'photo'
-            ? (await wizard_first_story(draft))?.photo ?? null : null
+        // A picture story's or illustrated Bible's photo cover shows one of its own pictures
+        // (all cached by the wizard's earlier steps), else a stock photo themed to the book like
+        // any other design
+        const photo = draft.cover === 'photo' ? await wizard_cover_photo(draft) : null
         blueprint.cover = seed_cover_preset(draft.cover, blueprint, photo,
             draft.type === 'picture_story')
         blueprint.cover.title_custom = !!wizard_title

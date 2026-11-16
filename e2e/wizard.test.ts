@@ -228,7 +228,7 @@ test('choosing a different translation', async ({page}) => {
 test('two translations of the same Bible are refused', async ({page}) => {
     await boot(page)
     const wizard = await open_wizard(page)
-    await choose_type(wizard, 'Bilingual Bible')
+    await choose_type(wizard, 'Regular Bible')
     await choose_books(wizard, ['Philemon'])
 
     // Add the same translation as the primary into the second slot

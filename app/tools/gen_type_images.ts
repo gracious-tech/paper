@@ -64,16 +64,14 @@ interface TypeConfig {
     end_verse:number
     // Draw the opening chapter numeral (Blueprint.show_chapters_first), as the screenshot does
     chapter_numeral:boolean
-    // Set English (SECOND_BIBLE) beside the locale's translation
-    second_bible?:true
     // Scale relative to BASE_PPI, and the crop's top-left corner on the page at that scale
     scale:number
     left:number
     top:number
 }
 
-// The five types. Page sizes reproduce each screenshot's line breaks: notes, study and bilingual
-// were taken from narrower pages than A4. Notes also borrows the screenshot's dotted lines (the
+// The four text types. Page sizes reproduce each screenshot's line breaks: notes and study were
+// taken from narrower pages than A4. Notes also borrows the screenshot's dotted lines (the
 // app now puts them on the facing page), and study closes up the page's slack above its notes
 // (see crop_study)
 const TYPES:Record<string, TypeConfig> = {
@@ -96,21 +94,11 @@ const TYPES:Record<string, TypeConfig> = {
             custom_trim_width: 130, custom_trim_height: 110},
         end_verse: 2, chapter_numeral: false, scale: 0.482, left: 86, top: 0,
     },
-    bilingual: {
-        blueprint: {line_height: 1.3, justify: true, size_id: '', custom_trim_width: 90,
-            custom_trim_height: 120},
-        end_verse: 8, chapter_numeral: false, second_bible: true, scale: 0.481, left: 95, top: 61,
-    },
 }
 
 // Blueprint fields for one language's picture of one type, where the calibrated layout doesn't
-// suit its text: Tamil's long words overflow the bilingual picture's narrow columns otherwise
-const LANGUAGE_OVERRIDES:Record<string, Record<string, Partial<Blueprint>>> = {
-    tam: {bilingual: {custom_trim_width: 110}},
-}
-
-// The second translation of the bilingual picture
-const SECOND_BIBLE = 'eng_bsb'
+// suit its text (none need one at present)
+const LANGUAGE_OVERRIDES:Record<string, Record<string, Partial<Blueprint>>> = {}
 
 // Where the notes screenshot's dotted lines start
 const NOTES_LINES_X = 390
@@ -223,7 +211,7 @@ async function render_type(type:string, bible:string, language:string, dir:'ltr'
 function make_blueprint(config:TypeConfig, bible:string, language:string):Blueprint{
     return build_blueprint({id: 'type_image', books: ['gen']}, {
         name: 'Type picture',
-        bibles: config.second_bible ? [bible, SECOND_BIBLE] : [bible],
+        bibles: [bible],
         content: [{type: 'passage', id: 'gen1', book: 'gen', start_chapter: 1, start_verse: null,
             end_chapter: 1, end_verse: config.end_verse, title: null, title_subtitle: '',
             title_icon: null, image: null}],

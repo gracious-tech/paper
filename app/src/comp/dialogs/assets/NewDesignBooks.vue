@@ -2,11 +2,19 @@
 <template lang='pug'>
 
 div
-    template(v-if='draft.book_mode === "books"')
+    //- An illustrated Bible's books are the ones its picture style illustrates, once known
+    template(v-if='illustrated && (styles_loading || styles_failed)')
+        v-progress-circular(v-if='styles_loading' indeterminate color='secondary' class='my-8')
+        p(v-else class='text-body-small text-error my-4')
+            | {{ $t("wizard.type.illustrated_failed") }}
+
+    template(v-else-if='!draft_uses_passages(draft)')
         div.mode_switch
             p(class='text-body-medium text-medium-emphasis')
                 | {{ $t("wizard.books.question") }}
-            v-btn(size='small' variant='text' @click='draft.book_mode = "passages"')
+            //- Illustrated Bibles are always whole books, since pictures go by section
+            v-btn(v-if='!illustrated' size='small' variant='text'
+                    @click='draft.book_mode = "passages"')
                 | {{ $t("common.specify_passages") }}
 
         //- Warn when every book is selected — the app is meant for portions, and a whole Bible
@@ -43,22 +51,27 @@ div
 
 <script lang='ts' setup>
 
-import {computed} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 
 import {content} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
+import {draft_uses_passages} from '@/services/new_design'
+import {fetch_illustration_styles} from '@/services/stories'
+import {report_error} from '@/services/errors'
 import NewDesignPassages from '@/comp/dialogs/assets/NewDesignPassages.vue'
 
 import type {GetBooksItem} from '@gracious.tech/fetch-client'
 import type {NewDesignDraft} from '@/services/new_design'
+import type {IllustrationStyle} from '@/services/stories'
 
 
 // Wizard step 2: pick which Bible books to include, either whole books (testament columns with
 // select-all shortcuts) or a custom free-text list of specific passages. Book/passage names come
 // from the user's preferred translation since actual translations aren't chosen until the next
 // step. Only one of `draft.books`/`draft.passages` is used at build time (see `book_mode`), but
-// both are kept so toggling between the two modes never loses what was already entered
+// both are kept so toggling between the two modes never loses what was already entered. An
+// illustrated Bible offers only whole books, and only those its picture style illustrates
 const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
 
@@ -67,19 +80,58 @@ const {t} = useI18n()
 
 // All books (including any the preferred translation lacks — availability depends on the
 // translations chosen next, and the editor already warns about mismatches)
-const books = content.collection.get_books(
+const all_books = content.collection.get_books(
     default_bible(), {whole: true})
 
 
-// The two testament columns
+// Whether this is an illustrated Bible's books step
+const illustrated = computed(() => draft.type === 'illustrated')
+
+
+// The picture styles, loaded once an illustrated Bible's books step is shown (the type can change
+// while this step stays mounted, so it's watched rather than loaded on mount)
+const styles = ref<IllustrationStyle[]>([])
+const styles_loading = ref(false)
+const styles_failed = ref(false)
+watch(illustrated, async is_illustrated => {
+    if (!is_illustrated || styles.value.length){
+        return
+    }
+    styles_loading.value = true
+    styles_failed.value = false
+    try {
+        styles.value = await fetch_illustration_styles()
+    } catch (error){
+        styles_failed.value = true
+        report_error('silent', error, {context: {stage: 'new_design_style_books'}})
+    } finally {
+        styles_loading.value = false
+    }
+}, {immediate: true})
+
+
+// The books on offer: every book, or just those an illustrated Bible's style illustrates
+const books = computed(() => {
+    if (!illustrated.value){
+        return all_books
+    }
+    const style = styles.value.find(item => item.id === draft.illustration_style)
+    return all_books.filter(book => style?.books.includes(book.id))
+})
+
+
+// The two testament columns, leaving out one with nothing to offer (an illustrated style may
+// cover only one testament)
 const groups = computed(() => [
-    {label: t("common.old_testament"), books: books.filter(book => book.ot)},
-    {label: t("common.new_testament"), books: books.filter(book => book.nt)},
-])
+    {label: t("common.old_testament"), books: books.value.filter(book => book.ot)},
+    {label: t("common.new_testament"), books: books.value.filter(book => book.nt)},
+].filter(group => group.books.length))
 
 
 // Whether the user has selected every book of the Bible
-const whole_bible = computed(() => books.length > 0 && draft.books.length >= books.length)
+const whole_bible = computed(() => {
+    return !illustrated.value && all_books.length > 0 && draft.books.length >= all_books.length
+})
 
 
 // Hint passed to <NewDesignPassages> for the "specify exact passages" input

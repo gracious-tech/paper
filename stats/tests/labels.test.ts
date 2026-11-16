@@ -30,7 +30,7 @@ describe('formatting', () => {
     })
 
     it("names known ids and prettifies unknown ones", () => {
-        expect(type_label('picture_story')).toBe('Picture Story')
+        expect(type_label('picture_story')).toBe('Illustrated Bible (picture per verse)')
         expect(service_label('home')).toBe('Print at home')
         expect(service_label('lulu')).toBe('Lulu')
         expect(size_label('us_trade')).toBe('US Trade')

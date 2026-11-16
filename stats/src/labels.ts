@@ -13,10 +13,12 @@ import type {Snapshot} from './types.ts'
 const TYPE_LABELS:Record<string, string> = {
     regular: 'Regular Bible',
     reading: 'Reading Bible',
-    notes: 'Notes Bible',
+    notes: 'Notetaking Bible',
     study: 'Study Bible',
+    // No longer offered (two translations now adjust any type), but older drafts still name it
     bilingual: 'Bilingual Bible',
-    picture_story: 'Picture Story',
+    picture_story: 'Illustrated Bible (picture per verse)',
+    illustrated: 'Illustrated Bible (picture per section)',
     [NONE_KEY]: 'No wizard (blank or example)',
 }
 

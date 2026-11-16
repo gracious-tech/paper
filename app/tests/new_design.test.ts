@@ -6,7 +6,7 @@
 
 import {describe, it, expect, beforeEach, vi} from 'vitest'
 
-import {reset_content, set_translations} from './stubs/content'
+import {reset_content, set_books, set_translations} from './stubs/content'
 
 
 // The cover preset, the predefined stories and uploaded fonts are stand-ins (they render, fetch
@@ -30,12 +30,23 @@ vi.mock('@/services/stories', () => ({
     story_canonical_cmp: vi.fn((a:{start_chapter:number}, b:{start_chapter:number}) => {
         return a.start_chapter - b.start_chapter
     }),
+    // An illustrated Bible's sections are the collection's; what's under test here is which books
+    // are asked for, in what order, titled how, and in which style
+    fetch_collection_sections: vi.fn(async () => []),
+    illustrated_book_passages: vi.fn((book:string, title:string, style:string) => [
+        {type: 'passage', id: `${book}-1`, book, title, style},
+        {type: 'passage', id: `${book}-2`, book, title: '', style},
+    ]),
+    illustrated_cover_image: vi.fn((books:string[], style:string) => {
+        return {kind: 'url', url: `img:${style}:${books.join(',')}`}
+    }),
 }))
 
 
 import {
-    build_new_blueprint, clean_wizard_draft, get_default_draft, read_wizard_state,
-    type_preset_image, wizard_auto_title, wizard_first_story,
+    build_new_blueprint, clean_wizard_draft, get_default_draft, is_wizard_step_valid,
+    read_wizard_state, type_preset_image, wizard_auto_title, wizard_cover_photo,
+    wizard_first_story,
 } from '@/services/new_design'
 import {seed_cover_preset} from '@/services/cover'
 import {book_icon} from '@/services/icons'
@@ -99,6 +110,15 @@ describe('clean_wizard_draft', () => {
         expect(clean_wizard_draft(draft({bibles: []}))!.bibles).toEqual([])
     })
 
+    it('reads a draft of the former bilingual type as the regular type', () => {
+        expect(clean_wizard_draft({...draft(), type: 'bilingual'})!.type).toBe('regular')
+    })
+
+    it('reads a draft from before illustrated Bibles as having no picture style', () => {
+        const {illustration_style: _, ...older} = draft()
+        expect(clean_wizard_draft(older)!.illustration_style).toBe(null)
+    })
+
 })
 
 
@@ -147,12 +167,16 @@ describe('wizard_first_story', () => {
         expect(first?.photo).toEqual({kind: 'url', url: 'img:mrk_1:1-8'})
     })
 
-    it('is null for other types, stories from passages, or none chosen', async () => {
+    it('is null for other types, or none chosen', async () => {
         expect(await wizard_first_story(draft({stories: ['mrk_1:1-8']}))).toBe(null)
-        expect(await wizard_first_story(draft({type: 'picture_story', book_mode: 'passages',
-            stories: ['mrk_1:1-8']}))).toBe(null)
         expect(await wizard_first_story(draft({type: 'picture_story', book_mode: 'books'})))
             .toBe(null)
+    })
+
+    it('ignores a passages mode left over from a text type', async () => {
+        const first = await wizard_first_story(draft({type: 'picture_story',
+            book_mode: 'passages', stories: ['mrk_1:1-8']}))
+        expect(first?.story.heading).toBe('John the Baptist')
     })
 
     it('gives the title field the first story\'s heading as its placeholder', async () => {
@@ -160,6 +184,98 @@ describe('wizard_first_story', () => {
             stories: ['mrk_4:1-9']})
         const first = await wizard_first_story(story_draft)
         expect(wizard_auto_title(story_draft, first?.story ?? null)).toBe('The Sower')
+    })
+
+})
+
+
+describe('two translations', () => {
+
+    it('make any type\'s text smaller and closer, without footnotes', async () => {
+        const passages = {book_mode: 'passages' as const, passages: [line('l1', 'jhn')]}
+        const one = await build_new_blueprint(draft({...passages, type: 'regular'}))
+        expect([one.font_size, one.line_height, one.show_footnotes]).toEqual([10, 1.35, true])
+        const two = await build_new_blueprint(draft({...passages, type: 'regular',
+            bibles: ['eng_bsb', 'spa_rvr']}))
+        expect([two.font_size, two.line_height, two.show_footnotes]).toEqual([9, 1.2, false])
+        expect(two.bibles).toEqual(['eng_bsb', 'spa_rvr'])
+    })
+
+    it('leave headings as the type has them', async () => {
+        const passages = {book_mode: 'passages' as const, passages: [line('l1', 'jhn')],
+            bibles: ['eng_bsb', 'spa_rvr']}
+        expect((await build_new_blueprint(draft({...passages, type: 'regular'}))).show_headings)
+            .toBe(true)
+        expect((await build_new_blueprint(draft({...passages, type: 'reading'}))).show_headings)
+            .toBe(false)
+    })
+
+    it('count only translations actually chosen', async () => {
+        const blueprint = await build_new_blueprint(draft({book_mode: 'passages',
+            passages: [line('l1', 'jhn')], bibles: ['eng_bsb', '']}))
+        expect(blueprint.font_size).toBe(10)
+    })
+
+})
+
+
+describe('is_wizard_step_valid', () => {
+
+    it('needs an illustrated Bible\'s picture style before the type is chosen', () => {
+        expect(is_wizard_step_valid(draft({type: 'illustrated'}), 'type')).toBe(false)
+        expect(is_wizard_step_valid(draft({type: 'illustrated', illustration_style: 'wildbible'}),
+            'type')).toBe(true)
+        // Other types need no style
+        expect(is_wizard_step_valid(draft({type: 'regular'}), 'type')).toBe(true)
+    })
+
+    it('takes an illustrated Bible\'s books whatever mode the books step was last left in', () => {
+        const passages = {book_mode: 'passages' as const, passages: [line('l1', 'jhn')]}
+        expect(is_wizard_step_valid(draft({type: 'illustrated', ...passages}), 'books'))
+            .toBe(false)
+        expect(is_wizard_step_valid(draft({type: 'illustrated', ...passages, books: ['mrk']}),
+            'books')).toBe(true)
+        expect(is_wizard_step_valid(draft({type: 'regular', ...passages}), 'books')).toBe(true)
+    })
+
+})
+
+
+describe('illustrated Bibles', () => {
+
+    // The books eng_bsb has, in canonical order
+    beforeEach(() => {
+        set_books('eng_bsb', {mat: {available: true, nt: true}, mrk: {available: true, nt: true},
+            luk: {available: true, nt: true}})
+    })
+
+    it('makes each chosen book\'s sections its content, in canonical order', async () => {
+        const blueprint = await build_new_blueprint(draft({type: 'illustrated',
+            illustration_style: 'sweetpub', books: ['luk', 'mat'], book_mode: 'passages',
+            passages: [line('l1', 'rom')]}))
+        // Each book opens under its name in the first translation (the stub's reference format);
+        // the passage list is ignored
+        const named = (book:string) => expect.stringMatching(new RegExp(`^eng_bsb:${book}\\b`))
+        expect(blueprint.content).toEqual([
+            {type: 'passage', id: 'mat-1', book: 'mat', title: named('mat'), style: 'sweetpub'},
+            {type: 'passage', id: 'mat-2', book: 'mat', title: '', style: 'sweetpub'},
+            {type: 'passage', id: 'luk-1', book: 'luk', title: named('luk'), style: 'sweetpub'},
+            {type: 'passage', id: 'luk-2', book: 'luk', title: '', style: 'sweetpub'},
+        ])
+        // Each book gets a title page of its own
+        expect(blueprint.passage_title).toBe('titlepage')
+    })
+
+    it('illustrates a photo cover with a picture in its style, as no picture story', async () => {
+        const illustrated = draft({type: 'illustrated', illustration_style: 'wildbible',
+            books: ['mrk'], cover: 'photo'})
+        expect(await wizard_cover_photo(illustrated))
+            .toEqual({kind: 'url', url: 'img:wildbible:mrk'})
+        await build_new_blueprint(illustrated)
+        expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith('photo', expect.anything(),
+            {kind: 'url', url: 'img:wildbible:mrk'}, false)
+        // Nothing to take one from before a style is chosen
+        expect(await wizard_cover_photo(draft({type: 'illustrated', books: ['mrk']}))).toBe(null)
     })
 
 })
@@ -196,14 +312,12 @@ describe('build_new_blueprint', () => {
             .toBe(true)
     })
 
-    it('wraps each passage of a picture story as one unillustrated slide', async () => {
+    it('builds a picture story from its stories, never a passage list', async () => {
         const blueprint = await build_new_blueprint(draft({type: 'picture_story',
-            book_mode: 'passages', passages: [line('l1', 'mrk', 4), line('l2', null)]}))
+            book_mode: 'passages', passages: [line('l1', 'rom', 8)], stories: ['mrk_1:1-8']}))
         const stories = blueprint.content as ContentPictureStory[]
-        expect(stories).toHaveLength(1)
-        expect(stories[0]!.type).toBe('picture_story')
-        expect(stories[0]!.slides).toEqual([expect.objectContaining({image: null, mode: 'passage',
-            book: 'mrk', start_chapter: 4, end_chapter: 4})])
+        expect(stories.map(story => [story.type, story.title]))
+            .toEqual([['picture_story', 'John the Baptist']])
     })
 
     it('opens and closes a minimal-ink design with title and copyright pages', async () => {
@@ -223,7 +337,8 @@ describe('build_new_blueprint', () => {
     it('gives a picture story\'s minimal-ink title page its own icon', async () => {
         const passages = {book_mode: 'passages' as const, passages: [line('l1', 'psa', 23)],
             cover: 'minimal' as const}
-        const story = await build_new_blueprint(draft({...passages, type: 'picture_story'}))
+        const story = await build_new_blueprint(draft({cover: 'minimal', type: 'picture_story',
+            stories: ['mrk_1:1-8']}))
         expect((story.content[0] as ContentTitle).title_icon).toBe('game-icons:bookmarklet')
         // Other types show the first passage's book's icon
         const regular = await build_new_blueprint(draft(passages))

@@ -259,8 +259,9 @@ paper_bible/
                             #   the reverse)
         network_retry.ts   # Waiting out a lost connection mid-compile (retry_network)
         user_prefs.ts      # Account-wide prefs on users/{uid} (print-service warning seen)
-        new_design.ts      # The creation wizard: NewDesignDraft + WizardState, type presets,
-                            #   step validation, build_new_blueprint()
+        new_design.ts      # The creation wizard: NewDesignDraft + WizardState, type presets
+                            #   (plus TWO_TRANSLATIONS, what a second translation changes over
+                            #   any of them), step validation, build_new_blueprint()
         custom_fonts.ts    # Uploaded fonts: reactive set + online library + version snapshots
         content_images.ts  # Uploaded passage images: upload, styling, version snapshots
         image_frame.ts     # Canvas masking for the painted/torn image styles
@@ -270,7 +271,8 @@ paper_bible/
         cover.ts           # Cover config, bookcover widget bridge, render cache, snapshots
         cover_worker.ts    # The cover render worker
         minimal_cover.ts   # The no-cover "minimal ink" title/copyright content pages
-        stories.ts         # Predefined picture stories (fetch + slide assembly)
+        stories.ts         # The image collection: predefined picture stories (fetch + slide
+                            #   assembly), section images, illustrated Bibles' styles + passages
         content.ts         # Bible data service (fetch-client via paper-bible-typst), plus
                             #   fetch.bible's translation descriptions for the picker
         bible_details.ts   # The picker's line under each translation: year · literalness ·
@@ -920,6 +922,16 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   the title on a plain band above), where a stock photo fills the spread. `url` is the image's
   `full.jpg` and `preview_url` its `decent.jpg`, which previews
   and the wizard cards load instead
+- **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's
+  `illustrated` type takes books plus a picture style (an image collection, `illustration_style`
+  on the draft), and `illustrated_book_passages()` in `stories.ts` makes each section the
+  collection's `sections.json` lists for a book into its own passage, with that style's chosen
+  image where it has one. Sections come only from `sections.json`, a fixed breakdown whatever
+  translation prints them, which lists each covered book whole; a section the style can't
+  illustrate is still printed, unpictured. Each book's first section is titled by the book's name
+  (so `passage_title: 'titlepage'` gives it a title page and `default_title()` names the cover by
+  it), the rest `''`, since the translation's text has its own section headings. The books step
+  offers only the books the style illustrates (`fetch_illustration_styles()`)
 - **Collection images are built from their best copy and previewed from a smaller one.** Story
   slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't
   known when it's picked, so nothing is capped) and `preview_url` = its `decent.jpg`. Every
@@ -1238,10 +1250,9 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   layouts the app no longer makes exactly (notes borrows the screenshot's dotted lines, since
   the lines now go on the facing page; study closes up the page's slack above its notes).
   Replacing a screenshot means recalibrating its entry. Footnotes are always off, the opening
-  chapter numeral is forced on for standard, the bilingual picture pairs the locale's Bible
-  with English, and study notes are English (Tyndale is the only notes resource).
-  Right-to-left locales are cropped from the page's right edge, and a language whose text
-  doesn't fit a layout gets a `LANGUAGE_OVERRIDES` entry (Tamil's long words widen bilingual)
+  chapter numeral is forced on for standard, and study notes are English (Tyndale is the only
+  notes resource). Right-to-left locales are cropped from the page's right edge, and a language
+  whose text doesn't fit a layout gets a `LANGUAGE_OVERRIDES` entry
 - **Lulu cost estimates need no credentials, by design** (`print_cost.ts`): a quote is Lulu's
   published print price (`lulu_prices.ts`) plus a live delivery quote from their
   `/shipping-options/` endpoint, which is unauthenticated, CORS-open, and prices purely by

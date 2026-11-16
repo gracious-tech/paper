@@ -569,6 +569,12 @@ export function default_title(blueprint:Blueprint):string{
     if (first.type === 'picture_story'){
         return first.title ?? ''
     }
+    // A passage the user has titled is named by that title, as gen_name_auto() names the design
+    // (an illustrated Bible's first section is titled by its book, its reference being only the
+    // section's)
+    if (first.title?.trim()){
+        return first.title.trim()
+    }
     return content.collection.reference_to_string(
         new PassageReference(first), blueprint.bibles[0])
 }

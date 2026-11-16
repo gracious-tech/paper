@@ -61,7 +61,7 @@ import {state, confirm_dialog, report_failure} from '@/services/state'
 import {create_design, design_wizard, apply_wizard_edit, current_design_id}
     from '@/services/designs'
 import {get_default_draft, build_new_blueprint, WIZARD_STEPS, is_wizard_step_valid,
-    all_wizard_steps_valid} from '@/services/new_design'
+    all_wizard_steps_valid, draft_uses_passages} from '@/services/new_design'
 import {use_is_mobile} from '@/services/display'
 import NewDesignType from '@/comp/dialogs/assets/NewDesignType.vue'
 import NewDesignBooks from '@/comp/dialogs/assets/NewDesignBooks.vue'
@@ -145,7 +145,7 @@ const step_valid = computed(() => {
 // Count of books/stories/passages selected, shown alongside the nav buttons on the books step
 const books_selected_label = computed(() => {
     let count = draft.books.length
-    if (draft.book_mode === 'passages'){
+    if (draft_uses_passages(draft)){
         count = draft.passages.filter(passage => passage.book !== null).length
     } else if (draft.type === 'picture_story'){
         count = draft.stories.length

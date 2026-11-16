@@ -6,10 +6,11 @@ import {default_bible} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
-import type {CoverBgImage, ImageCredit, PictureStorySlide} from '@/services/types'
+import type {ContentPassage, ContentPassageImage, CoverBgImage, ImageCredit, PictureStorySlide}
+    from '@/services/types'
 
 
-// Only collection currently published by the image service
+// The collection picture stories are illustrated from
 const WILDBIBLE = 'wildbible'
 
 
@@ -47,101 +48,172 @@ export interface StorySignificance {
 }
 
 
-// The fields of a collection's metadata in manifest.json that crediting it needs
+// The fields of a collection's metadata in manifest.json that naming and crediting it need
 interface CollectionMeta {
+    title:string
     license:string
     license_name?:string
     attribution:string
 }
 
 
-// Module-level caches so repeated dialog opens don't refetch
-let stories_promise:Promise<Story[]>|null = null
+// One section of a book as published in the collection's sections.json, with the image each
+// collection chose for it (a collection that can't illustrate it is absent from `chosen`). The
+// sections are a fixed breakdown, the same whatever translation prints them, and every book the
+// file covers is listed whole, from its first section to its last
+export interface CollectionSection {
+    id:string
+    book:string
+    start_chapter:number
+    start_verse:number
+    end_chapter:number
+    end_verse:number
+    chosen:Record<string, {image_id:string}>
+}
+
+
+// A collection offered as an illustrated Bible's picture style: its own title, the books it
+// illustrates at least one section of (canonical order), and one of its pictures to show
+export interface IllustrationStyle {
+    id:string
+    title:string
+    books:string[]
+    sample:{thumb:string, fallback:string}
+}
+
+
+// A fetcher for one of the collection's JSON files, remembering it once it arrives (a failure is
+// forgotten, so the next call retries)
+function collection_json<T>(file:string):() => Promise<T> {
+    let promise:Promise<T>|null = null
+    return () => {
+        promise ??= fetch(`${image_endpoint}${file}`)
+            .then(response => {
+                if (!response.ok){
+                    throw new Error(`Image collection ${file} failed: ${response.status}`)
+                }
+                return response.json() as Promise<T>
+            })
+            .catch((error:unknown) => {
+                promise = null
+                throw error
+            })
+        return promise
+    }
+}
+
+
+// The collection's published files, each fetched once
+const fetch_stories_file = collection_json<{stories:Story[]}>('stories.json')
+const fetch_manifest_file = collection_json<{orgs:Record<string, CollectionMeta>}>('manifest.json')
+const fetch_sections_file = collection_json<{sections:CollectionSection[]}>('sections.json')
+
+
+// fetch.bible's section significance data, fetched once (see fetch_story_sections)
 let sections_promise:Promise<SectionData>|null = null
-let credits_promise:Promise<Record<string, ImageCredit>>|null = null
-let section_images_promise:Promise<Record<string, string>>|null = null
 
 
-// Fetch the predefined story list (cached after first call)
-export function fetch_stories():Promise<Story[]> {
-    stories_promise ??= fetch(`${image_endpoint}stories.json`)
-        .then(response => response.json())
-        .then((data:{stories:Story[]}) => data.stories)
-    return stories_promise
+// Fetch the predefined story list
+export async function fetch_stories():Promise<Story[]> {
+    return (await fetch_stories_file()).stories
+}
+
+
+// Every book section the collection publishes, with each collection's chosen image
+export async function fetch_collection_sections():Promise<CollectionSection[]> {
+    return (await fetch_sections_file()).sections
 }
 
 
 // A licence as printed in a credit: the collection's own name for it, else its Creative Commons
 // id spelt the usual way ("cc-by-sa" -> "CC BY-SA", "cc0" -> "CC0")
-export function license_display_name(meta:CollectionMeta):string {
+export function license_display_name(meta:Omit<CollectionMeta, 'title'>):string {
     return meta.license_name ?? meta.license.toUpperCase().replace(/^CC-/, 'CC ')
 }
 
 
 // Every image collection's credit, keyed by collection id, from the collection's manifest
-// (cached after the first success; a failure is retried by the next call)
-export function fetch_image_credits():Promise<Record<string, ImageCredit>> {
-    credits_promise ??= fetch(`${image_endpoint}manifest.json`)
-        .then(response => {
-            if (!response.ok){
-                throw new Error(`Image collection manifest failed: ${response.status}`)
-            }
-            return response.json()
-        })
-        .then((data:{orgs:Record<string, CollectionMeta>}) => {
-            return Object.fromEntries(Object.entries(data.orgs).map(([collection, meta]) => {
-                return [collection, {collection, attribution: meta.attribution,
-                    license: meta.license, license_name: license_display_name(meta)}]
-            }))
-        })
-        .catch((error:unknown) => {
-            credits_promise = null
-            throw error
-        })
-    return credits_promise
+export async function fetch_image_credits():Promise<Record<string, ImageCredit>> {
+    const {orgs} = await fetch_manifest_file()
+    return Object.fromEntries(Object.entries(orgs).map(([collection, meta]) => {
+        return [collection, {collection, attribution: meta.attribution,
+            license: meta.license, license_name: license_display_name(meta)}]
+    }))
 }
 
 
 // Each section's representative wildbible image id (hand-picked to sum up the section and work
-// on a book cover), keyed by section id, which is also the id of that section's story — from the
-// collection's sections.json (cached after the first success; a failure is retried next call)
-export function fetch_section_images():Promise<Record<string, string>> {
-    section_images_promise ??= fetch(`${image_endpoint}sections.json`)
-        .then(response => {
-            if (!response.ok){
-                throw new Error(`Image collection sections failed: ${response.status}`)
-            }
-            return response.json()
-        })
-        .then((data:{sections:{id:string, chosen:Record<string, {image_id:string}>}[]}) => {
-            const images:Record<string, string> = {}
-            for (const section of data.sections){
-                const image_id = section.chosen[WILDBIBLE]?.image_id
-                if (image_id){
-                    images[section.id] = image_id
-                }
-            }
-            return images
-        })
-        .catch((error:unknown) => {
-            section_images_promise = null
-            throw error
-        })
-    return section_images_promise
+// on a book cover), keyed by section id, which is also the id of that section's story
+export async function fetch_section_images():Promise<Record<string, string>> {
+    const images:Record<string, string> = {}
+    for (const section of await fetch_collection_sections()){
+        const image_id = section.chosen[WILDBIBLE]?.image_id
+        if (image_id){
+            images[section.id] = image_id
+        }
+    }
+    return images
+}
+
+
+// The picture styles an illustrated Bible can be made in
+export async function fetch_illustration_styles():Promise<IllustrationStyle[]> {
+    const [sections, {orgs}] = await Promise.all([fetch_collection_sections(),
+        fetch_manifest_file()])
+    return illustration_styles(sections, orgs)
+}
+
+
+// Every collection that illustrates any section, in the manifest's order, with the books it
+// illustrates and its picture for the first of them as a sample
+export function illustration_styles(sections:CollectionSection[],
+        orgs:Record<string, Pick<CollectionMeta, 'title'>>):IllustrationStyle[] {
+    const ordered = [...sections].sort(section_canonical_cmp)
+    const styles:IllustrationStyle[] = []
+    for (const [id, meta] of Object.entries(orgs)){
+        const illustrated = ordered.filter(section => section.chosen[id])
+        const first = illustrated[0]?.chosen[id]
+        if (!first){
+            continue
+        }
+        styles.push({id, title: meta.title,
+            books: [...new Set(illustrated.map(section => section.book))],
+            sample: {thumb: collection_file_url(id, first.image_id, 'thumb.avif'),
+                fallback: collection_file_url(id, first.image_id, 'decent.jpg')}})
+    }
+    return styles
+}
+
+
+// A collection image as a cover background, credited. Final renders take the full-size copy,
+// previews the smaller one
+export function collection_cover_image(collection:string, image_id:string,
+        credits:Record<string, ImageCredit>):CoverBgImage {
+    const credit = credits[collection]
+    return {kind: 'url', url: collection_file_url(collection, image_id, 'full.jpg'),
+        preview_url: collection_file_url(collection, image_id, 'decent.jpg'),
+        ...(credit ? {credit} : {})}
 }
 
 
 // A story's cover background: its section's representative image, credited, or null when its
-// section has none. Final renders take the full-size copy, previews the smaller one
+// section has none
 export function story_cover_image(story_id:string, section_images:Record<string, string>,
         credits:Record<string, ImageCredit>):CoverBgImage|null {
     const image_id = section_images[story_id]
-    if (!image_id){
-        return null
-    }
-    const credit = credits[WILDBIBLE]
-    return {kind: 'url', url: story_image_url(WILDBIBLE, image_id, 'full'),
-        preview_url: story_image_url(WILDBIBLE, image_id), ...(credit ? {credit} : {})}
+    return image_id ? collection_cover_image(WILDBIBLE, image_id, credits) : null
+}
+
+
+// An illustrated Bible's cover background: the style's picture for the first illustrated section
+// of the first of `books` (canonical order) it has one in, or null if it has none for any
+export function illustrated_cover_image(books:string[], style:string,
+        sections:CollectionSection[], credits:Record<string, ImageCredit>):CoverBgImage|null {
+    const first = sections
+        .filter(section => books.includes(section.book) && section.chosen[style])
+        .sort(section_canonical_cmp)[0]
+    const image_id = first?.chosen[style]?.image_id
+    return image_id ? collection_cover_image(style, image_id, credits) : null
 }
 
 
@@ -158,8 +230,9 @@ export async function collection_image(url:string)
         return null
     }
     const credit = (await fetch_image_credits())[collection]
-    return {url: story_image_url(collection, image_id, 'full'),
-        preview_url: story_image_url(collection, image_id), ...(credit ? {credit} : {})}
+    return {url: collection_file_url(collection, image_id, 'full.jpg'),
+        preview_url: collection_file_url(collection, image_id, 'decent.jpg'),
+        ...(credit ? {credit} : {})}
 }
 
 
@@ -197,6 +270,13 @@ export function get_story_significance(story:Story, sections:SectionData):StoryS
 
 // Sort stories into canonical (book, chapter, verse) order
 export function story_canonical_cmp(a:Story, b:Story):number {
+    return section_canonical_cmp(a, b)
+}
+
+
+// Sort anything that starts at a verse of a book into canonical (book, chapter, verse) order
+function section_canonical_cmp(a:Pick<Story, 'book'|'start_chapter'|'start_verse'>,
+        b:Pick<Story, 'book'|'start_chapter'|'start_verse'>):number {
     return books_ordered.indexOf(a.book) - books_ordered.indexOf(b.book)
         || a.start_chapter - b.start_chapter || a.start_verse - b.start_verse
 }
@@ -214,12 +294,52 @@ export function story_reference_label(story:Story):string {
 }
 
 
-// Build the fetchable URL for one of the image service's images, as JPEG since Typst can't read
-// avif (see typst/src/image_cache.ts): 'full' (the best copy there is) for anything printed,
-// since the book's size is unknown here, and 'decent' (1920px max) for previews
-function story_image_url(collection:string, image_id:string,
-        variant:'decent'|'full' = 'decent'):string {
-    return `${image_endpoint}${collection}/${image_id}/${variant}.jpg`
+// Build the fetchable URL for one of the image service's files of an image. Anything Typst reads
+// is JPEG, since it can't read avif (see typst/src/image_cache.ts): full.jpg (the best copy there
+// is) for anything printed, since the book's size is unknown here, and decent.jpg (1920px max) for
+// previews. thumb.avif (500px wide) is only for showing in the app
+function collection_file_url(collection:string, image_id:string,
+        file:'full.jpg'|'decent.jpg'|'thumb.avif'):string {
+    return `${image_endpoint}${collection}/${image_id}/${file}`
+}
+
+
+// A collection image as a content item's image: the full-size copy for the book itself, the
+// smaller one for previews and thumbnails, credited for the copyright statement
+function collection_image_ref(collection:string, image_id:string, credit:ImageCredit|undefined)
+        :ContentPassageImage {
+    return {source: 'url', url: collection_file_url(collection, image_id, 'full.jpg'),
+        preview_url: collection_file_url(collection, image_id, 'decent.jpg'), path: null,
+        hash: null, original: null, ...(credit ? {credit} : {})}
+}
+
+
+// An illustrated Bible's passages for one book: one per section of the book (in order, so the
+// whole book is printed), each with the style's picture for it where there is one. `title`
+// opens the book on its first section; the others have no title of their own, since the
+// translation's text carries its own section headings. Empty for a book the collection doesn't
+// cover. `credits` (from fetch_image_credits) credits the pictures in the copyright statement
+export function illustrated_book_passages(book:string, title:string, style:string,
+        sections:CollectionSection[], credits:Record<string, ImageCredit>):ContentPassage[] {
+    return sections
+        .filter(section => section.book === book)
+        .sort(section_canonical_cmp)
+        .map((section, index) => {
+            const image_id = section.chosen[style]?.image_id
+            return {
+                type: 'passage',
+                id: generate_token(),
+                book,
+                start_chapter: section.start_chapter,
+                start_verse: section.start_verse,
+                end_chapter: section.end_chapter,
+                end_verse: section.end_verse,
+                title: index === 0 ? title : '',
+                title_subtitle: '',
+                title_icon: null,
+                image: image_id ? collection_image_ref(style, image_id, credits[style]) : null,
+            }
+        })
 }
 
 
@@ -251,13 +371,9 @@ export function story_to_slides(story:Story, credits:Record<string, ImageCredit>
     let range_start = {chapter: story.start_chapter, verse: story.start_verse}
     for (const [index, verse] of imaged.entries()){
         const is_last = index === imaged.length - 1
-        // The full-size copy for the book itself, the smaller one for previews and thumbnails
-        const image_id = verse.images[WILDBIBLE]![0]!
         slides.push({
             id: generate_token(),
-            image: {source: 'url', url: story_image_url(WILDBIBLE, image_id, 'full'),
-                preview_url: story_image_url(WILDBIBLE, image_id), path: null, hash: null,
-                original: null, ...(credit ? {credit} : {})},
+            image: collection_image_ref(WILDBIBLE, verse.images[WILDBIBLE]![0]!, credit),
             mode: 'passage',
             book: story.book,
             start_chapter: range_start.chapter,

@@ -10,6 +10,9 @@
     "booklet": "Heft",
     "cover": "Umschlag",
     "binding": "Bindung",
-    "picture story": "Bildergeschichte"
+    "picture story": "Bildergeschichte",
+    "Illustrated Bible": "Illustrierte Bibel",
+    "picture style": "Bildstil",
+    "section": "Abschnitt"
   }
 }

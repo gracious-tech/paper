@@ -10,6 +10,9 @@
     "cover": "sampul",
     "binding": "jilid",
     "picture story": "cerita bergambar",
-    "PDF": "PDF"
+    "PDF": "PDF",
+    "Illustrated Bible": "Alkitab bergambar",
+    "picture style": "gaya gambar",
+    "section": "bagian"
   }
 }
