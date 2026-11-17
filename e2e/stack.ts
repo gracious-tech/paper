@@ -30,8 +30,9 @@ export const EMULATOR_PORTS = {
     storage: emulators.storage.port,
 }
 
-// The app (Vite) and the API server it proxies /api to
-export const APP_PORT = 5310
+// The app (Vite) and the API server it proxies /api to. Neither may be a port anything else
+// here serves on (5310 is .bin/serve_stats'), since Playwright reuses whatever answers there
+export const APP_PORT = 5311
 export const API_PORT = 8790
 export const APP_URL = `http://localhost:${APP_PORT}`
 
