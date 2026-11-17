@@ -919,10 +919,14 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   front. `titlepage_frame` stores a `BORDER_IDS` id (an unknown one draws no frame); a framed
   request carries the borders Typst module as the asset `borders.typ` (`BORDERS_TYPST_FILE` in
   `content_title.ts`), which the title page imports and calls with the frame colour, so frames
-  are drawn to fit any page size rather than placed as fixed corners. The picker shows bookcover's
-  corner thumbnails (`bookcover-core/border-thumbnails`) as masks in that colour. Frames are
-  added or changed in the bookcover repo and reach here with a version bump; a changed frame
-  changes how existing designs regenerate
+  are drawn to fit any page size rather than placed as fixed corners. The frame sits halfway out
+  into the page's margins, never nearer the trim than 6mm, and on the inside halfway into what's
+  left past the binding gutter (`frame_insets()`; `PageConfig.gutter` says how much of the inside
+  margin that is). Which side is the inside is only known once laid out, so it reads
+  `pb-inside-left()` from the preamble, as borderless images read `pb-edge-left()`. The picker
+  shows bookcover's corner thumbnails (`bookcover-core/border-thumbnails`) as masks in that
+  colour. Frames are added or changed in the bookcover repo and reach here with a version bump;
+  a changed frame changes how existing designs regenerate
 - **A cover background crosses the embed protocol as an id *or* bytes, never both.** A builtin
   travels as `bg_image_builtin: '<filename>'` with `bg_image: null`, both ways — the app never
   downloads it to open the editor, and never keys it on bytes or a hash (bookcover re-encodes

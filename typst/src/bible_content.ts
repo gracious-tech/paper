@@ -562,6 +562,7 @@ export class BibleContent {
             margin_right: `${margin_outer}${margin_unit}`,
             bleed: `${bleed.bleed}${margin_unit}`,
             bleed_inside: bleed.inside,
+            gutter: `${gutter}${margin_unit}`,
         }
     }
 

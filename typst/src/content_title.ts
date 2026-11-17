@@ -16,6 +16,33 @@ export const BORDERS_TYPST_FILE = 'borders.typ'
 export const BORDERS_TYPST_BYTES = new TextEncoder().encode(BORDERS_TYPST)
 
 
+// The nearest a title page's frame comes to the trim, so trimming that drifts can't reach it
+const FRAME_MIN_MM = 6
+
+
+// How far a title page's frame sits out from its margin box on each side, in mm (negative is in
+// from it). The frame goes halfway between the trim and the margin, at least FRAME_MIN_MM from
+// the trim. On the inside that's measured from the binding gutter, which the frame keeps clear of
+export function frame_insets(page:PageConfig)
+        :{top:string, bottom:string, inside:string, outside:string} {
+    const mm = (length:string) => {
+        const {num, unit} = parse_unit(length)
+        return to_mm(num, unit)
+    }
+    const inside = mm(page.margin_left)
+    const gutter = Math.min(mm(page.gutter ?? '0mm'), inside)
+    // The frame's distance from the trim on a side with margin `margin`, `from` of it unusable
+    const at = (margin:number, from = 0) => from + Math.max(FRAME_MIN_MM, (margin - from) / 2)
+    const out = (margin:number, from = 0) => (margin - at(margin, from)).toFixed(2)
+    return {
+        top: out(mm(page.margin_top)),
+        bottom: out(mm(page.margin_bottom)),
+        inside: out(inside, gutter),
+        outside: out(mm(page.margin_right)),
+    }
+}
+
+
 // Generate Typst markup for a decorative title page. Styling (font/frame/colors/text + icon
 // size) is document-wide (see TitlepageConfig on TypstRequest) so it's passed in explicitly
 // rather than read off the item, which only carries its own text/icon content
@@ -30,13 +57,21 @@ export function gen_title(
     const page_w = parse_unit(page.width)
     const page_h = parse_unit(page.height)
 
-    // The frame, drawn round the page's margin box. Imported inside its own block, so the
-    // module's names never enter the document's scope
+    // The frame, drawn halfway out into the page's margins (see frame_insets). It's placed out
+    // from the margin box, by more on whichever side the page's inside edge is on (known only
+    // once laid out, hence context). Imported inside its own block, so the module's names never
+    // enter the document's scope
     if (frame) {
+        const out = frame_insets(page)
         parts.push(`// Frame`)
-        parts.push(`#{`)
+        parts.push(`#context {`)
         parts.push(`    import "${BORDERS_TYPST_FILE}": border`)
-        parts.push(`    ${border_typst_call(frame, color_frame)}`)
+        parts.push(`    let (out_left, out_right) = if pb-inside-left() `
+            + `{ (${out.inside}mm, ${out.outside}mm) } else { (${out.outside}mm, ${out.inside}mm) }`)
+        parts.push(`    place(top + left, dx: -out_left, dy: -${out.top}mm, block(`)
+        parts.push(`        width: 100% + out_left + out_right, height: 100% + ${out.top}mm + ${
+            out.bottom}mm,`)
+        parts.push(`        ${border_typst_call(frame, color_frame)}))`)
         parts.push(`}`)
         parts.push('')
     }

@@ -12,7 +12,7 @@ import {gen_picture_story} from './content_picture_story.js'
 import {parse_unit, to_pt} from './helpers.js'
 import {gen_locale_args} from './lang.js'
 import {alternating_margin_dict, bled_height, bled_margins, bled_width, edge_left_expr,
-    fixed_edge_left} from './page_bleed.js'
+    fixed_edge_left, fixed_inside_left, inside_left_expr} from './page_bleed.js'
 
 import type {PreambleOverrides, RunningSeed} from './preamble.js'
 import type {PageConfig, TextDir, TypstRequest, TypstContentItem, TypstPassage} from './types.js'
@@ -29,16 +29,17 @@ export type MarginMode =
 
 
 // Build the #set page margin dict + binding for a MarginMode, plus where the page's physical left
-// edge lies from its content (see edge_left_expr). 'fixed' 'left' means this page is always the
-// verso/left half of a spread, so its near-spine (inner) margin sits on the physical right;
-// 'right' (recto) puts inner on the physical left
+// edge lies from its content (see edge_left_expr) and whether its inside edge is on the left.
+// 'fixed' 'left' means this page is always the verso/left half of a spread, so its near-spine
+// (inner) margin sits on the physical right; 'right' (recto) puts inner on the physical left
 function margin_overrides(page:PageConfig, mode:MarginMode)
-        :{margin:string, binding:'left'|'right', edge_left:string} {
+        :{margin:string, binding:'left'|'right', edge_left:string, inside_left:string} {
     if (mode.kind === 'alternating') {
         return {
             binding: mode.binding,
             margin: alternating_margin_dict(page),
             edge_left: edge_left_expr(page, mode.binding),
+            inside_left: inside_left_expr(mode.binding),
         }
     }
     const margins = bled_margins(page)
@@ -49,6 +50,7 @@ function margin_overrides(page:PageConfig, mode:MarginMode)
         binding: mode.side,
         margin: `(top: ${margins.top}, bottom: ${margins.bottom}, left: ${left}, right: ${right})`,
         edge_left: fixed_edge_left(page, mode.side),
+        inside_left: fixed_inside_left(mode.side),
     }
 }
 
@@ -282,6 +284,7 @@ export function generate_typst_facing(
     const overrides:PreambleOverrides = {
         width: `2 * ${bled_width(page)}`, margin, seed, footnote_entry_width: half_width,
         edge_left: margins.outside,
+        inside_left: 'false',
     }
     if (request.running_position === 'footer') {
         overrides.footer = furniture === 'none' ? 'none' : `context ${furniture}`

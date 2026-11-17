@@ -3,7 +3,8 @@ import {escape_typst_str} from 'typst-utils'
 
 import {CHAPTER_HEADING_LEVEL, TITLE_ON_PAGE, parse_unit, to_pt} from './helpers.js'
 import {gen_locale_args} from './lang.js'
-import {alternating_margin_dict, bled_height, bled_margins, bled_width, edge_left_expr}
+import {alternating_margin_dict, bled_height, bled_margins, bled_width, edge_left_expr,
+    inside_left_expr}
     from './page_bleed.js'
 
 import type {TextDir, TypstRequest, TypographyConfig} from './types.js'
@@ -119,6 +120,10 @@ export interface PreambleOverrides {
     // that may need context (see edge_left_expr in page_bleed.ts); defaults to alternating with
     // the binding. Borderless images read it through pb-edge-left()
     edge_left?:string
+    // Whether the page's inside (binding) edge is on its left, as a Typst expression that may need
+    // context (see inside_left_expr); defaults to alternating with the binding. Title page frames
+    // read it through pb-inside-left()
+    inside_left?:string
     // What the running-head states read as before this compile's content updates them — see
     // RunningSeed. Callers that render their own content list pass the seed of the item the
     // compile opens on; anything else gets the inert defaults
@@ -444,6 +449,7 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
     const margin = overrides.margin ?? alternating_margin_dict(page)
     const binding = overrides.binding ?? 'left'
     const edge_left = overrides.edge_left ?? edge_left_expr(page, binding)
+    const inside_left = overrides.inside_left ?? inside_left_expr(binding)
     // The rest of the page's width outside the content area lies past its right edge
     const margins = bled_margins(page)
     const edge_right = `(${margins.inside}) + (${margins.outside}) - pb-edge-left()`
@@ -635,6 +641,8 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
 // bleed), which borderless images reach out by. Need context
 #let pb-edge-left() = ${edge_left}
 #let pb-edge-right() = ${edge_right}
+// Whether the page's inside (binding) edge is on its left. Needs context
+#let pb-inside-left() = ${inside_left}
 #set text(font: (${fonts}), size: ${typography.font_size}, lang: "${typography.lang}", dir: ${
         typography.dir}, hyphenate: ${typography.hyphenate}${
         typography.text_color ? `, fill: rgb("${typography.text_color}")` : ''})

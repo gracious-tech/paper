@@ -107,6 +107,9 @@ export interface PageConfig {
     bleed:string
     // Whether the inside (spine) edge bleeds too, rather than only the outer three (KDP)
     bleed_inside:boolean
+    // How much of margin_left is the printing service's binding gutter (lost into the fold), when
+    // there is one. Title page frames keep clear of it
+    gutter?:string
 }
 
 

@@ -88,6 +88,19 @@ export function fixed_edge_left(page:PageConfig, side:'left'|'right'):string {
 }
 
 
+// A Typst expression for whether a page's inside (binding) edge is on its left, decided by its
+// physical page number as edge_left_expr does. Needs context
+export function inside_left_expr(binding:'left'|'right'):string {
+    return `calc.odd(here().page()) == ${binding === 'left'}`
+}
+
+
+// The same for a page pinned to one side of a spread: a recto ('right') has its inside on the left
+export function fixed_inside_left(side:'left'|'right'):string {
+    return side === 'right' ? 'true' : 'false'
+}
+
+
 // The bleed's lengths in points, and whether it's on the inside edge too, for cropping it off a
 // page that has been rendered (previews) or marking where the trim is (print). Null when the page
 // doesn't bleed

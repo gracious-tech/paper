@@ -1,7 +1,7 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {gen_title, BORDERS_TYPST_FILE} from '../src/content_title.js'
+import {gen_title, frame_insets, BORDERS_TYPST_FILE} from '../src/content_title.js'
 import type {BorderId} from 'bookcover-core'
 import {TEST_PAGE, make_title} from './fixtures.js'
 
@@ -83,8 +83,29 @@ describe('gen_title', () => {
         const result = gen_title(make_title(), TEST_PAGE, DEFAULTS.font, 'vine',
             DEFAULTS.color_text, '#aabbcc', DEFAULTS.text_size, DEFAULTS.icon_size)
         // Imported inside its own block, so the module's names stay out of the document's scope
-        expect(result).toContain(`#{\n    import "${BORDERS_TYPST_FILE}": border\n`)
+        expect(result).toContain(`#context {\n    import "${BORDERS_TYPST_FILE}": border\n`)
         expect(result).toContain('border("vine", color: rgb("#aabbcc"), scale: 1)')
+        // Placed out into the margins, by the inside or outside amount depending on the side
+        expect(result).toContain('if pb-inside-left()')
+    })
+
+    it('puts the frame halfway out into the margins, no nearer the trim than 6mm', () => {
+        const page = {...TEST_PAGE, margin_top: '20mm', margin_bottom: '10mm', margin_left: '16mm',
+            margin_right: '4mm'}
+        // Halfway into 20mm and 16mm; 6mm from the trim in 10mm and in 4mm (2mm into the text box)
+        expect(frame_insets(page)).toEqual({top: '10.00', bottom: '4.00', inside: '8.00',
+            outside: '-2.00'})
+    })
+
+    it('keeps the frame clear of the binding gutter, halfway out into the rest', () => {
+        const page = {...TEST_PAGE, margin_left: '25mm', margin_right: '15mm', gutter: '10mm'}
+        // 10mm of the 25mm is gutter, so halfway into the other 15mm: 17.5mm from the trim
+        expect(frame_insets(page).inside).toBe('7.50')
+        expect(frame_insets(page).outside).toBe('7.50')
+        // Inches convert, and a gutter as deep as the margin puts the frame 6mm past it, into
+        // the text box
+        expect(frame_insets({...TEST_PAGE, margin_left: '1in', gutter: '1in'}).inside)
+            .toBe('-6.00')
     })
 
     it('draws no frame when there is none', () => {
