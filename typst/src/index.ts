@@ -27,6 +27,9 @@ export type {BundledFont} from './fonts.js'
 export {BibleContent} from './bible_content.js'
 export type {BibleContentOptions} from './bible_content.js'
 
+// The borders module a framed title page imports, as the file a request's assets must carry
+export {BORDERS_TYPST_FILE, BORDERS_TYPST_BYTES} from './content_title.js'
+
 // Storage paths for a design's uploaded assets (shared so client and server never diverge)
 export {design_assets_prefix, version_assets_prefix, design_cache_prefix, asset_basename,
     to_version_asset, to_design_asset, DESIGN_ASSETS, VERSION_ASSETS, DESIGN_CACHE}
@@ -63,10 +66,6 @@ export type {CoverPageGeometry} from './cover.js'
 // used for the interior margin clamp and, in the app, the cover's create-time back-margin seed
 export {resolve_trim, resolve_reading_trim, convert_unit, typst_unit, resolve_binding_gutter,
     resolve_interior_bleed, usable_length} from './trim.js'
-
-// Bundled title-page decorative pattern SVGs (name → corner SVG), used by the resolver and the
-// app's title-page editor
-export {PATTERNS} from './generated/patterns.js'
 
 // Whether a passage image's url is one a server-side compile may fetch — the content list is
 // client-written, so the compile service checks every url before accepting a version. Plus the

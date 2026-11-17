@@ -1,10 +1,19 @@
 
 import {escape_typst_str} from 'typst-utils'
+import {border_typst_call} from 'bookcover-core'
+import {BORDERS_TYPST} from 'bookcover-core/borders-typst'
 
 import {escape_typst, escape_svg_for_typst, parse_unit, to_mm} from './helpers.js'
 import {gen_detected_dir_arg} from './lang.js'
 
+import type {BorderId} from 'bookcover-core'
 import type {PageConfig, TypstTitlePage} from './types.js'
+
+
+// The frames' Typst module (bookcover-core's borders), as the virtual file title pages import it
+// from. BibleContent adds it to the request's assets whenever title pages have a frame
+export const BORDERS_TYPST_FILE = 'borders.typ'
+export const BORDERS_TYPST_BYTES = new TextEncoder().encode(BORDERS_TYPST)
 
 
 // Generate Typst markup for a decorative title page. Styling (font/frame/colors/text + icon
@@ -12,7 +21,7 @@ import type {PageConfig, TypstTitlePage} from './types.js'
 // rather than read off the item, which only carries its own text/icon content
 export function gen_title(
     title:TypstTitlePage, page:PageConfig,
-    font:string, frame_svg:string|null, color_text:string, color_frame:string,
+    font:string, frame:BorderId|null, color_text:string, color_frame:string,
     text_size = 1, icon_size = 1,
 ):string {
     const parts:string[] = []
@@ -20,22 +29,15 @@ export function gen_title(
 
     const page_w = parse_unit(page.width)
     const page_h = parse_unit(page.height)
-    const pattern_w = `${(page_w.num / 3).toFixed(2)}${page_w.unit}`
 
-    // SVG corner patterns (one SVG mirrored to 4 corners)
-    if (frame_svg) {
-        // Replace default color in SVG with the user's frame color
-        const svg = frame_svg.replace(/#000000/g, color_frame)
-        const svg_bytes = `bytes("${escape_svg_for_typst(svg)}")`
-
-        parts.push(`// Corner patterns`)
-        parts.push(`#place(top + left, image.decode(${svg_bytes}, width: ${pattern_w}))`)
-        parts.push(`#place(top + right, scale(x: -100%,`
-            + ` image.decode(${svg_bytes}, width: ${pattern_w})))`)
-        parts.push(`#place(bottom + left, scale(y: -100%,`
-            + ` image.decode(${svg_bytes}, width: ${pattern_w})))`)
-        parts.push(`#place(bottom + right, scale(x: -100%, y: -100%,`
-            + ` image.decode(${svg_bytes}, width: ${pattern_w})))`)
+    // The frame, drawn round the page's margin box. Imported inside its own block, so the
+    // module's names never enter the document's scope
+    if (frame) {
+        parts.push(`// Frame`)
+        parts.push(`#{`)
+        parts.push(`    import "${BORDERS_TYPST_FILE}": border`)
+        parts.push(`    ${border_typst_call(frame, color_frame)}`)
+        parts.push(`}`)
         parts.push('')
     }
 

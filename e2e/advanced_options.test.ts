@@ -5,6 +5,8 @@
 
 import {createHash} from 'node:crypto'
 
+import {BORDER_IDS} from 'bookcover-core'
+
 import {test, expect, boot, click_button, design_data, UI_TIMEOUT} from './fixtures'
 import {admin_bucket, admin_db, blueprint_options, design_doc, new_id, seed_own_design}
     from './helpers/admin'
@@ -58,6 +60,16 @@ test('margins convert between units, and the title page and chapter settings', a
     // And back to either side, which is stored as no preference at all
     await click_button(panel, 'Either side')
     await expect.poll(async () => (await stored(design_id))['titlepage_always']).toBe(null)
+
+    // The title-page frame is picked by its corner, one tile per bookcover border, then none
+    const frames = panel.locator('.frames .frame')
+    await expect(frames).toHaveCount(BORDER_IDS.length)
+    await frames.nth(BORDER_IDS.indexOf('deco')).click()
+    await expect.poll(async () => (await stored(design_id))['titlepage_frame']).toBe('deco')
+    await expect(panel.locator('.frames .frame.active')).toHaveCount(1)
+    await panel.locator('.frames .none').click()
+    await expect.poll(async () => (await stored(design_id))['titlepage_frame']).toBe(null)
+    await expect(panel.locator('.frames .none.active')).toBeVisible()
 
     // The margin number can't hang beside a second column, which the style says when chosen
     await panel.getByLabel('Style', {exact: true}).click({force: true})

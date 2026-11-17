@@ -437,7 +437,7 @@ describe('BibleContent.resolve', () => {
     })
 
     it('collects passage and story slide images into the request\'s assets', async () => {
-        const blue = make_blueprint({content: [
+        const blue = make_blueprint({titlepage_frame: null, content: [
             make_passage({id: 'p1', image: {url: 'https://img.invalid/resolve_passage.png'}
                 } as Partial<ContentPassage>),
             make_story([make_slide('sl1', null, 'https://img.invalid/resolve_slide.png')]),
@@ -446,6 +446,16 @@ describe('BibleContent.resolve', () => {
         expect(Object.keys(request.assets).sort())
             .toEqual(['passage_img_p1.png', 'passage_img_s1_0.png'])
         expect(request.assets['passage_img_p1.png']).toEqual(PNG)
+    })
+
+    it('bundles the borders module with a title-page frame, and leaves it out without one', async () => {
+        const framed = await make_content().resolve(make_blueprint({titlepage_frame: 'deco'}))
+        expect(framed.titlepage.frame).toBe('deco')
+        expect(new TextDecoder().decode(framed.assets['borders.typ'])).toContain('#let borders')
+        // An unknown frame id (e.g. one since removed) draws no frame rather than failing
+        const unknown = await make_content().resolve(make_blueprint({titlepage_frame: 'gone'}))
+        expect(unknown.titlepage.frame).toBe(null)
+        expect(unknown.assets['borders.typ']).toBeUndefined()
     })
 
     it('renders a story\'s free-text slide from its own document, with no second body', async () => {

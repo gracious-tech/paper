@@ -1,5 +1,6 @@
 
 import type {PmDoc} from 'pm-to-typst'
+import type {BorderId} from 'bookcover-core'
 
 
 // How a passage/picture-story image sits on the page: 'borderless' bleeds to the true page edge;
@@ -177,9 +178,9 @@ export interface TypographyConfig {
 // auto-inserted via Blueprint.passage_title === 'titlepage' alike)
 export interface TitlepageConfig {
     font:string                 // Resolved (blue.titlepage_font ?? blue.font_text)
-    frame_svg:string|null       // Resolved corner-pattern SVG (raw, "#000000" placeholder), or null
+    frame:BorderId|null         // The frame drawn round each title page (see Blueprint), or null
     color_text:string           // Hex color for title/subtitle text
-    color_frame:string          // Hex color for the corner pattern
+    color_frame:string          // Hex color for the frame
     text_size:number            // Size multiplier for the title + subtitle text (1 = default)
     icon_size:number            // Size multiplier for the icon (1 = default)
     // Force every title page to start on this side (null = no forcing)
@@ -494,7 +495,7 @@ export interface Blueprint {
 
     // Title pages (global — applies uniformly to every title page in the document: standalone
     // title items and passage-auto-inserted title pages alike)
-    titlepage_frame:string|null        // Pattern name (key into PATTERNS); null = no corner frame
+    titlepage_frame:string|null        // A frame: one of bookcover-core's BORDER_IDS; null = none
     titlepage_color_text:string|null   // null = default black
     titlepage_color_icon:string|null   // null = default black
     titlepage_color_frame:string|null  // null = default black

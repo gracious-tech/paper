@@ -7,7 +7,7 @@
 import {cloneDeep} from 'lodash-es'
 import {toRaw, shallowRef} from 'vue'
 import {ref as storage_ref, uploadBytes, getBytes} from 'firebase/storage'
-// bookcover-core ships `sideEffects: false` and only exposes its barrel (plus `/patterns-svg`)
+// bookcover-core ships `sideEffects: false` and only exposes its barrel (plus a few subpaths)
 // via package.json `exports`, so Rollup tree-shakes the unused vector-background data,
 // bwip-js and chroma-js out of this main-thread bundle — the cover worker owns all of that
 import {make_blank_form_values, asset_path, BACKGROUNDS_DIR, BG_PREVIEW_DIR,

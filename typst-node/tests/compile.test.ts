@@ -6,6 +6,9 @@ import {join} from 'node:path'
 import {describe, it, expect} from 'vitest'
 import {PDFDocument, PDFDict, PDFName, PDFRawStream, PDFRef} from 'pdf-lib'
 
+import {BORDER_IDS} from 'bookcover-core'
+import {BORDERS_TYPST_FILE, BORDERS_TYPST_BYTES} from 'paper-bible-typst'
+
 import {compile_pdf, compile_svg_preview, generate_typst} from '../src/index.js'
 
 import type {TypstRequest, PageConfig, TypographyConfig, TitlepageConfig} from 'paper-bible-typst'
@@ -48,7 +51,7 @@ const TEST_TYPOGRAPHY:TypographyConfig = {
 
 const TEST_TITLEPAGE:TitlepageConfig = {
     font: 'serif',
-    frame_svg: null,
+    frame: null,
     color_text: '#333333',
     color_frame: '#666666',
     text_size: 1,
@@ -150,6 +153,19 @@ describe('compile_pdf', () => {
         const doc = await PDFDocument.load(result)
         expect(doc.getPageCount()).toBe(1)
     }, 15000)
+
+    it('compiles a title page in every frame', async () => {
+        // Every frame bookcover-core offers, so a frame the Typst CLI can't draw fails here
+        for (const frame of BORDER_IDS) {
+            const result = await compile_pdf(make_request({
+                titlepage: {...TEST_TITLEPAGE, frame},
+                assets: {[BORDERS_TYPST_FILE]: BORDERS_TYPST_BYTES},
+                content: [{type: 'title', title: 'Holy Bible', subtitle: 'ESV', icon: null}],
+            }))
+            const doc = await PDFDocument.load(result)
+            expect(doc.getPageCount(), frame).toBe(1)
+        }
+    }, 60000)
 
     it('compiles a custom page', async () => {
         const result = await compile_pdf(make_request({

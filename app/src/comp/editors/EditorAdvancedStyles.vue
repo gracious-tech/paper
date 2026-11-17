@@ -127,11 +127,12 @@ v-card-text(class='overflow-y-auto')
 
     h2 {{$t("editor.advanced.title_pages")}}
 
-    div.patterns
+    div.frames
         div.none(@click='blue.titlepage_frame = null'
             :class='{active: blue.titlepage_frame === null}') {{$t("common.none")}}
-        img(v-for='pattern of pattern_items' :src='pattern.src' @click='pattern.click'
-            :class='{active: blue.titlepage_frame === pattern.pattern}')
+        div.frame(v-for='frame of frame_items' :key='frame.id' @click='frame.click'
+            :class='{active: blue.titlepage_frame === frame.id}')
+            div.thumb(:style='frame.style')
 
     AppFontSelect(v-model='blue.titlepage_font' :label='$t("editor.advanced.titlepage_font")' auto
         example='title' class='mb-4')
@@ -212,7 +213,9 @@ v-card-text(class='overflow-y-auto')
 
 import {computed} from 'vue'
 import {useI18n} from '@/services/i18n'
-import {PATTERNS as patterns, resolve_binding_gutter} from 'paper-bible-typst'
+import {resolve_binding_gutter} from 'paper-bible-typst'
+import {BORDER_IDS} from 'bookcover-core'
+import {BORDER_THUMBNAILS} from 'bookcover-core/border-thumbnails'
 
 import {blue, state, page_count_guess, supports_wj} from '@/services/state'
 import {unit_label} from '@/services/blueprints'
@@ -374,16 +377,18 @@ const chapter_style_hint = computed(() => {
 })
 
 
-// Corner-frame pattern swatches for the global title-page frame setting
-const pattern_items = Object.entries(patterns).map(([pattern, svg]) => {
-    return {
-        pattern,
-        src: `data:image/svg+xml,${encodeURIComponent(svg)}`,
-        click(){
-            blue.titlepage_frame = pattern
-        },
-    }
-})
+// Swatches for the global title-page frame setting: each frame's corner thumbnail (a
+// black-on-transparent mask) shown in the chosen frame colour
+const frame_items = computed(() => BORDER_IDS.map(id => ({
+    id,
+    style: {
+        backgroundColor: blue.titlepage_color_frame ?? '#000000',
+        maskImage: `url(${BORDER_THUMBNAILS[id]})`,
+    },
+    click(){
+        blue.titlepage_frame = id
+    },
+})))
 
 
 // Wrap titlepage_always so the toggle can use string values (null isn't a valid option value)
@@ -425,11 +430,11 @@ h2
     margin-top: 8px
 
 
-.patterns
+.frames
     display: flex
     flex-wrap: wrap
 
-    img, .none
+    .frame, .none
         width: 90px
         height: 90px
         cursor: pointer
@@ -440,6 +445,16 @@ h2
 
         &.active
             outline: 2px solid rgb(var(--v-theme-secondary))
+
+    .frame
+        padding: 6px
+
+        .thumb
+            width: 100%
+            height: 100%
+            mask-size: contain
+            mask-repeat: no-repeat
+            mask-position: center
 
     .none
         display: inline-flex

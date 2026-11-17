@@ -18,8 +18,8 @@ export const endpoint = import.meta.env.FETCH_ENDPOINT
 
 // Single shared Bible-content layer: owns the fetch-client, collection, and Typst book cache,
 // and resolves the open design's blueprint into a TypstRequest. The same instance backs both the UI
-// (which reads `.collection`) and the renderer. Title-page patterns are bundled in the typst
-// package, so none need to be injected here.
+// (which reads `.collection`) and the renderer. Title-page frames come bundled with the typst
+// package (from bookcover-core), so none need to be injected here.
 export const bible_content = new BibleContent({endpoint})
 
 

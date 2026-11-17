@@ -14,7 +14,8 @@ import {prose_to_typst, replace_copyright_marker} from './prose.js'
 import {gen_copyright_typst} from './copyright.js'
 import {resolve_icon} from './icon_cache.js'
 import {resolve_passage_image} from './image_cache.js'
-import {PATTERNS} from './generated/patterns.js'
+import {is_border_id} from 'bookcover-core'
+import {BORDERS_TYPST_FILE, BORDERS_TYPST_BYTES} from './content_title.js'
 import {inject_study_notes} from './content_notes.js'
 import {max_chapter_in_content} from './content_passage.js'
 import {detect_font_fallbacks} from './fonts_detect.js'
@@ -46,9 +47,6 @@ export interface BibleContentOptions {
     endpoint?:string
     // Reuse an already-loaded collection (e.g. the app shares its own) instead of fetching one
     collection?:BibleCollection
-    // Title-page decorative patterns, keyed by pattern name → corner SVG string. Defaults to
-    // the bundled PATTERNS, so callers (incl. the server) get decorated titles for free.
-    patterns?:Record<string, string>
     // Coarse progress reporting (which book is being fetched)
     on_progress?:ProgressFn
     // Byte cap for the fetched books/notes caches (LRU eviction); omitted = unbounded, which
@@ -146,7 +144,6 @@ export class BibleContent {
 
     private client:FetchClient|null
     private _collection:BibleCollection|null
-    private patterns:Record<string, string>
     private endpoint:string
     private on_progress?:ProgressFn
     private manifest_ttl_ms:number|null
@@ -184,7 +181,6 @@ export class BibleContent {
                 return url.endsWith('manifest.json') ? repair_manifest(text) : text
             }
         }
-        this.patterns = opts.patterns ?? PATTERNS
         this.on_progress = opts.on_progress
         this.manifest_ttl_ms = opts.manifest_ttl_ms ?? null
         const cache_ttl_ms = opts.cache_ttl_ms ?? null
@@ -443,9 +439,15 @@ export class BibleContent {
         const dir2 = second_dir === dir ? null : second_dir
         const notes = blue.notes ? this.resolve_notes_locale(blue.notes) : null
 
+        const titlepage = this.gen_titlepage_config(blue)
+
         // Collect every resolved passage image's bytes into one asset map, keyed by the virtual
         // filename generated Typst source references (see gen_passage_image in content_passage.ts)
         const assets:Record<string, Uint8Array> = {}
+        // The frames' Typst module, which every title page imports when they have a frame
+        if (titlepage.frame) {
+            assets[BORDERS_TYPST_FILE] = BORDERS_TYPST_BYTES
+        }
         for (const item of items) {
             if (item.type === 'passage' && item.image) {
                 assets[item.image.filename] = item.image.bytes
@@ -494,7 +496,7 @@ export class BibleContent {
                 poetry_outdent: blue.poetry_outdent,
                 text_color: blue.text_color,
             },
-            titlepage: this.gen_titlepage_config(blue),
+            titlepage,
             features: {
                 show_chapters: blue.show_chapters,
                 show_chapters_style: blue.show_chapters_style,
@@ -773,7 +775,9 @@ export class BibleContent {
     private gen_titlepage_config(blue:Blueprint):TitlepageConfig {
         return {
             font: blue.titlepage_font ?? blue.font_text,
-            frame_svg: blue.titlepage_frame ? (this.patterns[blue.titlepage_frame] ?? null) : null,
+            // A frame id this version doesn't know is drawn as no frame rather than failing
+            frame: blue.titlepage_frame && is_border_id(blue.titlepage_frame)
+                ? blue.titlepage_frame : null,
             color_text: blue.titlepage_color_text ?? '#000000',
             color_frame: blue.titlepage_color_frame ?? '#000000',
             text_size: blue.titlepage_text_size,

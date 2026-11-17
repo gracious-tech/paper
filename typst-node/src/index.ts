@@ -38,10 +38,8 @@ export interface NodeCompileOptions {
 export interface BlueprintCompileOptions extends NodeCompileOptions {
     // Bible content API endpoint (defaults to production fetch.bible)
     endpoint?:string
-    // Title-page decorative patterns, keyed by pattern name → corner SVG string
-    patterns?:Record<string, string>
     // Reuse a long-lived BibleContent so its collection + book caches persist across compiles
-    // (endpoint/patterns above are ignored when set — they belong to the instance). init() is
+    // (endpoint above is ignored when set — it belongs to the instance). init() is
     // still awaited each compile, which is a no-op unless the instance's TTL has lapsed
     content?:BibleContent
     // Production design/version URL for this document — rendered as a link + QR code in any
@@ -92,7 +90,6 @@ export async function compile_pdf_from_blueprint(
     }
     const content = options?.content ?? new BibleContent({
         endpoint: options?.endpoint,
-        patterns: options?.patterns,
     })
     await content.init()
     const custom_font_styles = Object.fromEntries(

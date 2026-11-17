@@ -53,7 +53,7 @@ export const TEST_TYPOGRAPHY:TypographyConfig = {
 // Reusable test title-page style config
 export const TEST_TITLEPAGE:TitlepageConfig = {
     font: 'Dancing Script',
-    frame_svg: null,
+    frame: null,
     color_text: '#333333',
     color_frame: '#666666',
     text_size: 1,

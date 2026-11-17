@@ -4,9 +4,7 @@ set -e
 cd "$(dirname "$(dirname "$0")")"
 
 
-# Regenerate the inlined title-page pattern SVGs (embeds them into the typst package's JS)
 ROOT="$PWD"
-node "$ROOT/typst/gen_patterns.ts"
 
 # Recompile the document strings (typst/locales/) into the package too — normally already
 # current, since the i18n tooling rewrites it whenever it touches those catalogs

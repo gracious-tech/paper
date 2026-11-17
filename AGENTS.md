@@ -915,6 +915,14 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   is the *inside* margin and is on the right of a verso. Previews crop the bleed off
   (`crop_to_trim()`), and the PDF marks each page's TrimBox. Anything new placed at the page
   edge should use those helpers rather than `page.width` or the margins
+- **Title-page frames are bookcover-core's borders**, the same frames a cover can have round its
+  front. `titlepage_frame` stores a `BORDER_IDS` id (an unknown one draws no frame); a framed
+  request carries the borders Typst module as the asset `borders.typ` (`BORDERS_TYPST_FILE` in
+  `content_title.ts`), which the title page imports and calls with the frame colour, so frames
+  are drawn to fit any page size rather than placed as fixed corners. The picker shows bookcover's
+  corner thumbnails (`bookcover-core/border-thumbnails`) as masks in that colour. Frames are
+  added or changed in the bookcover repo and reach here with a version bump; a changed frame
+  changes how existing designs regenerate
 - **A cover background crosses the embed protocol as an id *or* bytes, never both.** A builtin
   travels as `bg_image_builtin: '<filename>'` with `bg_image: null`, both ways — the app never
   downloads it to open the editor, and never keys it on bytes or a hash (bookcover re-encodes

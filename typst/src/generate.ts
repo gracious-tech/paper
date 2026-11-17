@@ -418,7 +418,7 @@ function gen_content_item(item:TypstContentItem, request:TypstRequest):string {
                 request.features.show_chapters_first, request.typography.poetry_outdent)
         case 'title':
             return gen_title(item, request.page, request.titlepage.font,
-                request.titlepage.frame_svg, request.titlepage.color_text,
+                request.titlepage.frame, request.titlepage.color_text,
                 request.titlepage.color_frame, request.titlepage.text_size,
                 request.titlepage.icon_size)
         case 'custom':
