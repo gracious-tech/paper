@@ -508,7 +508,7 @@ describe('presets', () => {
         const blueprint = make_blueprint({content: [{type: 'passage', id: 'p1', book: 'gen',
             start_chapter: 1, start_verse: null, end_chapter: 1, end_verse: null} as never]})
         const pattern = cover.seed_cover_preset('pattern', blueprint)
-        expect(pattern.form['bg_vector_id']).toBe('cross-v2')
+        expect(pattern.form['bg_vector_id']).toBe('cross-v3')
         expect(pattern.bg_image).toBe(null)
         const icon = cover.seed_cover_preset('icon', blueprint)
         expect(icon.form['icon_id']).toBeTruthy()

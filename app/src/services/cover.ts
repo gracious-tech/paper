@@ -759,7 +759,7 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     if (kind === 'pattern'){
         // Full-cover cross vector background (no icon overlay — the background carries the
         // motif itself), with a single white line framing the front
-        form['bg_vector_id'] = 'cross-v2'
+        form['bg_vector_id'] = 'cross-v3'
         form['pattern_id'] = BORDER_PATTERN_PREFIX + PATTERN_FRAME
         form['pattern_color'] = PATTERN_FRAME_COLOR
         return {form, bg_image: null}
