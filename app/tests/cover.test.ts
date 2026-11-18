@@ -512,7 +512,8 @@ describe('presets', () => {
         expect(pattern.bg_image).toBe(null)
         const icon = cover.seed_cover_preset('icon', blueprint)
         expect(icon.form['icon_id']).toBeTruthy()
-        expect(icon.form['pattern_id']).toBe('morphing-diamonds')
+        expect(icon.form['pattern_id']).toBe('border:fret')
+        expect(icon.form['pattern_color']).toBe('#ffffff')
         const photo = cover.seed_cover_preset('photo', blueprint)
         expect(photo.bg_image).toEqual({kind: 'builtin', id: 'earth_whole.jpg'})
         expect(photo.form['bg_image_coverage']).toBe('full')
@@ -530,6 +531,48 @@ describe('presets', () => {
         expect(cover.seed_cover_preset('photo', empty).bg_image)
             .toEqual({kind: 'builtin', id: 'cross_sun.jpg'})
         expect(cover.seed_cover_preset('icon', empty).form['icon_id']).toBe('game-icons:open-book')
+    })
+
+    // The coloured styles title in a dark shade of their tint, and the pattern style frames its
+    // front in a white line; the photo and minimal styles keep bookcover's own title colour
+    it('shades the coloured styles\' titles and frames the pattern style', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({content: [{type: 'passage', id: 'p1', book: 'jhn',
+            start_chapter: 1, start_verse: null, end_chapter: 1, end_verse: null} as never]})
+        const pattern = cover.seed_cover_preset('pattern', blueprint).form
+        expect(pattern['bg_color']).toBe('#bbdefb')
+        expect(pattern['title1_color']).toBe(cover.dark_shade('#bbdefb'))
+        expect(pattern['pattern_id']).toBe('border:line')
+        expect(pattern['pattern_color']).toBe('#ffffff')
+        expect(cover.seed_cover_preset('icon', blueprint).form['title1_color'])
+            .toBe(cover.dark_shade('#bbdefb'))
+        for (const kind of ['photo', 'minimal'] as const){
+            expect(cover.seed_cover_preset(kind, blueprint).form['title1_color']).toBe(null)
+        }
+        // With no book to tint by, the title colour is left to bookcover too
+        expect(cover.seed_cover_preset('icon', make_blueprint({content: []})).form['title1_color'])
+            .toBe(null)
+    })
+
+    // A dark shade keeps its colour's hue, darkened, with saturation capped
+    it('makes a dark shade of a colour', async () => {
+        const cover = await load_cached()
+        expect(cover.dark_shade('#bbdefb')).toBe('#1a4366')
+        expect(cover.dark_shade('#c8e6c9')).toBe('#285829')
+        expect(cover.dark_shade('#ffffff')).toBe('#404040')
+    })
+
+    // The wizard's styles print their automatic title in capitals, except a picture story's,
+    // while the stored title keeps its case (see cover_printed_form)
+    it('asks for the wizard styles\' titles in capitals', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({name: 'Psalms', content: []})
+        for (const kind of ['photo', 'pattern', 'icon', 'minimal'] as const){
+            const seeded = cover.seed_cover_preset(kind, blueprint)
+            expect(seeded.title_upper).toBe(true)
+            expect(seeded.form[COVER_TITLE_KEY]).toBe('Psalms')
+            expect(cover.seed_cover_preset(kind, blueprint, null, true).title_upper).toBe(false)
+        }
     })
 
     // A picture story's own image replaces the stock photo, but only for the photo style, and

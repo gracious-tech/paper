@@ -12,7 +12,7 @@ import {ref as storage_ref, uploadBytes, getBytes} from 'firebase/storage'
 // bwip-js and chroma-js out of this main-thread bundle — the cover worker owns all of that
 import {make_blank_form_values, asset_path, BACKGROUNDS_DIR, BG_PREVIEW_DIR,
     font_families_in_form, find_vector_background, load_vector_background_svg,
-    recolor_vector_svg, generate_palette, hex_override_to_hsl, VECTOR_BG_AUTO_COLOR,
+    recolor_vector_svg, generate_palette, hex_override_to_hsl, hex_to_hsl, VECTOR_BG_AUTO_COLOR,
     BORDER_PATTERN_PREFIX} from 'bookcover-core'
 import {cover_bg_key, cover_form_for_render, cover_render_key, doc_has_copyright,
     cover_typst_substitutions, COPYRIGHT_MARKER, resolve_reading_trim, convert_unit,
@@ -96,6 +96,19 @@ function bg_mime_of(bytes:Uint8Array, label:string):string {
 // The wizard's "minimal" preset: its one ink colour, and the frame round its front
 const MINIMAL_INK = '#000000'
 const MINIMAL_FRAME:BorderId = 'fret'
+
+// The wizard's "icon" preset: a white frame round its front
+const ICON_FRAME:BorderId = 'fret'
+const ICON_FRAME_COLOR = '#ffffff'
+
+// The wizard's "pattern" preset: a single white line round its front
+const PATTERN_FRAME:BorderId = 'line'
+const PATTERN_FRAME_COLOR = '#ffffff'
+
+// A coloured background's title is a dark shade of that colour: its hue at this lightness, with
+// saturation capped so the pastels' full saturation doesn't turn garish once dark
+const TITLE_SHADE_LIGHTNESS = 25
+const TITLE_SHADE_MAX_SATURATION = 60
 
 
 // Fallback background for the wizard's "photo" preset when the first passage's book has no
@@ -687,6 +700,24 @@ export function default_cover_preset(blueprint:Blueprint):Record<string, unknown
 }
 
 
+// A dark shade of a hex colour for text on it: the same hue, saturation capped, lightness fixed
+// (see TITLE_SHADE_LIGHTNESS). Done here rather than with bookcover-core's chroma-based helpers,
+// which would bring chroma-js into the main-thread bundle
+export function dark_shade(hex:string):string {
+    const [hue, sat] = hex_to_hsl(hex)
+    const s = Math.min(sat, TITLE_SHADE_MAX_SATURATION) / 100
+    const l = TITLE_SHADE_LIGHTNESS / 100
+    // Standard HSL to RGB, one channel at a time
+    const a = s * Math.min(l, 1 - l)
+    const channel = (n:number) => {
+        const k = (n + hue / 30) % 12
+        const value = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+        return Math.round(value * 255).toString(16).padStart(2, '0')
+    }
+    return '#' + channel(0) + channel(8) + channel(4)
+}
+
+
 // Build the form for the new-design wizard's Photo / Pattern / Icon / Minimal presets, plus the
 // photo preset's background — shared by seed_cover_preset() and render_wizard_cover_preview().
 // No I/O: the photo preset only picks a reference here, bytes (a small copy for preview, the
@@ -718,23 +749,27 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         form['author_font'] = font
     }
 
+    // The pattern and icon styles' background is tinted per the first included passage's book
+    // grouping, with the title in a dark shade of that tint
+    const bg_color = passage && BOOK_BG_COLOR[passage.book]
+    if (bg_color && (kind === 'pattern' || kind === 'icon')){
+        form['bg_color'] = bg_color
+        form['title1_color'] = dark_shade(bg_color)
+    }
+
     if (kind === 'pattern'){
         // Full-cover cross vector background (no icon overlay — the background carries the
-        // motif itself), tinted per the first included passage's book grouping
+        // motif itself), with a single white line framing the front
         form['bg_vector_id'] = 'cross-v2'
-        const bg_color = passage && BOOK_BG_COLOR[passage.book]
-        if (bg_color){
-            form['bg_color'] = bg_color
-        }
+        form['pattern_id'] = BORDER_PATTERN_PREFIX + PATTERN_FRAME
+        form['pattern_color'] = PATTERN_FRAME_COLOR
         return {form, bg_image: null}
     }
     if (kind === 'icon'){
+        // The book's icon inside a white fret frame
         form['icon_id'] = default_cover_icon(passage?.book, picture_story)
-        form['pattern_id'] = 'morphing-diamonds'
-        // Tint the background to match the first included passage's book grouping
-        if (passage && BOOK_BG_COLOR[passage.book]){
-            form['bg_color'] = BOOK_BG_COLOR[passage.book]
-        }
+        form['pattern_id'] = BORDER_PATTERN_PREFIX + ICON_FRAME
+        form['pattern_color'] = ICON_FRAME_COLOR
         return {form, bg_image: null}
     }
     if (kind === 'minimal'){
@@ -772,7 +807,15 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
 export function seed_cover_preset(kind:CoverPreset, blueprint:Blueprint,
         photo:CoverBgImage|null = null, picture_story = false):CoverConfig{
     const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
-    return {form, bg_image, font_families: [], title_custom: false}
+    return {form, bg_image, font_families: [], title_custom: false,
+        title_upper: wizard_title_upper(picture_story)}
+}
+
+
+// Whether a wizard style's automatic title prints in capitals: every book's but a picture
+// story's, which reads more easily for children as written (see cover_printed_form)
+function wizard_title_upper(picture_story:boolean):boolean {
+    return !picture_story
 }
 
 
@@ -796,7 +839,8 @@ export function apply_name_to_cover(blueprint:Blueprint):void{
 export async function render_wizard_cover_preview(kind:CoverPreset, blueprint:Blueprint,
         photo:CoverBgImage|null = null, picture_story = false):Promise<string> {
     const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
-    const cover:CoverConfig = {form, bg_image, font_families: [], title_custom: false}
+    const cover:CoverConfig = {form, bg_image, font_families: [], title_custom: false,
+        title_upper: wizard_title_upper(picture_story)}
     // A builtin previews from bookcover's 800px copy; a collection image has only the one
     let image_override:{data:Uint8Array, type:string}|undefined
     if (bg_image?.kind === 'builtin'){
