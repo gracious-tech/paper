@@ -153,9 +153,6 @@ describe('requests', () => {
 
     it('returns SVG output as the worker gives it', async () => {
         const client = await make_client()
-        const svg = client.compile_svg(REQUEST)
-        worker().ok((await worker().next('compile_svg')).id, '<svg/>')
-        expect(await svg).toBe('<svg/>')
         const pages = client.compile_svg_preview(REQUEST)
         worker().ok((await worker().next('compile_svg_preview')).id, [{inner: 'a'}], {pages: 1})
         expect(await pages).toEqual([{inner: 'a'}])
@@ -332,10 +329,10 @@ describe('recycling', () => {
 
     it('passes on an ordinary failure of the retry as it is', async () => {
         const client = await make_client()
-        const compiled = client.compile_svg(REQUEST)
-        worker().fail((await worker().next('compile_svg')).id, 'unreachable', true)
+        const compiled = client.compile_svg_preview(REQUEST)
+        worker().fail((await worker().next('compile_svg_preview')).id, 'unreachable', true)
         await vi.waitFor(() => expect(FakeWorker.instances).toHaveLength(2))
-        worker().fail((await worker().next('compile_svg')).id, 'unknown font')
+        worker().fail((await worker().next('compile_svg_preview')).id, 'unknown font')
         await expect(compiled).rejects.toThrow(/^unknown font$/)
     })
 
@@ -443,8 +440,8 @@ describe('recycling', () => {
 
     it('settles new fonts through a recycle that a queued compile\'s trap set off', async () => {
         const client = await make_client()
-        const compiled = client.compile_svg(REQUEST)
-        await worker().next('compile_svg')
+        const compiled = client.compile_svg_preview(REQUEST)
+        await worker().next('compile_svg_preview')
         const old = worker()
         // Held back, so the fonts are still waiting when the compile ahead of them traps
         old.postMessage = message => {
@@ -452,15 +449,16 @@ describe('recycling', () => {
         }
         const fonts_set = client.set_custom_fonts(FONTS)
         const fonts_message = await old.next('set_custom_fonts')
-        old.fail(old.sent.find(message => message.action === 'compile_svg')!.id, 'trap', true)
+        old.fail(old.sent.find(message => message.action === 'compile_svg_preview')!.id, 'trap',
+            true)
         // The fresh worker gets the fonts replayed, and that's what set_custom_fonts waits on
         await fonts_set
         expect(worker()).not.toBe(old)
         expect(worker().sent.find(message => message.action === 'set_custom_fonts'))
             .toMatchObject({fonts: FONTS})
         expect(fonts_message.id).toBeDefined()
-        worker().ok((await worker().next('compile_svg')).id, '<svg/>')
-        expect(await compiled).toBe('<svg/>')
+        worker().ok((await worker().next('compile_svg_preview')).id, [{inner: 'a'}], {pages: 1})
+        expect(await compiled).toEqual([{inner: 'a'}])
     })
 
     it('still fails set_custom_fonts for an error that isn\'t a lost worker', async () => {

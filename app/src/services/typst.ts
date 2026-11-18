@@ -41,9 +41,9 @@ interface PendingHandlers {
 
 
 function is_abandonable(action:WorkerAction):boolean{
-    // Whether a request is only for showing on screen (a preview, a page estimate, the wizard's
-    // cover card), and so may be given up on when it's too slow. A build's compile never is
-    return action.action === 'compile_svg_preview' || action.action === 'compile_svg'
+    // Whether a request is only for showing on screen (a preview, a page estimate), and so may
+    // be given up on when it's too slow. A build's compile never is
+    return action.action === 'compile_svg_preview'
         || (action.action === 'compile_pdf' && !!action.preview)
 }
 
@@ -331,13 +331,6 @@ export class TypstWorkerClient {
             ...fonts && {fonts: fonts.map(font => toRaw(font))}}
         const outcome = await this.send_compile(action, on_progress)
         return {bytes: outcome.result as Uint8Array, pages: outcome.pages!}
-    }
-
-    // Compile a single-page request straight to an SVG string, for showing a page as an image
-    // on screen (the wizard's minimal-ink cover card) — not a printable path, see compile_svg
-    // in typst-web
-    async compile_svg(request:TypstRequest):Promise<string> {
-        return (await this.send_compile({action: 'compile_svg', request})).result as string
     }
 
     // Compile a request to its pages in reading order as standalone SVGs, for the preview (see

@@ -89,8 +89,8 @@ export const book_icon:Record<string, string> = {
 }
 
 
-// The icon a new design's cover (or minimal-ink title page) starts with: a bookmarked book for
-// a picture story, else its first passage's book's icon, else an open book
+// The icon a new design's cover starts with: a bookmarked book for a picture story, else its
+// first passage's book's icon, else an open book
 export function default_cover_icon(book:string|undefined, picture_story:boolean):string{
     if (picture_story){
         return 'game-icons:bookmarklet'

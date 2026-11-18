@@ -9,8 +9,7 @@ import {content} from '@/services/content'
 import {get_default_blueprint, default_title, font_default_for_bibles, replace_missing_bibles,
     default_bible} from '@/services/blueprints'
 import {auto_binding} from '@/services/binding_advice'
-import {seed_cover_preset, render_wizard_cover_preview} from '@/services/cover'
-import {apply_minimal_cover, render_minimal_cover_preview} from '@/services/minimal_cover'
+import {seed_cover_preset} from '@/services/cover'
 import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_reference_label, story_canonical_cmp,
@@ -21,6 +20,7 @@ import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
     from '@/services/types'
 import type {Story} from '@/services/stories'
 import type {Translate} from '@/services/i18n'
+import type {CoverPreset} from '@/services/cover'
 
 
 // The design types offered by the wizard's first step
@@ -28,7 +28,7 @@ export type NewDesignType = 'regular'|'reading'|'notes'|'study'|'picture_story'|
 
 
 // The cover styles offered by the wizard's last step ('minimal' is home-printing only)
-export type NewDesignCover = 'photo'|'pattern'|'icon'|'minimal'
+export type NewDesignCover = CoverPreset
 
 
 // A single line of the free-text passage list (parsed eagerly so a tick can show validity;
@@ -355,18 +355,6 @@ export function wizard_cover_label(id:NewDesignCover, t:Translate):string{
 }
 
 
-// Render a cover style's front panel as an SVG string for the wizard's selection cards. Both
-// paths render the real thing the style produces — bookcover's front panel for the three cover
-// styles, the opening title page for minimal ink (which has no cover at all)
-export async function render_wizard_preview(id:NewDesignCover, blueprint:Blueprint,
-        photo:CoverBgImage|null = null, picture_story = false):Promise<string>{
-    if (id === 'minimal'){
-        return render_minimal_cover_preview(blueprint, picture_story)
-    }
-    return render_wizard_cover_preview(id, blueprint, photo, picture_story)
-}
-
-
 // The first of a picture-story draft's predefined stories (in canonical order, as they're added)
 // and its section's image, which its cover is titled and illustrated by. null for any other
 // draft, or before a story is chosen
@@ -475,9 +463,6 @@ export function wizard_preview_blueprint(draft:NewDesignDraft, pages:number|null
     // Staged on `name` because that's where default_cover_preset() reads the title from; this
     // blueprint is a throwaway that only ever feeds the cover builder
     blueprint.name = (draft.title ?? '').trim()
-    // Matters only to the minimal-ink preview, which renders a real title page in the body font
-    // (the cover styles use the cover widget's own fonts)
-    blueprint.font_text = font_default_for_bibles(blueprint.bibles)
 
     let ref_args:{book:string, start_chapter:number|null, start_verse:number|null,
         end_chapter:number|null, end_verse:number|null}|null = null
@@ -615,19 +600,13 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
             } as ContentPassage
         })
     }
-    // Cover: a seeded preset the user refines later in the cover widget, or (minimal ink) a
-    // pair of content pages instead of a cover. The wizard's title field lands on whichever
-    // one prints it — for a cover it also marks the title as the user's own, so it stops
-    // following any later rename — after which `name` goes back to blank, since the design's
-    // listed name resolves through the title anyway (see resolve_design_name/gen_name_auto)
+    // Cover: a seeded preset the user refines later in the cover widget. The wizard's title
+    // field becomes the cover's title and marks it as the user's own, so it stops following any
+    // later rename — after which `name` goes back to blank, since the design's listed name
+    // resolves through the cover title anyway (see resolve_design_name/gen_name_auto)
     const wizard_title = (draft.title ?? '').trim()
     blueprint.name = wizard_title
-    if (draft.cover === 'minimal'){
-        // Minimal ink has no cover — the content itself opens with a title page and closes with
-        // the copyright statement (see minimal_cover.ts). The name falls back through the first
-        // content item instead of a cover title (see gen_name_auto)
-        apply_minimal_cover(blueprint, draft.type === 'picture_story')
-    } else if (draft.cover){
+    if (draft.cover){
         // A picture story's or illustrated Bible's photo cover shows one of its own pictures
         // (all cached by the wizard's earlier steps), else a stock photo themed to the book like
         // any other design

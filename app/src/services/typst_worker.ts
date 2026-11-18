@@ -28,7 +28,6 @@ export type WorkerAction =
     | {action:'init', assets_prefix:string}
     | {action:'set_custom_fonts', fonts:CustomFont[]}
     | {action:'compile_pdf', request:TypstRequest, preview?:boolean, fonts?:CustomFont[]}
-    | {action:'compile_svg', request:TypstRequest}
     | {action:'compile_svg_preview', request:TypstRequest}
     | {action:'page_count', pdf:Uint8Array}
 
@@ -39,8 +38,8 @@ export type WorkerRequest = WorkerAction & {id:number}
 // number of these may arrive before the matching WorkerResult
 export type WorkerProgress = {id:number, kind:'progress', event:ProgressEvent}
 
-// Final response to a request: PDF bytes for the PDF actions, an SVG string for compile_svg, one
-// SvgPage per page for compile_svg_preview, a number for page_count, null for
+// Final response to a request: PDF bytes for the PDF actions, one SvgPage per page for
+// compile_svg_preview, a number for page_count, null for
 // init/set_custom_fonts. `pages` accompanies the output of a compile action, counted here so the
 // main thread never has to parse the document itself.
 // worn = the WASM compiler has permanently accumulated enough memory that this whole worker
@@ -132,8 +131,8 @@ async function handle_action(
         // the package also requires the bookcover repo publishing the new version dir
         const assets = message.assets_prefix.replace(/\/+$/, '')
         const wasm_url = `${assets}/typst/${compiler_version}/typst_ts_web_compiler_bg.wasm`
-        // Only compile_svg (the wizard's minimal-ink cover card) needs the renderer, and
-        // typst-web only fetches its module once one is actually asked for
+        // Only compile_svg_preview needs the renderer, and typst-web only fetches its module
+        // once one is actually asked for
         const renderer_wasm_url = `${assets}/typst/${renderer_version}/typst_ts_renderer_bg.wasm`
         generator = await init_typst(
             {wasm_url, renderer_wasm_url, assets_prefix: message.assets_prefix})
@@ -154,9 +153,6 @@ async function handle_action(
         design_fonts = message.fonts
         generator.set_custom_fonts(design_fonts)
         return {result: null, pages: null}
-    }
-    if (message.action === 'compile_svg'){
-        return {result: await generator.compile_svg(message.request), pages: null}
     }
     if (message.action === 'compile_svg_preview'){
         const pages = await generator.compile_svg_preview(message.request, on_progress)

@@ -22,8 +22,8 @@ import {debounce} from 'lodash-es'
 
 import NewDesignCard from '@/comp/dialogs/assets/NewDesignCard.vue'
 import {wizard_auto_title, wizard_cover_label, wizard_first_story, wizard_preview_blueprint,
-    render_wizard_preview, wizard_cover_photo} from '@/services/new_design'
-import {typst_generator} from '@/services/typst'
+    wizard_cover_photo} from '@/services/new_design'
+import {render_wizard_cover_preview} from '@/services/cover'
 
 import type {NewDesignDraft, NewDesignCover} from '@/services/new_design'
 import type {Story} from '@/services/stories'
@@ -31,7 +31,8 @@ import type {CoverBgImage} from '@/services/types'
 
 
 // Wizard step 5: pick a cover style (seeded as a starting point; refined later in the cover
-// editor). Home printing additionally offers "minimal ink" — a plain black-icon cover
+// editor). Home printing additionally offers "minimal ink" — a white cover with a black icon
+// and frame
 const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
 
@@ -67,10 +68,9 @@ function svg_ratio(svg:string):number|null {
 }
 
 // Render live SVG previews for every style, reflecting the draft's current book/translation/
-// print selections — each goes through the same builders real design creation uses (a cover
-// render for photo/pattern/icon, the opening title page for minimal ink — see
-// render_wizard_preview). Each card's previous blob URL is revoked once its replacement is
-// ready, so re-renders don't leak
+// print selections — each goes through the same cover builder real design creation uses (see
+// render_wizard_cover_preview). Each card's previous blob URL is revoked once its replacement
+// is ready, so re-renders don't leak
 async function render_previews(){
     // The first story's data (and an illustrated Bible's sections) are cached once the earlier
     // steps have loaded them; without them the previews still render, untitled and with a stock
@@ -83,17 +83,14 @@ async function render_previews(){
         wizard_cover_photo(draft).catch(log_null)])
     first_story.value = story
     const blueprint = wizard_preview_blueprint(draft, null, story?.story ?? null)
-    // Only the styles currently on offer — minimal ink costs a Typst compile of its own, so
-    // don't render it for a draft that isn't printing at home
+    // Only the styles currently on offer (minimal ink is for home printing alone)
     const kinds:NewDesignCover[] = ['photo', 'pattern', 'icon']
-    // Minimal ink is only offered for home printing, and needs the book's own Typst compiler
-    // (still initialising on a fresh page load — the watcher below re-renders once it's ready)
-    if (draft.service_id === 'home' && typst_generator.value){
+    if (draft.service_id === 'home'){
         kinds.push('minimal')
     }
     await Promise.all(kinds.map(async kind => {
         try {
-            const svg = await render_wizard_preview(kind, blueprint, photo,
+            const svg = await render_wizard_cover_preview(kind, blueprint, photo,
                 draft.type === 'picture_story')
             const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}))
             const previous = preview_images[kind]
@@ -117,8 +114,7 @@ async function render_previews(){
 // books) only triggers one render pass
 const debounced_render = debounce(() => {void render_previews()}, 400)
 watch(() => [draft.type, draft.title, draft.book_mode, draft.books, draft.passages,
-    draft.stories, draft.illustration_style, draft.bibles, draft.service_id, draft.size_id,
-    typst_generator.value],
+    draft.stories, draft.illustration_style, draft.bibles, draft.service_id, draft.size_id],
     debounced_render, {deep: true, immediate: true})
 
 onBeforeUnmount(() => {

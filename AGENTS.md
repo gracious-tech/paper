@@ -270,7 +270,6 @@ paper_bible/
         version_assets.ts  # Client-side inverse of the freeze: snapshot → design's own prefix
         cover.ts           # Cover config, bookcover widget bridge, render cache, snapshots
         cover_worker.ts    # The cover render worker
-        minimal_cover.ts   # The no-cover "minimal ink" title/copyright content pages
         stories.ts         # The image collection: predefined picture stories (fetch + slide
                             #   assembly), section images, illustrated Bibles' styles + passages
         content.ts         # Bible data service (fetch-client via paper-bible-typst), plus

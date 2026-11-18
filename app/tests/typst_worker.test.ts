@@ -53,7 +53,6 @@ function make_generator(){
         worn: false,
         set_custom_fonts: vi.fn(),
         compile_pdf: vi.fn(async (..._args:unknown[]) => await make_pdf(3)),
-        compile_svg: vi.fn(async () => '<svg/>'),
         compile_svg_preview: vi.fn(async () => [{width: 1, height: 1, inner: 'a'},
             {width: 1, height: 1, inner: 'b'}]),
     }
@@ -167,12 +166,10 @@ describe('compiling', () => {
             event: {stage: 'fetch', i: 1, total: 2}})
     })
 
-    it('answers an SVG preview with one page each, and a single SVG with its text', async () => {
+    it('answers an SVG preview with one page each', async () => {
         await init()
         expect(await request({action: 'compile_svg_preview', request: REQUEST}))
             .toMatchObject({ok: true, pages: 2, result: [{inner: 'a'}, {inner: 'b'}]})
-        expect(await request({action: 'compile_svg', request: REQUEST}))
-            .toMatchObject({ok: true, pages: null, result: '<svg/>'})
     })
 
     it('reports a worn compiler with the result, so the client can recycle the worker', async () => {
@@ -193,9 +190,9 @@ describe('compiling', () => {
             return await make_pdf(1)
         })
         const first = request({action: 'compile_pdf', request: REQUEST})
-        const second = request({action: 'compile_svg', request: REQUEST})
+        const second = request({action: 'compile_svg_preview', request: REQUEST})
         await vi.waitFor(() => expect(release).toBeDefined())
-        expect(generator.compile_svg).not.toHaveBeenCalled()
+        expect(generator.compile_svg_preview).not.toHaveBeenCalled()
         release()
         const [a, b] = await Promise.all([first, second])
         expect(posted.indexOf(a)).toBeLessThan(posted.indexOf(b))
@@ -314,7 +311,8 @@ describe('failures', () => {
     it('keeps answering after a failure', async () => {
         await init()
         await fail_with(new Error('bad'))
-        expect(await request({action: 'compile_svg', request: REQUEST})).toMatchObject({ok: true})
+        expect(await request({action: 'compile_svg_preview', request: REQUEST}))
+            .toMatchObject({ok: true})
     })
 
 })

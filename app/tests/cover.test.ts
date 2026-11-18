@@ -501,7 +501,8 @@ describe('presets', () => {
         expect(wide['margin_back']).not.toBe(3)
     })
 
-    // Each wizard style: a tinted vector, an icon on a pattern, or a book-themed photo
+    // Each wizard style: a tinted vector, an icon on a pattern, a book-themed photo, or a black
+    // icon and frame on white
     it('seeds each wizard style', async () => {
         const cover = await load_cached()
         const blueprint = make_blueprint({content: [{type: 'passage', id: 'p1', book: 'gen',
@@ -515,6 +516,14 @@ describe('presets', () => {
         const photo = cover.seed_cover_preset('photo', blueprint)
         expect(photo.bg_image).toEqual({kind: 'builtin', id: 'earth_whole.jpg'})
         expect(photo.form['bg_image_coverage']).toBe('full')
+        const minimal = cover.seed_cover_preset('minimal', blueprint)
+        expect(minimal.bg_image).toBe(null)
+        expect(minimal.form['bg_color']).toBe(null)
+        expect(minimal.form['bg_vector_id']).toBeFalsy()
+        expect(minimal.form['icon_id']).toBe(icon.form['icon_id'])
+        expect(minimal.form['icon_color']).toBe('#000000')
+        expect(minimal.form['pattern_id']).toBe('border:subtle')
+        expect(minimal.form['pattern_color']).toBe('#000000')
 
         // With no passage, the photo falls back to a fixed default and the icon to an open book
         const empty = make_blueprint({content: []})
@@ -543,7 +552,7 @@ describe('presets', () => {
         const fonts = (form:Record<string, unknown>) =>
             [form['title1_font'], form['subtitle_font'], form['author_font'], form['blurb_font']]
         const default_blurb = cover.default_cover_preset(blueprint)['blurb_font']
-        for (const kind of ['photo', 'pattern', 'icon'] as const){
+        for (const kind of ['photo', 'pattern', 'icon', 'minimal'] as const){
             expect(fonts(cover.seed_cover_preset(kind, blueprint, null, true).form))
                 .toEqual(['Playpen Sans', 'Playpen Sans', 'Playpen Sans', default_blurb])
         }
@@ -554,15 +563,17 @@ describe('presets', () => {
             .toEqual(fonts(cover.default_cover_preset(blueprint)))
     })
 
-    // A picture story's icon style shows a bookmarked book whatever its first passage
-    it('gives a picture story\'s icon style its own icon', async () => {
+    // A picture story's icon and minimal styles show a bookmarked book whatever its first passage
+    it('gives a picture story\'s icon styles their own icon', async () => {
         const cover = await load_cached()
         const blueprint = make_blueprint({content: [{type: 'passage', id: 'p1', book: 'gen',
             start_chapter: 1, start_verse: null, end_chapter: 1, end_verse: null} as never]})
-        expect(cover.seed_cover_preset('icon', blueprint, null, true).form['icon_id'])
-            .toBe('game-icons:bookmarklet')
-        expect(cover.seed_cover_preset('icon', blueprint).form['icon_id'])
-            .not.toBe('game-icons:bookmarklet')
+        for (const kind of ['icon', 'minimal'] as const){
+            expect(cover.seed_cover_preset(kind, blueprint, null, true).form['icon_id'])
+                .toBe('game-icons:bookmarklet')
+            expect(cover.seed_cover_preset(kind, blueprint).form['icon_id'])
+                .not.toBe('game-icons:bookmarklet')
+        }
     })
 
     // A wizard card renders the front panel as SVG from bookcover's small copy

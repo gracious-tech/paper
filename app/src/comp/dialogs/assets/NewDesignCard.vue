@@ -53,9 +53,8 @@ const emit = defineEmits<{(e:'select'):void}>()
         aspect-ratio: 2 / 1
         object-fit: cover
 
-    // The minimal-ink preview is a Typst page with a transparent background (no cover art behind
-    // it), so it needs an opaque white backing rather than the tinted placeholder below — a
-    // themed tint would bleed through as if the printed page itself were colored
+    // Backed by white paper rather than the tinted placeholder below, so a preview with any
+    // transparency never looks as if the printed page itself were colored
     img
         background-color: white
 

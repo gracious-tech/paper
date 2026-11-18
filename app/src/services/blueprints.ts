@@ -556,8 +556,8 @@ export function get_passages(blueprint:Blueprint):ContentPassage[]{
 
 // The printed title a design starts out with: its name, falling back to its first passage's
 // reference ("Titus" etc) or first picture story's own title (a predefined story's section
-// heading), whichever comes first. Seeded, not owned — whatever displays it (a cover, a
-// minimal-ink design's opening title page) keeps its own copy from then on
+// heading), whichever comes first. Seeded, not owned — the cover that displays it keeps its own
+// copy from then on
 export function default_title(blueprint:Blueprint):string{
     const name = blueprint.name.trim()
     const first = blueprint.content.find((item):item is ContentPassage|ContentPictureStory => {

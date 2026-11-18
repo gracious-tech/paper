@@ -12,8 +12,8 @@ import {ref as storage_ref, uploadBytes, getBytes} from 'firebase/storage'
 // bwip-js and chroma-js out of this main-thread bundle — the cover worker owns all of that
 import {make_blank_form_values, asset_path, BACKGROUNDS_DIR, BG_PREVIEW_DIR,
     font_families_in_form, find_vector_background, load_vector_background_svg,
-    recolor_vector_svg, generate_palette, hex_override_to_hsl, VECTOR_BG_AUTO_COLOR}
-    from 'bookcover-core'
+    recolor_vector_svg, generate_palette, hex_override_to_hsl, VECTOR_BG_AUTO_COLOR,
+    BORDER_PATTERN_PREFIX} from 'bookcover-core'
 import {cover_bg_key, cover_form_for_render, cover_render_key, doc_has_copyright,
     cover_typst_substitutions, COPYRIGHT_MARKER, resolve_reading_trim, convert_unit,
     COVER_TITLE_KEY, design_assets_prefix, to_version_asset, to_design_asset, asset_basename,
@@ -28,7 +28,7 @@ import {custom_fonts} from '@/services/custom_fonts'
 import {default_cover_icon} from '@/services/icons'
 import {get_passages, default_title, picture_story_cover_font} from '@/services/blueprints'
 
-import type {EmbedFormState} from 'bookcover-core'
+import type {BorderId, EmbedFormState} from 'bookcover-core'
 import type {CustomFont} from 'typst-fonts'
 import type {PmDoc} from 'paper-bible-typst'
 import type {AssetCopy} from '@/services/design_assets'
@@ -37,9 +37,8 @@ import type {CoverWorkerRequest, CoverWorkerResponse, CoverRenderResult, Distrib
     from './cover_worker'
 
 
-// The wizard cover styles that are actually bookcover covers (its fourth, Minimal ink, is a
-// title page instead — see minimal_cover.ts)
-export type CoverPreset = 'photo'|'pattern'|'icon'
+// The cover styles the new-design wizard seeds ('minimal' is offered for home printing only)
+export type CoverPreset = 'photo'|'pattern'|'icon'|'minimal'
 
 
 // The embedded cover editor (the bookcover widget) — a separate deployment/origin. Not
@@ -92,6 +91,12 @@ function bg_mime_of(bytes:Uint8Array, label:string):string {
     const sniffed = sniff_image_mime(bytes)
     return sniffed && sniffed in BG_MIME_EXT ? sniffed : label
 }
+
+
+// The wizard's "minimal" preset: its one ink colour, and the frame round its front (the same
+// frame a new title page gets, see get_default_blueprint)
+const MINIMAL_INK = '#000000'
+const MINIMAL_FRAME:BorderId = 'subtle'
 
 
 // Fallback background for the wizard's "photo" preset when the first passage's book has no
@@ -683,15 +688,13 @@ export function default_cover_preset(blueprint:Blueprint):Record<string, unknown
 }
 
 
-// Build the form for the new-design wizard's Photo / Pattern / Icon presets, plus the photo
-// preset's background — shared by seed_cover_preset() and render_wizard_cover_preview(). No
-// I/O: the photo preset only picks a reference here, bytes (a small copy for preview, the
+// Build the form for the new-design wizard's Photo / Pattern / Icon / Minimal presets, plus the
+// photo preset's background — shared by seed_cover_preset() and render_wizard_cover_preview().
+// No I/O: the photo preset only picks a reference here, bytes (a small copy for preview, the
 // original for a real render) are fetched by the caller. `photo` overrides the photo preset's
 // background (a picture story's own section image), else it's a builtin themed to the book.
 // `picture_story` sets the title, subtitle and author fonts to a picture story's own (see
-// picture_story_cover_font) and the icon style's icon to a picture story's.
-// The wizard's fourth style, Minimal ink, has no cover at all — it's a title page instead
-// (see minimal_cover.ts)
+// picture_story_cover_font) and the icon and minimal styles' icon to a picture story's
 function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         photo:CoverBgImage|null, picture_story:boolean)
         :{form:Record<string, unknown>, bg_image:CoverBgImage|null} {
@@ -735,6 +738,15 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         }
         return {form, bg_image: null}
     }
+    if (kind === 'minimal'){
+        // Little ink for home printing: the blank white background, the book's icon and a
+        // frame round the front, both in black (as a framed title page prints by default)
+        form['icon_id'] = default_cover_icon(passage?.book, picture_story)
+        form['icon_color'] = MINIMAL_INK
+        form['pattern_id'] = BORDER_PATTERN_PREFIX + MINIMAL_FRAME
+        form['pattern_color'] = MINIMAL_INK
+        return {form, bg_image: null}
+    }
     if (kind === 'photo'){
         // A picture story's own image fills the front's lower two thirds, leaving the title
         // above it on a plain band rather than over the illustration
@@ -752,7 +764,7 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
 }
 
 
-// Seed a cover config for the new-design wizard's Photo / Pattern / Icon presets — a complete
+// Seed a cover config for one of the new-design wizard's cover styles — a complete
 // form the user refines later in the cover widget (DialogCoverEditor round-trips cover.form
 // through cover_form_for_render on open, so any full form shape here reopens cleanly there).
 // The photo preset references a builtin stock/thematic background directly — no fetch, no
@@ -776,7 +788,7 @@ export function apply_name_to_cover(blueprint:Blueprint):void{
 }
 
 
-// Render one of the wizard's Photo / Pattern / Icon presets straight to an SVG string (front
+// Render one of the wizard's cover styles straight to an SVG string (front
 // panel only, no Storage upload — this is a disposable preview, not a saved cover) for the
 // wizard's cover-selection cards. Goes through the exact same build_cover_preset_form() +
 // render_cover() as real creation/compiling; only the image copy (bookcover's 800px one) and

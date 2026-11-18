@@ -281,7 +281,7 @@ export class TypstWeb {
 
     // Compile a request straight to an SVG string, skipping the PDF post-processing pipeline
     // (no booklet imposition, no blank padding) — so this is for single-page requests shown
-    // on screen as an image, such as the wizard's minimal-ink cover card, not for printing
+    // on screen as an image, not for printing
     async compile_svg(request:TypstRequest):Promise<string> {
         const renderer = await this.ensure_renderer()
         await this.ensure_fonts(request)

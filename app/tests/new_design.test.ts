@@ -2,21 +2,17 @@
 // The new-design wizard's data (new_design.ts): a stored draft read back from Firestore
 // (validated, with withdrawn translations swapped as the blueprint's are), and the parts of
 // building a blueprint from a draft the journeys don't reach: free-text passages, a picture
-// story of passages, and the minimal-ink pages that stand in for a cover
+// story of passages, and how each cover style is seeded
 
 import {describe, it, expect, beforeEach, vi} from 'vitest'
 
 import {reset_content, set_books, set_translations} from './stubs/content'
 
 
-// The cover preset, the predefined stories and uploaded fonts are stand-ins (they render, fetch
-// or reach Firebase)
+// The cover preset and the predefined stories are stand-ins (they render or fetch)
 vi.mock('@/services/cover', () => ({
     seed_cover_preset: vi.fn((preset:string) => ({preset, title_custom: false, form: {}})),
-    render_wizard_cover_preview: vi.fn(),
 }))
-vi.mock('@/services/typst', () => ({typst_generator: {value: null}}))
-vi.mock('@/services/custom_fonts', () => ({get_custom_font_styles: () => []}))
 vi.mock('@/services/stories', () => ({
     STORY_COLLECTION: 'wildbible',
     fetch_stories: vi.fn(async () => [
@@ -50,10 +46,9 @@ import {
     wizard_first_story,
 } from '@/services/new_design'
 import {seed_cover_preset} from '@/services/cover'
-import {book_icon} from '@/services/icons'
 
 import type {DraftPassage, NewDesignDraft} from '@/services/new_design'
-import type {ContentCustom, ContentPictureStory, ContentTitle} from '@/services/types'
+import type {ContentPictureStory} from '@/services/types'
 
 
 // A free-text passage line, parsed (or not, without a book)
@@ -321,29 +316,16 @@ describe('build_new_blueprint', () => {
             .toEqual([['picture_story', 'John the Baptist']])
     })
 
-    it('opens and closes a minimal-ink design with title and copyright pages', async () => {
-        const blueprint = await build_new_blueprint(draft({cover: 'minimal', title: ' Psalms ',
-            book_mode: 'passages', passages: [line('l1', 'psa', 23)]}))
-        expect(blueprint.cover).toBe(null)
-        expect(blueprint.content.map(item => item.type)).toEqual(['title', 'passage', 'custom'])
-        const copyright = blueprint.content[2] as ContentCustom
-        expect(JSON.stringify(copyright.doc)).toContain('AUTO-COPYRIGHT')
-        // Pinned to the last page, the back of the folded booklet
-        expect(blueprint.last_item_at_end).toBe(true)
-        // The title prints on the title page; the design's own name stays blank
-        expect(JSON.stringify(blueprint.content[0])).toContain('Psalms')
+    it('gives a minimal-ink design a cover like any other style, adding no pages', async () => {
+        const blueprint = await build_new_blueprint(draft({service_id: 'home', cover: 'minimal',
+            title: ' Psalms ', book_mode: 'passages', passages: [line('l1', 'psa', 23)]}))
+        expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith('minimal',
+            expect.anything(), null, false)
+        expect(blueprint.cover!.title_custom).toBe(true)
+        expect(blueprint.content.map(item => item.type)).toEqual(['passage'])
+        expect(blueprint.last_item_at_end).toBe(false)
+        // The title prints on the cover; the design's own name stays blank
         expect(blueprint.name).toBe('')
-    })
-
-    it('gives a picture story\'s minimal-ink title page its own icon', async () => {
-        const passages = {book_mode: 'passages' as const, passages: [line('l1', 'psa', 23)],
-            cover: 'minimal' as const}
-        const story = await build_new_blueprint(draft({cover: 'minimal', type: 'picture_story',
-            stories: ['mrk_1:1-8']}))
-        expect((story.content[0] as ContentTitle).title_icon).toBe('game-icons:bookmarklet')
-        // Other types show the first passage's book's icon
-        const regular = await build_new_blueprint(draft(passages))
-        expect((regular.content[0] as ContentTitle).title_icon).toBe(book_icon['psa'])
     })
 
     it('marks a cover\'s title as the user\'s own only when the wizard was given one', async () => {
