@@ -298,6 +298,24 @@ describe('build_new_blueprint', () => {
             null, false)
     })
 
+    it('subtitles the cover with the translations\' names until the field is edited', async () => {
+        const subtitle = async (overrides:Partial<NewDesignDraft>) => (await build_new_blueprint(
+            draft({cover: 'icon', books: ['jhn'], ...overrides}))).cover!.form['subtitle']
+        expect(await subtitle({})).toBe('eng_bsb local')
+        expect(await subtitle({bibles: ['eng_bsb', 'spa_rvr']}))
+            .toBe('eng_bsb local\nspa_rvr local')
+        // The user's own, trimmed, and cleared means none
+        expect(await subtitle({subtitle: ' Pocket Edition '})).toBe('Pocket Edition')
+        expect(await subtitle({subtitle: ''})).toBe('')
+        // Two lines at most, as the cover editor allows
+        expect(await subtitle({subtitle: 'One \n Two\nThree'})).toBe('One\nTwo')
+    })
+
+    it('reads a draft from before subtitles as following the translations', () => {
+        const {subtitle: _, ...older} = draft()
+        expect(clean_wizard_draft(older)!.subtitle).toBe(null)
+    })
+
     it('keeps free-text passages in the user\'s order, skipping lines that didn\'t parse', async () => {
         const blueprint = await build_new_blueprint(draft({book_mode: 'passages', passages: [
             line('l1', 'rom', 8), line('l2', null), line('l3', 'gen', 1)]}))

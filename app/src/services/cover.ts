@@ -841,8 +841,11 @@ export function apply_name_to_cover(blueprint:Blueprint):void{
 // output format (svg) differ. Its colours still come from bookcover's baked table by the
 // builtin's id (render_cover passes it), so they match what the real cover will get
 export async function render_wizard_cover_preview(kind:CoverPreset, blueprint:Blueprint,
-        photo:CoverBgImage|null = null, picture_story = false):Promise<string> {
+        photo:CoverBgImage|null = null, picture_story = false, subtitle = ''):Promise<string> {
     const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
+    // The subtitle is the wizard's own field rather than anything on the blueprint, and is set
+    // on the seeded cover the same way (see build_new_blueprint)
+    form['subtitle'] = subtitle
     const cover:CoverConfig = {form, bg_image, font_families: [], title_custom: false,
         title_upper: wizard_title_upper(picture_story)}
     // A builtin previews from bookcover's 800px copy; a collection image has only the one

@@ -13,11 +13,11 @@ import {books_ordered} from '@gracious.tech/bible-references'
 import {get_default_blueprint, clean_blueprint, collect_passage_books, content_preview,
     gen_content_name, picture_story_reference, missing_book_warnings, has_missing_books,
     unit_label, format_dims, format_paper_size, format_service_label, format_pages_label,
-    get_passages, default_title, font_default_for_bibles, default_bible, set_last_used_bible,
+    get_passages, default_title, default_subtitle, font_default_for_bibles, default_bible, set_last_used_bible,
     picture_story_cover_font}
     from '@/services/blueprints'
 
-import {reset_content, set_translations, set_books} from './stubs/content'
+import {content, reset_content, set_translations, set_books} from './stubs/content'
 import {make_blueprint, make_passage, make_title, make_custom} from './helpers/blueprint'
 import {echo_t as t} from './helpers/i18n'
 
@@ -485,6 +485,22 @@ describe('display formatting', () => {
         it('rounds a booklet\'s sheet count up', () => {
             expect(format_pages_label(9, true, t)).toContain('sheets.other(n=5)')
         })
+    })
+})
+
+
+describe('default_subtitle', () => {
+
+    it('names the translations in their own language, a line each', () => {
+        set_translations(['eng_bsb', 'spa_rvr'])
+        expect(default_subtitle(['eng_bsb'])).toBe('eng_bsb local')
+        expect(default_subtitle(['eng_bsb', 'spa_rvr'])).toBe('eng_bsb local\nspa_rvr local')
+    })
+
+    it('falls back to the English name, then the id, and skips empty slots', () => {
+        set_translations(['eng_bsb'])
+        content.translations['eng_bsb']!.name_local = ''
+        expect(default_subtitle(['eng_bsb', '', 'xyz_gone'])).toBe('eng_bsb english\nxyz_gone')
     })
 })
 

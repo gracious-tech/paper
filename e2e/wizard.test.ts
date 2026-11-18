@@ -76,7 +76,7 @@ function translation_picker(page:Page):Locator{
 // Pick the cover step's first style and confirm, which creates the design
 async function finish(wizard:Locator, title = ''):Promise<void>{
     if (title){
-        await current_step(wizard).getByLabel('Title').fill(title)
+        await current_step(wizard).getByLabel('Title', {exact: true}).fill(title)
     }
     // The cover cards drop their labels once their previews render, so they're picked by place
     await current_step(wizard).locator('.grid .v-card').first().click()

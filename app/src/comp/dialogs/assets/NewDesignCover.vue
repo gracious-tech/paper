@@ -6,7 +6,9 @@ div
     v-alert(type='info' variant='tonal' density='compact' class='mb-5 py-1 px-3 text-body-medium')
         | {{ $t("wizard.cover.more_later") }}
     v-text-field(v-model='draft.title' :label='$t("common.title")' :placeholder='auto_title'
-        persistent-placeholder density='compact' variant='outlined' hide-details class='mb-6')
+        persistent-placeholder density='compact' variant='outlined' hide-details class='mb-4')
+    v-textarea(v-model='subtitle' :label='$t("common.subtitle")' rows='2' no-resize
+        density='compact' variant='outlined' hide-details class='mb-6' @keydown='limit_subtitle')
     div.grid
         NewDesignCard(v-for='item of covers' :key='item.id' :image='item.image' :label='item.label'
             :selected='draft.cover === item.id' :ratio='item.ratio' hide_label square
@@ -21,8 +23,8 @@ import {useI18n} from '@/services/i18n'
 import {debounce} from 'lodash-es'
 
 import NewDesignCard from '@/comp/dialogs/assets/NewDesignCard.vue'
-import {wizard_auto_title, wizard_cover_label, wizard_first_story, wizard_preview_blueprint,
-    wizard_cover_photo} from '@/services/new_design'
+import {wizard_auto_title, wizard_auto_subtitle, wizard_subtitle, wizard_cover_label,
+    wizard_first_story, wizard_preview_blueprint, wizard_cover_photo} from '@/services/new_design'
 import {render_wizard_cover_preview} from '@/services/cover'
 
 import type {NewDesignDraft, NewDesignCover} from '@/services/new_design'
@@ -48,6 +50,21 @@ const first_story = ref<{story:Story, photo:CoverBgImage|null}|null>(null)
 // (the first included passage's reference or story's heading), reflecting the draft's current
 // content/translation
 const auto_title = computed(() => wizard_auto_title(draft, first_story.value?.story ?? null))
+
+
+// The subtitle field shows the translations' names as real text until it's edited, so clearing
+// it means no subtitle (null in the draft is what keeps it following the translations)
+const subtitle = computed({
+    get: () => draft.subtitle ?? wizard_auto_subtitle(draft),
+    set: (value:string) => {draft.subtitle = value},
+})
+
+// Two lines at most, as in the cover editor: Enter does nothing once there's a line break
+function limit_subtitle(event:KeyboardEvent){
+    if (event.key === 'Enter' && subtitle.value.includes('\n')){
+        event.preventDefault()
+    }
+}
 
 
 // Live-rendered front-panel SVGs (as blob URLs) for each preset, filled in as they resolve —
@@ -91,7 +108,7 @@ async function render_previews(){
     await Promise.all(kinds.map(async kind => {
         try {
             const svg = await render_wizard_cover_preview(kind, blueprint, photo,
-                draft.type === 'picture_story')
+                draft.type === 'picture_story', wizard_subtitle(draft))
             const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}))
             const previous = preview_images[kind]
             preview_images[kind] = url
@@ -113,7 +130,7 @@ async function render_previews(){
 // Re-render on every relevant draft change, debounced so a burst of edits (e.g. toggling many
 // books) only triggers one render pass
 const debounced_render = debounce(() => {void render_previews()}, 400)
-watch(() => [draft.type, draft.title, draft.book_mode, draft.books, draft.passages,
+watch(() => [draft.type, draft.title, draft.subtitle, draft.book_mode, draft.books, draft.passages,
     draft.stories, draft.illustration_style, draft.bibles, draft.service_id, draft.size_id],
     debounced_render, {deep: true, immediate: true})
 

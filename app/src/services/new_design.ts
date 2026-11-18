@@ -6,8 +6,8 @@ import {z} from 'zod'
 import {PassageReference} from '@gracious.tech/fetch-client'
 
 import {content} from '@/services/content'
-import {get_default_blueprint, default_title, font_default_for_bibles, replace_missing_bibles,
-    default_bible} from '@/services/blueprints'
+import {get_default_blueprint, default_title, default_subtitle, font_default_for_bibles,
+    replace_missing_bibles, default_bible} from '@/services/blueprints'
 import {auto_binding} from '@/services/binding_advice'
 import {seed_cover_preset} from '@/services/cover'
 import {generate_token} from '@/services/utils'
@@ -52,6 +52,9 @@ export interface NewDesignDraft {
     // the design is listed as, since the wizard never sets `blueprint.name` (renaming a design
     // is done from the /designs list — see resolve_design_name)
     title:string
+    // The cover's printed subtitle: null follows the translations' names (see
+    // wizard_auto_subtitle), '' is deliberately none, anything else is the user's own
+    subtitle:string|null
     // Which of the two content sources below is used at build. Only the text types offer the
     // passage list: `picture_story` always uses its predefined stories (`stories`), `illustrated`
     // its books, whatever this says (see draft_uses_passages)
@@ -96,6 +99,7 @@ const wizard_draft_schema = z.object({
         z.enum(['regular', 'reading', 'notes', 'study', 'picture_story', 'illustrated'])
             .nullable()).catch(null),
     title: z.string().catch(''),
+    subtitle: z.string().nullable().catch(null),
     book_mode: z.enum(['books', 'passages']).catch('books'),
     books: z.array(z.string()).catch([]),
     stories: z.array(z.string()).catch([]),
@@ -164,6 +168,7 @@ export function get_default_draft():NewDesignDraft{
     return {
         type: null,
         title: '',
+        subtitle: null,
         book_mode: 'books',
         books: [],
         stories: [],
@@ -500,6 +505,22 @@ export function wizard_auto_title(draft:NewDesignDraft, first_story:Story|null =
 }
 
 
+// The subtitle the cover gets while the wizard's subtitle field hasn't been edited: the names
+// of the translations the design will print (the default one until some are chosen)
+export function wizard_auto_subtitle(draft:NewDesignDraft):string{
+    return default_subtitle(preset_blueprint(draft).bibles)
+}
+
+
+// The subtitle the cover is seeded with: the user's own, or the translations' names until the
+// field is edited (cleared means none). Two lines at most, as the cover editor allows, since
+// pasted text can bring more than the field's own Enter limit lets through
+export function wizard_subtitle(draft:NewDesignDraft):string{
+    const text = (draft.subtitle ?? wizard_auto_subtitle(draft)).trim()
+    return text.split('\n').slice(0, 2).map(line => line.trim()).join('\n')
+}
+
+
 // Assemble the final Blueprint from a completed draft: defaults, then the type preset's diff,
 // then each step's selections. Content becomes whole-book passages in canonical order (or the
 // user's own passage list). No copyright page is added — the auto-copyright statement lives on
@@ -614,6 +635,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         blueprint.cover = seed_cover_preset(draft.cover, blueprint, photo,
             draft.type === 'picture_story')
         blueprint.cover.title_custom = !!wizard_title
+        blueprint.cover.form['subtitle'] = wizard_subtitle(draft)
     }
     blueprint.name = ''
 

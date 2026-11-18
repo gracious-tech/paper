@@ -580,6 +580,16 @@ export function default_title(blueprint:Blueprint):string{
 }
 
 
+// The printed subtitle a design starts out with: its translations' own names, a line each (the
+// cover's subtitle takes two lines at most, as does a design's translations)
+export function default_subtitle(bibles:readonly string[]):string{
+    return bibles.filter(id => id).map(id => {
+        const trans = content.translations[id]
+        return trans?.name_local || trans?.name_english || id
+    }).join('\n')
+}
+
+
 // Printing service pill label, e.g. a real service's name, or "Booklet (fold at home)"/"Home"/
 // "Custom…" for the service-less modes. `t` is the caller's own useI18n() translator (see
 // missing_book_warnings() above for why these helpers take it rather than importing useI18n).
