@@ -765,9 +765,10 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         return {form, bg_image: null}
     }
     if (kind === 'icon'){
-        // The book's icon inside a fret frame, both in the title's colour (else bookcover's
-        // automatic colours), on a gradient of the background colour
+        // The book's icon at half bookcover's size inside a fret frame, both in the title's
+        // colour (else bookcover's automatic colours), on a gradient of the background colour
         form['icon_id'] = default_cover_icon(passage?.book, picture_story)
+        form['icon_size'] = 0.5
         form['pattern_id'] = BORDER_PATTERN_PREFIX + ICON_FRAME
         if (bg_color){
             form['icon_color'] = form['title1_color']
