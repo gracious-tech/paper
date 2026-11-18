@@ -522,7 +522,7 @@ describe('presets', () => {
         expect(minimal.form['bg_vector_id']).toBeFalsy()
         expect(minimal.form['icon_id']).toBe(icon.form['icon_id'])
         expect(minimal.form['icon_color']).toBe('#000000')
-        expect(minimal.form['pattern_id']).toBe('border:subtle')
+        expect(minimal.form['pattern_id']).toBe('border:fret')
         expect(minimal.form['pattern_color']).toBe('#000000')
 
         // With no passage, the photo falls back to a fixed default and the icon to an open book

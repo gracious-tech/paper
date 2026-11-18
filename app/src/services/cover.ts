@@ -93,10 +93,9 @@ function bg_mime_of(bytes:Uint8Array, label:string):string {
 }
 
 
-// The wizard's "minimal" preset: its one ink colour, and the frame round its front (the same
-// frame a new title page gets, see get_default_blueprint)
+// The wizard's "minimal" preset: its one ink colour, and the frame round its front
 const MINIMAL_INK = '#000000'
-const MINIMAL_FRAME:BorderId = 'subtle'
+const MINIMAL_FRAME:BorderId = 'fret'
 
 
 // Fallback background for the wizard's "photo" preset when the first passage's book has no
