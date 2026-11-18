@@ -13,7 +13,8 @@ import {books_ordered} from '@gracious.tech/bible-references'
 import {get_default_blueprint, clean_blueprint, collect_passage_books, content_preview,
     gen_content_name, picture_story_reference, missing_book_warnings, has_missing_books,
     unit_label, format_dims, format_paper_size, format_service_label, format_pages_label,
-    get_passages, default_title, default_subtitle, font_default_for_bibles, default_bible, set_last_used_bible,
+    get_passages, default_title, default_subtitle, title_capitals, followed_cover_title,
+    font_default_for_bibles, default_bible, set_last_used_bible,
     picture_story_cover_font}
     from '@/services/blueprints'
 
@@ -485,6 +486,29 @@ describe('display formatting', () => {
         it('rounds a booklet\'s sheet count up', () => {
             expect(format_pages_label(9, true, t)).toContain('sheets.other(n=5)')
         })
+    })
+})
+
+
+describe('title_capitals and followed_cover_title', () => {
+
+    it('capitalises by the book\'s language\'s rules', () => {
+        expect(title_capitals('İncil', 'eng_bsb')).toBe('İNCIL')
+        expect(title_capitals('İncil', 'tur_tcl')).toBe('İNCİL')
+        expect(title_capitals('Ευαγγέλιο', 'ell_tgv')).toBe('ΕΥΑΓΓΕΛΙΟ')
+        expect(title_capitals('1 Samuel', undefined)).toBe('1 SAMUEL')
+    })
+
+    it('leaves a language whose titles keep their case as it is', () => {
+        expect(title_capitals('Psalms', 'kat_gnb')).toBe('Psalms')
+    })
+
+    it('puts a followed name in capitals only if the title it replaces was', () => {
+        expect(followed_cover_title('Psalms', 'PROVERBS', 'eng_bsb')).toBe('PSALMS')
+        expect(followed_cover_title('Psalms', 'Proverbs', 'eng_bsb')).toBe('Psalms')
+        // Text with no case (or none at all) isn't capitals
+        expect(followed_cover_title('Psalms', '诗篇', 'cmn_cu1')).toBe('Psalms')
+        expect(followed_cover_title('Psalms', '', 'eng_bsb')).toBe('Psalms')
     })
 })
 

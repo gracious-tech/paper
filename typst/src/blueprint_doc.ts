@@ -37,9 +37,23 @@ export function get_cover_title(cover:CoverConfig|null|undefined):string{
 // The name to display for a design, resolved from the three places a name can come from, in
 // priority order. Deliberately takes plain strings rather than a doc or a Blueprint: both the
 // client and the server resolve names, and neither should need the Bible collection loaded to
-// do it (name_auto is derived once, where the collection already is, and cached on the design)
+// do it (name_auto is derived once, where the collection already is, and cached on the design).
+// A cover title that's the content-derived name in other letters (the wizard's styles put an
+// automatic title in capitals) is listed in the content's own, so the designs list doesn't shout
 export function resolve_design_name(name:string, cover_title:string, name_auto:string):string{
-    return name.trim() || cover_title.trim() || name_auto.trim()
+    const cover = cover_title.trim()
+    const auto = name_auto.trim()
+    if (cover && auto && fold_letters(cover) === fold_letters(auto)){
+        return name.trim() || auto
+    }
+    return name.trim() || cover || auto
+}
+
+
+// Text reduced to its letters' identity alone, so differences of case and accents don't count
+// (capitals in some languages drop their accents, and Turkish İ lower-cases with a combining dot)
+function fold_letters(text:string):string{
+    return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
 

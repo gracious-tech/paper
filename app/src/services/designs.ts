@@ -13,7 +13,7 @@ import {api} from '@/services/api'
 import {signed_in_user} from '@/services/auth'
 import {blue, state, health, estimated_pages, welcome_seen} from '@/services/state'
 import {clean_blueprint, gen_content_name, content_preview, get_default_blueprint,
-    replace_missing_bibles, set_last_used_bible} from '@/services/blueprints'
+    replace_missing_bibles, set_last_used_bible, followed_cover_title} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 import {report_error} from '@/services/errors'
 import {translate} from '@/services/i18n'
@@ -621,11 +621,15 @@ export async function rename_design(id:string, name:string):Promise<void>{
 
     // Closed design: read it only to decide whether the cover title should follow
     const snap = await getDoc(doc(firestore, 'designs', id))
-    const cover = ((snap.data()?.['blueprint'] ?? {}) as Record<string, unknown>)['cover'] as
-        CoverConfig|null|undefined
+    const blueprint = (snap.data()?.['blueprint'] ?? {}) as Record<string, unknown>
+    const cover = blueprint['cover'] as CoverConfig|null|undefined
     const updates:Record<string, unknown> = {name: trimmed}
     if (trimmed && cover && !cover.title_custom){
-        updates[`blueprint.cover.form.${COVER_TITLE_KEY}`] = trimmed
+        // In capitals if the title it replaces was, as apply_name_to_cover() does
+        const bibles = blueprint['bibles']
+        const bible = Array.isArray(bibles) && typeof bibles[0] === 'string' ? bibles[0] : undefined
+        updates[`blueprint.cover.form.${COVER_TITLE_KEY}`] =
+            followed_cover_title(trimmed, get_cover_title(cover), bible)
         updates['save_token'] = generate_token()
         updates['modified'] = serverTimestamp()
     }

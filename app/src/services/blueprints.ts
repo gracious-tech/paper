@@ -580,6 +580,40 @@ export function default_title(blueprint:Blueprint):string{
 }
 
 
+// Languages (ISO 639-3) whose cover titles keep their case rather than being put in capitals.
+// Georgian's capitals (Mtavruli) aren't used for book titles and many fonts lack them. Scripts
+// with no case need no entry, since capitalising leaves them unchanged
+const TITLE_CASE_KEPT_LANGS = new Set(['kat'])
+
+
+// A cover title in capitals, by the rules of the book's language (Turkish i → İ, Greek drops
+// its accents), or unchanged for a language whose titles keep their case
+export function title_capitals(text:string, bible:string|undefined):string{
+    // Translation ids are prefixed with their ISO 639-3 language code
+    const lang = bible?.slice(0, 3) || 'eng'
+    if (TITLE_CASE_KEPT_LANGS.has(lang)){
+        return text
+    }
+    // A language code Intl rejects still gets the default capitalisation
+    try {
+        return text.toLocaleUpperCase(lang)
+    } catch {
+        return text.toUpperCase()
+    }
+}
+
+
+// The title a cover takes when it follows a rename of its design: the new name, in capitals
+// if the title it replaces was (as the wizard's styles set an automatic one), so a rename keeps
+// the cover's look
+export function followed_cover_title(name:string, current:string, bible:string|undefined)
+        :string{
+    // Capitals means letters that have case, none of them lower case
+    const capitals = current !== current.toLowerCase() && current === current.toUpperCase()
+    return capitals ? title_capitals(name, bible) : name
+}
+
+
 // The printed subtitle a design starts out with: its translations' own names, a line each (the
 // cover's subtitle takes two lines at most, as does a design's translations)
 export function default_subtitle(bibles:readonly string[]):string{

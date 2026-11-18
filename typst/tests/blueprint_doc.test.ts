@@ -85,6 +85,16 @@ describe('resolve_design_name', () => {
         expect(resolve_design_name('', '', 'Auto')).toBe('Auto')
     })
 
+    it('spells a cover title that is only the derived name in capitals as the derived name', () => {
+        expect(resolve_design_name('', '1 SAMUEL', '1 Samuel')).toBe('1 Samuel')
+        // Capitals by Greek and Turkish rules drop accents or gain dots
+        expect(resolve_design_name('', 'ΕΥΑΓΓΕΛΙΟ', 'Ευαγγέλιο')).toBe('Ευαγγέλιο')
+        expect(resolve_design_name('', 'İNCİL', 'İncil')).toBe('İncil')
+        // Any other cover title is the user's, and an explicit name still comes first
+        expect(resolve_design_name('', 'SAMUEL', '1 Samuel')).toBe('SAMUEL')
+        expect(resolve_design_name('Mine', '1 SAMUEL', '1 Samuel')).toBe('Mine')
+    })
+
     it('treats a whitespace-only name as absent', () => {
         expect(resolve_design_name('   ', 'Cover', 'Auto')).toBe('Cover')
     })

@@ -145,10 +145,10 @@ describe('wizard_auto_title', () => {
         expect(wizard_auto_title(draft({book_mode: 'passages', passages: []}))).toBe('')
     })
 
-    it('names the first passage in the first translation', () => {
+    it('names the first passage in the first translation, in capitals', () => {
         // The content stub formats references as "<bible>:<book> <chapters>"
         expect(wizard_auto_title(draft({book_mode: 'passages', passages: [line('l1', 'jhn', 3)]})))
-            .toBe('eng_bsb:jhn 3')
+            .toBe('ENG_BSB:JHN 3')
     })
 
 })
@@ -346,13 +346,37 @@ describe('build_new_blueprint', () => {
         expect(blueprint.name).toBe('')
     })
 
-    it('marks a cover\'s title as the user\'s own only when the wizard was given one', async () => {
+    it('marks a cover\'s title as the user\'s own once the wizard\'s field is edited', async () => {
         const passages = {book_mode: 'passages' as const, passages: [line('l1', 'jhn')]}
         const titled = await build_new_blueprint(draft({...passages, cover: 'photo',
-            title: 'My Gospel'}))
+            title: ' My Gospel '}))
         expect(titled.cover!.title_custom).toBe(true)
-        const untitled = await build_new_blueprint(draft({...passages, cover: 'photo', title: '  '}))
-        expect(untitled.cover!.title_custom).toBe(false)
+        expect(titled.cover!.form['title1']).toBe('My Gospel')
+        // Cleared is no title on the cover, and still the user's own
+        const cleared = await build_new_blueprint(draft({...passages, cover: 'photo', title: '  '}))
+        expect(cleared.cover!.title_custom).toBe(true)
+        expect(cleared.cover!.form['title1']).toBe('')
+        // Never edited follows the content: the preset's own title, in capitals but for a
+        // picture story's
+        const preset = (title:string) => vi.mocked(seed_cover_preset).mockImplementationOnce(
+            (kind:string) => ({preset: kind, title_custom: false, form: {title1: title}}) as never)
+        preset('John 1')
+        const auto = await build_new_blueprint(draft({...passages, cover: 'photo', title: null}))
+        expect(auto.cover!.title_custom).toBe(false)
+        expect(auto.cover!.form['title1']).toBe('JOHN 1')
+        preset('The Sower')
+        const story = await build_new_blueprint(draft({type: 'picture_story', cover: 'photo',
+            stories: ['mrk_4:1-9']}))
+        expect(story.cover!.form['title1']).toBe('The Sower')
+        // The design's own name stays blank either way, so it's listed by its content
+        expect([titled.name, cleared.name, auto.name]).toEqual(['', '', ''])
+    })
+
+    it('reads a blank title from before subtitles as following the content', () => {
+        const {subtitle: _, ...older} = draft({title: ''})
+        expect(clean_wizard_draft(older)!.title).toBe(null)
+        // A blank title saved since then is deliberately none
+        expect(clean_wizard_draft(draft({title: ''}))!.title).toBe('')
     })
 
 })

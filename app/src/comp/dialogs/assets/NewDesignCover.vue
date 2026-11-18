@@ -5,8 +5,8 @@ div
     p(class='mb-5 text-body-medium text-medium-emphasis') {{ $t("wizard.cover.question") }}
     v-alert(type='info' variant='tonal' density='compact' class='mb-5 py-1 px-3 text-body-medium')
         | {{ $t("wizard.cover.more_later") }}
-    v-text-field(v-model='draft.title' :label='$t("common.title")' :placeholder='auto_title'
-        persistent-placeholder density='compact' variant='outlined' hide-details class='mb-4')
+    v-text-field(v-model='title' :label='$t("common.title")' density='compact' variant='outlined'
+        hide-details class='mb-4')
     v-textarea(v-model='subtitle' :label='$t("common.subtitle")' rows='2' no-resize
         density='compact' variant='outlined' hide-details class='mb-6' @keydown='limit_subtitle')
     div.grid
@@ -23,7 +23,7 @@ import {useI18n} from '@/services/i18n'
 import {debounce} from 'lodash-es'
 
 import NewDesignCard from '@/comp/dialogs/assets/NewDesignCard.vue'
-import {wizard_auto_title, wizard_auto_subtitle, wizard_subtitle, wizard_cover_label,
+import {wizard_auto_title, wizard_title, wizard_auto_subtitle, wizard_subtitle, wizard_cover_label,
     wizard_first_story, wizard_preview_blueprint, wizard_cover_photo} from '@/services/new_design'
 import {render_wizard_cover_preview} from '@/services/cover'
 
@@ -46,14 +46,14 @@ const {t} = useI18n()
 const first_story = ref<{story:Story, photo:CoverBgImage|null}|null>(null)
 
 
-// Placeholder for the title field: the value the cover auto-generates when the title is blank
-// (the first included passage's reference or story's heading), reflecting the draft's current
-// content/translation
-const auto_title = computed(() => wizard_auto_title(draft, first_story.value?.story ?? null))
-
-
-// The subtitle field shows the translations' names as real text until it's edited, so clearing
-// it means no subtitle (null in the draft is what keeps it following the translations)
+// The title and subtitle fields show what the cover gets automatically (the first included
+// passage's reference or story's heading, and the translations' names) as real text until
+// they're edited, so clearing one means none. null in the draft is what keeps each following
+// the draft's current content/translations
+const title = computed({
+    get: () => draft.title ?? wizard_auto_title(draft, first_story.value?.story ?? null),
+    set: (value:string) => {draft.title = value},
+})
 const subtitle = computed({
     get: () => draft.subtitle ?? wizard_auto_subtitle(draft),
     set: (value:string) => {draft.subtitle = value},
@@ -108,7 +108,8 @@ async function render_previews(){
     await Promise.all(kinds.map(async kind => {
         try {
             const svg = await render_wizard_cover_preview(kind, blueprint, photo,
-                draft.type === 'picture_story', wizard_subtitle(draft))
+                draft.type === 'picture_story', {title: wizard_title(draft, story?.story ?? null),
+                subtitle: wizard_subtitle(draft)})
             const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}))
             const previous = preview_images[kind]
             preview_images[kind] = url

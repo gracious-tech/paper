@@ -17,7 +17,7 @@ import {make_blank_form_values, asset_path, BACKGROUNDS_DIR, BG_PREVIEW_DIR,
 import {cover_bg_key, cover_form_for_render, cover_render_key, doc_has_copyright,
     cover_typst_substitutions, COPYRIGHT_MARKER, resolve_reading_trim, convert_unit,
     COVER_TITLE_KEY, design_assets_prefix, to_version_asset, to_design_asset, asset_basename,
-    sniff_image_mime, cover_prints_split} from 'paper-bible-typst'
+    sniff_image_mime, cover_prints_split, get_cover_title} from 'paper-bible-typst'
 
 import {firebase_storage} from '@/services/firebase'
 import {ASSETS_PREFIX} from '@/services/typst'
@@ -26,7 +26,8 @@ import {page_count_guess} from '@/services/state'
 import {content} from '@/services/content'
 import {custom_fonts} from '@/services/custom_fonts'
 import {default_cover_icon} from '@/services/icons'
-import {get_passages, default_title, picture_story_cover_font} from '@/services/blueprints'
+import {get_passages, default_title, picture_story_cover_font, followed_cover_title}
+    from '@/services/blueprints'
 
 import type {BorderId, EmbedFormState} from 'bookcover-core'
 import type {CustomFont} from 'typst-fonts'
@@ -812,25 +813,19 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
 export function seed_cover_preset(kind:CoverPreset, blueprint:Blueprint,
         photo:CoverBgImage|null = null, picture_story = false):CoverConfig{
     const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
-    return {form, bg_image, font_families: [], title_custom: false,
-        title_upper: wizard_title_upper(picture_story)}
-}
-
-
-// Whether a wizard style's automatic title prints in capitals: every book's but a picture
-// story's, which reads more easily for children as written (see cover_printed_form)
-function wizard_title_upper(picture_story:boolean):boolean {
-    return !picture_story
+    return {form, bg_image, font_families: [], title_custom: false}
 }
 
 
 // Carry a design's name through to the cover's printed title, unless the user has set that
-// title themselves. A blank name is skipped — it would wipe the cover's title rather than
-// track it (what the name falls back to *is* the cover title, see resolve_design_name)
+// title themselves, in capitals if the title was (see followed_cover_title). A blank name is
+// skipped — it would wipe the cover's title rather than track it (what the name falls back to
+// *is* the cover title, see resolve_design_name)
 export function apply_name_to_cover(blueprint:Blueprint):void{
     const name = blueprint.name.trim()
     if (name && blueprint.cover && !blueprint.cover.title_custom){
-        blueprint.cover.form[COVER_TITLE_KEY] = name
+        blueprint.cover.form[COVER_TITLE_KEY] = followed_cover_title(name,
+            get_cover_title(blueprint.cover), blueprint.bibles[0])
     }
 }
 
@@ -842,13 +837,16 @@ export function apply_name_to_cover(blueprint:Blueprint):void{
 // output format (svg) differ. Its colours still come from bookcover's baked table by the
 // builtin's id (render_cover passes it), so they match what the real cover will get
 export async function render_wizard_cover_preview(kind:CoverPreset, blueprint:Blueprint,
-        photo:CoverBgImage|null = null, picture_story = false, subtitle = ''):Promise<string> {
+        photo:CoverBgImage|null = null, picture_story = false,
+        text:{title:string, subtitle:string}|null = null):Promise<string> {
     const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
-    // The subtitle is the wizard's own field rather than anything on the blueprint, and is set
-    // on the seeded cover the same way (see build_new_blueprint)
-    form['subtitle'] = subtitle
-    const cover:CoverConfig = {form, bg_image, font_families: [], title_custom: false,
-        title_upper: wizard_title_upper(picture_story)}
+    // The wizard's own title and subtitle fields rather than anything on the blueprint, set on
+    // the seeded cover the same way (see build_new_blueprint)
+    if (text){
+        form[COVER_TITLE_KEY] = text.title
+        form['subtitle'] = text.subtitle
+    }
+    const cover:CoverConfig = {form, bg_image, font_families: [], title_custom: false}
     // A builtin previews from bookcover's 800px copy; a collection image has only the one
     let image_override:{data:Uint8Array, type:string}|undefined
     if (bg_image?.kind === 'builtin'){

@@ -566,19 +566,6 @@ describe('presets', () => {
         expect(cover.dark_shade('#ffffff')).toBe('#404040')
     })
 
-    // The wizard's styles print their automatic title in capitals, except a picture story's,
-    // while the stored title keeps its case (see cover_printed_form)
-    it('asks for the wizard styles\' titles in capitals', async () => {
-        const cover = await load_cached()
-        const blueprint = make_blueprint({name: 'Psalms', content: []})
-        for (const kind of ['photo', 'pattern', 'icon', 'minimal'] as const){
-            const seeded = cover.seed_cover_preset(kind, blueprint)
-            expect(seeded.title_upper).toBe(true)
-            expect(seeded.form[COVER_TITLE_KEY]).toBe('Psalms')
-            expect(cover.seed_cover_preset(kind, blueprint, null, true).title_upper).toBe(false)
-        }
-    })
-
     // A picture story's own image replaces the stock photo, but only for the photo style, and
     // fills the front's lower two thirds rather than the whole spread
     it('seeds the photo style with a given photo instead of a stock one', async () => {
@@ -653,6 +640,15 @@ describe('presets', () => {
         blueprint.cover!.title_custom = true
         cover.apply_name_to_cover(blueprint)
         expect(blueprint.cover!.form[COVER_TITLE_KEY]).toBe('New name')
+    })
+
+    // A title the wizard put in capitals stays in capitals as it follows the name
+    it('keeps a followed title in capitals', async () => {
+        const cover = await load_cached()
+        const blueprint = await design_with_cover({title_custom: false}, {name: 'Psalms'})
+        blueprint.cover!.form[COVER_TITLE_KEY] = 'PROVERBS'
+        cover.apply_name_to_cover(blueprint)
+        expect(blueprint.cover!.form[COVER_TITLE_KEY]).toBe('PSALMS')
     })
 
 })
