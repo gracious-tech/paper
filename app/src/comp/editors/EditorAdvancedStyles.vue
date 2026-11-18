@@ -127,7 +127,7 @@ v-card-text(class='overflow-y-auto')
 
     h2 {{$t("editor.advanced.title_pages")}}
 
-    div.frames
+    div.frames(class='mb-6')
         div.none(@click='blue.titlepage_frame = null'
             :class='{active: blue.titlepage_frame === null}') {{$t("common.none")}}
         div.frame(v-for='frame of frame_items' :key='frame.id' @click='frame.click'
