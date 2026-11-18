@@ -94,11 +94,10 @@ function bg_mime_of(bytes:Uint8Array, label:string):string {
 }
 
 
-// The wizard's "minimal" preset: its one ink colour, and the frame round its front
+// The wizard's "minimal" preset: its one ink colour
 const MINIMAL_INK = '#000000'
-const MINIMAL_FRAME:BorderId = 'fret'
 
-// The wizard's "icon" preset: the frame round its front
+// The wizard's "icon" and "minimal" presets: the frame round their front
 const ICON_FRAME:BorderId = 'fret'
 
 // The wizard's "pattern" preset: a single line round its front
@@ -767,26 +766,25 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         }
         return {form, bg_image: null}
     }
-    if (kind === 'icon'){
-        // The book's icon at half bookcover's size inside a fret frame, both in the title's
-        // colour (else bookcover's automatic colours), on a gradient of the background colour
+    if (kind === 'icon' || kind === 'minimal'){
+        // The same layout for both: the book's icon at half bookcover's size inside a fret frame
         form['icon_id'] = default_cover_icon(passage?.book, picture_story)
         form['icon_size'] = 0.5
         form['pattern_id'] = BORDER_PATTERN_PREFIX + ICON_FRAME
-        if (bg_color){
-            form['icon_color'] = form['title1_color']
-            form['pattern_color'] = form['title1_color']
+        if (kind === 'icon'){
+            // Icon and frame in the title's colour (else bookcover's automatic colours), on a
+            // gradient of the background colour
+            if (bg_color){
+                form['icon_color'] = form['title1_color']
+                form['pattern_color'] = form['title1_color']
+            }
+            form['bg_color_gradient'] = true
+        } else {
+            // Little ink for home printing: the blank white background, with the icon and frame
+            // in black (as a framed title page prints by default)
+            form['icon_color'] = MINIMAL_INK
+            form['pattern_color'] = MINIMAL_INK
         }
-        form['bg_color_gradient'] = true
-        return {form, bg_image: null}
-    }
-    if (kind === 'minimal'){
-        // Little ink for home printing: the blank white background, the book's icon and a
-        // frame round the front, both in black (as a framed title page prints by default)
-        form['icon_id'] = default_cover_icon(passage?.book, picture_story)
-        form['icon_color'] = MINIMAL_INK
-        form['pattern_id'] = BORDER_PATTERN_PREFIX + MINIMAL_FRAME
-        form['pattern_color'] = MINIMAL_INK
         return {form, bg_image: null}
     }
     if (kind === 'photo'){

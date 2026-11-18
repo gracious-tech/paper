@@ -525,10 +525,12 @@ describe('presets', () => {
         expect(minimal.bg_image).toBe(null)
         expect(minimal.form['bg_color']).toBe(null)
         expect(minimal.form['bg_vector_id']).toBeFalsy()
-        expect(minimal.form['icon_id']).toBe(icon.form['icon_id'])
         expect(minimal.form['icon_color']).toBe('#000000')
-        expect(minimal.form['pattern_id']).toBe('border:fret')
         expect(minimal.form['pattern_color']).toBe('#000000')
+        // Minimal is the icon style's layout, differing only in colours and gradient
+        const colourless = (form:Record<string, unknown>) => Object.fromEntries(Object.entries(form)
+            .filter(([key]) => !key.endsWith('_color') && key !== 'bg_color_gradient'))
+        expect(colourless(minimal.form)).toEqual(colourless(icon.form))
 
         // With no passage, the photo falls back to a fixed default and the icon to an open book
         const empty = make_blueprint({content: []})
