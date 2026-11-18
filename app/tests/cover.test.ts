@@ -5,7 +5,7 @@
 // stand-ins, so what's asserted is what gets posted, fetched, stored and returned
 
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest'
-import {make_blank_form_values} from 'bookcover-core'
+import {make_blank_form_values, list_vector_backgrounds} from 'bookcover-core'
 import {COPYRIGHT_MARKER, COVER_TITLE_KEY} from 'paper-bible-typst'
 
 import {make_blueprint} from './helpers/blueprint'
@@ -508,7 +508,7 @@ describe('presets', () => {
         const blueprint = make_blueprint({content: [{type: 'passage', id: 'p1', book: 'gen',
             start_chapter: 1, start_verse: null, end_chapter: 1, end_verse: null} as never]})
         const pattern = cover.seed_cover_preset('pattern', blueprint)
-        expect(pattern.form['bg_vector_id']).toBe('cross-v3')
+        expect(pattern.form['bg_vector_id']).toBe('big-leaves')
         expect(pattern.bg_image).toBe(null)
         const icon = cover.seed_cover_preset('icon', blueprint)
         expect(icon.form['icon_id']).toBeTruthy()
@@ -537,6 +537,32 @@ describe('presets', () => {
         expect(cover.seed_cover_preset('photo', empty).bg_image)
             .toEqual({kind: 'builtin', id: 'cross_sun.jpg'})
         expect(cover.seed_cover_preset('icon', empty).form['icon_id']).toBe('game-icons:open-book')
+    })
+
+    // The pattern style's vector suits its book only when all its passages share that book
+    it('picks the pattern style\'s vector by book', async () => {
+        const cover = await load_cached()
+        // A blueprint of whole-chapter passages from the given books
+        const of_books = (...books:string[]) => make_blueprint({content: books.map((book, i) =>
+            ({type: 'passage', id: `p${i}`, book, start_chapter: 1, start_verse: null,
+                end_chapter: 1, end_verse: null}) as never)})
+        const vector = (blueprint:Blueprint) =>
+            cover.seed_cover_preset('pattern', blueprint).form['bg_vector_id']
+        expect(vector(of_books('jon'))).toBe('fish')
+        expect(vector(of_books('luk', 'luk'))).toBe('bethlehem-star-v2')
+        // A book without a design of its own, a mix of books and no passages all get the cross
+        expect(vector(of_books('rom'))).toBe('cross-v3')
+        expect(vector(of_books('jon', 'mat'))).toBe('cross-v3')
+        expect(vector(make_blueprint({content: []}))).toBe('cross-v3')
+    })
+
+    // Every per-book vector is a design pickers list, so none is a superseded version or a typo
+    it('names only current vector designs per book', async () => {
+        const cover = await load_cached()
+        const current = list_vector_backgrounds().map(design => design.id)
+        for (const id of Object.values(cover.BOOK_BG_VECTOR)){
+            expect(current).toContain(id)
+        }
     })
 
     // The coloured styles title in a dark shade of their tint, and the pattern style frames its

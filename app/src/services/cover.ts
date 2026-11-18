@@ -207,6 +207,40 @@ const BOOK_BG_COLOR:Record<string, string> = Object.fromEntries(
     BOOK_COLOR_GROUPS.flatMap(group => group.books.map(book => [book, group.color])))
 
 
+// The wizard's "pattern" preset's vector background for a book without one of its own in
+// BOOK_BG_VECTOR, and for a design whose passages span more than one book
+const DEFAULT_BG_VECTOR = 'cross-v3'
+
+// Vector background per Bible book for the wizard's "pattern" preset, only where the connection
+// is plain to see (the book's setting, its best-known scene or its emphasis); every other book
+// keeps DEFAULT_BG_VECTOR
+export const BOOK_BG_VECTOR:Record<string, string> = {
+    'gen': 'big-leaves',  // The Garden of Eden
+    'exo': 'mountain-ridge-v2',  // Mount Sinai
+    'jos': 'mountain-valley-v2',  // Entering the Promised Land
+    'psa': 'mountain-valley-v2',  // Psalm 23's pastures and valley, nature throughout
+    'ecc': 'falling-leaves',  // Everything passes away
+    'sng': 'big-leaves',  // Its garden imagery
+    'jon': 'fish',  // The great fish
+    'mat': 'bethlehem-star-v2',  // The nativity in Bethlehem
+    'mrk': 'crown-of-thorns-v2',  // Its focus on the passion
+    'luk': 'bethlehem-star-v2',  // The nativity in Bethlehem
+    'jhn': 'boat',  // The miraculous catch on the Sea of Galilee
+    'act': 'church-v2',  // The early church
+    '1co': 'church-v2',  // Church life and its problems
+    'gal': 'calvary-hill-v2',  // Crucified with Christ, boasting only in the cross
+    'eph': 'church-v2',  // The church as Christ's body and bride
+    '1ti': 'church-v2',  // Leading and ordering a church
+    '2ti': 'church-v2',
+    'tit': 'church-v2',
+    'heb': 'calvary-hill-v2',  // Christ's once-for-all sacrifice outside the city gate
+    'jas': 'money',  // Rich and poor
+    '1pe': 'crown-of-thorns-v2',  // Suffering, following Christ's example
+    '1jn': 'lighthouse',  // God is light
+    'rev': 'cloud-drift-v2',  // Coming with the clouds
+}
+
+
 // Client for the cover Web Worker (cover_worker.ts): a minimal id-tagged request/response
 // relay. Unlike the book's TypstWorkerClient there's no recycle logic — covers are single
 // pages, and the worker is only spawned at all for designs that actually have one. A worker that
@@ -716,6 +750,14 @@ export function dark_shade(hex:string):string {
 }
 
 
+// The pattern preset's vector background: the book's own design when every passage is from that
+// one book, else the default, so a whole Bible or a Gospels set doesn't take its first book's
+function pattern_bg_vector(blueprint:Blueprint):string {
+    const [book, ...others] = new Set(get_passages(blueprint).map(passage => passage.book))
+    return (book && !others.length && BOOK_BG_VECTOR[book]) || DEFAULT_BG_VECTOR
+}
+
+
 // Build the form for the new-design wizard's Photo / Pattern / Icon / Minimal presets, plus the
 // photo preset's background — shared by seed_cover_preset() and render_wizard_cover_preview().
 // No I/O: the photo preset only picks a reference here, bytes (a small copy for preview, the
@@ -758,10 +800,10 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     }
 
     if (kind === 'pattern'){
-        // Full-cover cross vector background (no icon overlay — the background carries the
-        // motif itself), with a single line framing the front in the title's colour (else
-        // bookcover's automatic colour)
-        form['bg_vector_id'] = 'cross-v3'
+        // Full-cover vector background suited to the book (no icon overlay — the background
+        // carries the motif itself), with a single line framing the front in the title's colour
+        // (else bookcover's automatic colour)
+        form['bg_vector_id'] = pattern_bg_vector(blueprint)
         form['pattern_id'] = BORDER_PATTERN_PREFIX + PATTERN_FRAME
         if (bg_color){
             form['pattern_color'] = form['title1_color']
