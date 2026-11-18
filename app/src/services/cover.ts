@@ -97,9 +97,8 @@ function bg_mime_of(bytes:Uint8Array, label:string):string {
 const MINIMAL_INK = '#000000'
 const MINIMAL_FRAME:BorderId = 'fret'
 
-// The wizard's "icon" preset: a white frame round its front
+// The wizard's "icon" preset: the frame round its front
 const ICON_FRAME:BorderId = 'fret'
-const ICON_FRAME_COLOR = '#ffffff'
 
 // The wizard's "pattern" preset: a single white line round its front
 const PATTERN_FRAME:BorderId = 'line'
@@ -766,10 +765,15 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         return {form, bg_image: null}
     }
     if (kind === 'icon'){
-        // The book's icon inside a white fret frame
+        // The book's icon inside a fret frame, both in the title's colour (else bookcover's
+        // automatic colours), on a gradient of the background colour
         form['icon_id'] = default_cover_icon(passage?.book, picture_story)
         form['pattern_id'] = BORDER_PATTERN_PREFIX + ICON_FRAME
-        form['pattern_color'] = ICON_FRAME_COLOR
+        if (bg_color){
+            form['icon_color'] = form['title1_color']
+            form['pattern_color'] = form['title1_color']
+        }
+        form['bg_color_gradient'] = true
         return {form, bg_image: null}
     }
     if (kind === 'minimal'){
