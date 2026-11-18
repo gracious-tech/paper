@@ -737,6 +737,8 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     // proportional to the trim height, and the template shrinks an over-wide line to fit the
     // front panel, so raising it can't overflow — long titles just scale back down
     form['title1_size'] = 1.4
+    // A regular-weight subtitle rather than bookcover's bold, which reads as a label at its size
+    form['subtitle_weight'] = 400
 
     // A picture story's title, subtitle and author in its playful font where the language
     // allows (the spine follows them in bookcover). The rear blurb keeps bookcover's default

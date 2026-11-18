@@ -580,6 +580,15 @@ describe('presets', () => {
         expect(cover.seed_cover_preset('pattern', blueprint, photo).bg_image).toBe(null)
     })
 
+    // Every style's subtitle is regular weight, not bookcover's bold
+    it('sets every style\'s subtitle in regular weight', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({content: []})
+        for (const kind of ['photo', 'pattern', 'icon', 'minimal'] as const){
+            expect(cover.seed_cover_preset(kind, blueprint).form['subtitle_weight']).toBe(400)
+        }
+    })
+
     // A picture story's title, subtitle and author are in its own font for every style, while
     // its blurb and other designs keep bookcover's default
     it('sets a picture story\'s title, subtitle and author fonts', async () => {
