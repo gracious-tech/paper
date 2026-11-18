@@ -538,7 +538,7 @@ describe('presets', () => {
     })
 
     // The coloured styles title in a dark shade of their tint, and the pattern style frames its
-    // front in a white line; the photo and minimal styles keep bookcover's own title colour
+    // front in a line of that shade; the photo and minimal styles keep bookcover's own title colour
     it('shades the coloured styles\' titles and frames the pattern style', async () => {
         const cover = await load_cached()
         const blueprint = make_blueprint({content: [{type: 'passage', id: 'p1', book: 'jhn',
@@ -547,7 +547,7 @@ describe('presets', () => {
         expect(pattern['bg_color']).toBe('#bbdefb')
         expect(pattern['title1_color']).toBe(cover.dark_shade('#bbdefb'))
         expect(pattern['pattern_id']).toBe('border:line')
-        expect(pattern['pattern_color']).toBe('#ffffff')
+        expect(pattern['pattern_color']).toBe(pattern['title1_color'])
         expect(cover.seed_cover_preset('icon', blueprint).form['title1_color'])
             .toBe(cover.dark_shade('#bbdefb'))
         for (const kind of ['photo', 'minimal'] as const){

@@ -101,9 +101,8 @@ const MINIMAL_FRAME:BorderId = 'fret'
 // The wizard's "icon" preset: the frame round its front
 const ICON_FRAME:BorderId = 'fret'
 
-// The wizard's "pattern" preset: a single white line round its front
+// The wizard's "pattern" preset: a single line round its front
 const PATTERN_FRAME:BorderId = 'line'
-const PATTERN_FRAME_COLOR = '#ffffff'
 
 // A coloured background's title is a dark shade of that colour: its hue at this lightness, with
 // saturation capped so the pastels' full saturation doesn't turn garish once dark
@@ -759,10 +758,13 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
 
     if (kind === 'pattern'){
         // Full-cover cross vector background (no icon overlay — the background carries the
-        // motif itself), with a single white line framing the front
+        // motif itself), with a single line framing the front in the title's colour (else
+        // bookcover's automatic colour)
         form['bg_vector_id'] = 'cross-v3'
         form['pattern_id'] = BORDER_PATTERN_PREFIX + PATTERN_FRAME
-        form['pattern_color'] = PATTERN_FRAME_COLOR
+        if (bg_color){
+            form['pattern_color'] = form['title1_color']
+        }
         return {form, bg_image: null}
     }
     if (kind === 'icon'){
