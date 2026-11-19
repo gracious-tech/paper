@@ -27,20 +27,22 @@ interface CopyrightResource {
 
 // Format-agnostic copyright details computed from the current blueprint
 interface CopyrightData {
-    // Blanket copying statement to show: 'none' = something isn't openly licensed (the creator
+    // Blanket copying statement to show (for non-commercial purposes only when non_commercial):
+    // 'none' = something isn't openly licensed (the creator
     // reserved rights, or a translation needs permission) so no blanket claim is made;
     // 'modify' = everything permits modification/translation (share-alike included);
     // 'share' = free to copy and share but at least one resource forbids modification outright
     statement:'none'|'modify'|'share'
+    non_commercial:boolean          // Whether a translation, image or note forbids commercial use
     resources:CopyrightResource[]   // Attribution rows
     app_link:boolean                // Whether to add the "Created with paper.bible" line
 }
 
 
-// The blanket copying statement for each non-'none' outcome
+// The blanket copying statement for each non-'none' outcome, and its non-commercial form
 const STATEMENT = {
-    modify: 'doc.copyright.modify',
-    share: 'doc.copyright.share',
+    modify: {any: 'doc.copyright.modify', nc: 'doc.copyright.modify_nc'},
+    share: {any: 'doc.copyright.share', nc: 'doc.copyright.share_nc'},
 } as const
 
 
@@ -152,13 +154,15 @@ function compute_copyright(
     // translation needing permission, or the creator keeping rights (public_domain off) — means
     // no blanket claim is made. Otherwise the only distinction that matters is whether
     // modification (and thus translation) is allowed — share-alike still counts as modifiable,
-    // only an outright no-derivatives term downgrades to 'share'.
+    // only an outright no-derivatives term downgrades to 'share'. Either is limited to
+    // non-commercial purposes when any resource forbids commercial use.
     const forbid_other = conditions.some(c => c.forbid_other)
     const forbid_derivatives = conditions.some(c => c.forbid_derivatives === true)
     const statement:CopyrightData['statement'] =
         forbid_other ? 'none' : forbid_derivatives ? 'share' : 'modify'
+    const non_commercial = conditions.some(c => c.forbid_commercial)
 
-    return {statement, resources: resource_rows, app_link: blue.app_link}
+    return {statement, non_commercial, resources: resource_rows, app_link: blue.app_link}
 }
 
 
@@ -201,7 +205,8 @@ export function gen_copyright_typst(
     }
 
     if (data.statement !== 'none') {
-        parts.push(escape_typst(t(STATEMENT[data.statement])))
+        const keys = STATEMENT[data.statement]
+        parts.push(escape_typst(t(data.non_commercial ? keys.nc : keys.any)))
     }
     parts.push(escape_typst(t('doc.copyright.resources')))
     parts.push(data.resources

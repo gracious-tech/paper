@@ -10,9 +10,11 @@ export const DOC_SOURCE = {
     "doc.copyright.customize": "Customize and print this yourself",
     "doc.copyright.images": "Images",
     "doc.copyright.modify": "This material can be freely copied, modified, and translated.",
+    "doc.copyright.modify_nc": "This material can be freely copied, modified, and translated for non-commercial purposes.",
     "doc.copyright.public_domain": "All other material is dedicated to the public domain ({site})",
     "doc.copyright.resources": "Resources used:",
     "doc.copyright.share": "This material can be freely copied and shared.",
+    "doc.copyright.share_nc": "This material can be freely copied and shared for non-commercial purposes.",
     "doc.copyright.study_notes": "Study notes"
 } as const
 

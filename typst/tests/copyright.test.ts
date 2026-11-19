@@ -86,6 +86,27 @@ describe('blanket statement', () => {
         expect(out).not.toContain('freely copied')
     })
 
+    it('limits to non-commercial purposes when a translation forbids commercial use', () => {
+        const resources = {eng_bsb: make_resource('eng_bsb',
+            {restrictions: {forbid_commercial: true}})}
+        const out = gen_copyright_typst(make_blueprint(), resources)
+        expect(out).toContain(
+            'freely copied, modified, and translated for non-commercial purposes')
+    })
+
+    it('limits share-only to non-commercial purposes for a CC BY-NC-ND translation', () => {
+        const resources = {eng_bsb: make_resource('eng_bsb',
+            {restrictions: {forbid_commercial: true, forbid_derivatives: true}})}
+        const out = gen_copyright_typst(make_blueprint(), resources)
+        expect(out).toContain('freely copied and shared for non-commercial purposes')
+    })
+
+    it('leaves the statement unlimited with study notes, which allow commercial use', () => {
+        const out = gen_copyright_typst(make_blueprint({notes: 'tyndale'}), RESOURCES)
+        expect(out).toContain('freely copied, modified, and translated.')
+        expect(out).not.toContain('non-commercial')
+    })
+
     it('takes the strictest terms across two translations', () => {
         const resources = {
             eng_bsb: make_resource('eng_bsb'),
@@ -232,12 +253,25 @@ describe('image rows', () => {
         expect(out).toContain('freely copied and shared')
     })
 
-    it('keeps the modify statement under share-alike and non-commercial terms', () => {
+    it('keeps the modify statement under share-alike, limited by a non-commercial collection', () => {
         const out = gen_copyright_typst(story_blueprint([
             make_image(make_credit('sweetpub')),
             make_image(make_credit('wildbible', {license: 'custom-nc'})),
         ]), RESOURCES)
-        expect(out).toContain('freely copied, modified, and translated')
+        expect(out).toContain(
+            'freely copied, modified, and translated for non-commercial purposes')
+    })
+
+    it('limits share-only to non-commercial for a CC BY-NC-ND collection', () => {
+        const out = gen_copyright_typst(story_blueprint([make_image(make_credit('x',
+            {license: 'cc-by-nc-nd', license_name: 'CC BY-NC-ND'}))]), RESOURCES)
+        expect(out).toContain('freely copied and shared for non-commercial purposes')
+    })
+
+    it('leaves the statement unlimited for a collection allowing commercial use', () => {
+        const out = gen_copyright_typst(story_blueprint([make_image(make_credit('sweetpub'))]),
+            RESOURCES)
+        expect(out).not.toContain('non-commercial')
     })
 
     it('escapes Typst-significant characters in an attribution', () => {
