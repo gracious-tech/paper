@@ -954,11 +954,13 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         form['pattern_id'] = BORDER_PATTERN_PREFIX + frame
         if (regular === 'icon'){
             // Icon and frame in the title's colour (else bookcover's automatic colours), on a
-            // gradient of the background colour
+            // gradient of the background colour. The icon's parts take that colour and two hues
+            // derived from it (bookcover's Multicolor)
             if (bg_color){
                 form['icon_color'] = form['title1_color']
                 form['pattern_color'] = form['title1_color']
             }
+            form['icon_hues'] = true
             form['bg_color_gradient'] = true
         } else {
             // Little ink for home printing: the blank white background, with the icon and frame

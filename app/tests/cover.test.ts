@@ -519,6 +519,7 @@ describe('presets', () => {
         expect(icon.form['pattern_color']).toBe(icon.form['title1_color'])
         expect(icon.form['bg_color_gradient']).toBe(true)
         expect(icon.form['icon_size']).toBe(1)
+        expect(icon.form['icon_hues']).toBe(true)
         const photo = cover.seed_cover_preset('photo', blueprint)
         expect(photo.bg_image).toEqual({kind: 'builtin', id: 'earth_whole.jpg'})
         expect(photo.form['bg_image_coverage']).toBe('front')
@@ -539,9 +540,10 @@ describe('presets', () => {
         expect(minimal.form['bg_vector_id']).toBeFalsy()
         expect(minimal.form['icon_color']).toBe('#000000')
         expect(minimal.form['pattern_color']).toBe('#000000')
-        // Minimal is the icon style's layout, differing only in colours and gradient
+        // Minimal is the icon style's layout, differing only in colours, Multicolor and gradient
         const colourless = (form:Record<string, unknown>) => Object.fromEntries(Object.entries(form)
-            .filter(([key]) => !key.endsWith('_color') && key !== 'bg_color_gradient'))
+            .filter(([key]) => !key.endsWith('_color')
+                && !['bg_color_gradient', 'icon_hues'].includes(key)))
         expect(colourless(minimal.form)).toEqual(colourless(icon.form))
 
         // With no passage, the photo falls back to a fixed default and the icon to an open book
