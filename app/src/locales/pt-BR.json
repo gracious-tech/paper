@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "Sair",
   "dialog.account.sign_out_generating": "Um PDF ainda está sendo criado. Se você sair agora, ele será interrompido. Sair mesmo assim?",
   "dialog.account.signed_in_as": "Conectado como",
+  "dialog.cover.load_failed": "Não foi possível abrir o editor de capa — verifique sua conexão e tente novamente",
+  "dialog.cover.loading": "Abrindo o editor de capa...",
   "dialog.cover.save_failed": "Não foi possível salvar a capa — tente novamente",
   "dialog.cover.saving": "Salvando a capa...",
   "dialog.cover.title": "Editor de capa",

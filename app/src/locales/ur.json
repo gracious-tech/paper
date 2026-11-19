@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "سائن آؤٹ",
   "dialog.account.sign_out_generating": "ایک PDF ابھی تیار ہو رہی ہے۔ ابھی سائن آؤٹ کرنے سے یہ رک جائے گی۔ پھر بھی سائن آؤٹ کریں؟",
   "dialog.account.signed_in_as": "آپ اس اکاؤنٹ سے سائن ان ہیں",
+  "dialog.cover.load_failed": "سرورق ایڈیٹر نہیں کھل سکا — اپنا انٹرنیٹ کنکشن چیک کر کے دوبارہ کوشش کریں",
+  "dialog.cover.loading": "سرورق ایڈیٹر کھولا جا رہا ہے...",
   "dialog.cover.save_failed": "سرورق محفوظ نہیں ہو سکا — دوبارہ کوشش کریں",
   "dialog.cover.saving": "سرورق محفوظ کیا جا رہا ہے...",
   "dialog.cover.title": "سرورق ایڈیٹر",

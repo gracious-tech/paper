@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "Выйти",
   "dialog.account.sign_out_generating": "PDF ещё создаётся. Если выйти сейчас, создание прервётся. Всё равно выйти?",
   "dialog.account.signed_in_as": "Вы вошли как",
+  "dialog.cover.load_failed": "Не удалось открыть редактор обложки — проверьте подключение и попробуйте ещё раз",
+  "dialog.cover.loading": "Открытие редактора обложки...",
   "dialog.cover.save_failed": "Не удалось сохранить обложку — попробуйте ещё раз",
   "dialog.cover.saving": "Сохранение обложки...",
   "dialog.cover.title": "Редактор обложки",

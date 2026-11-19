@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "Abmelden",
   "dialog.account.sign_out_generating": "Es wird noch ein PDF erstellt. Wenn Sie sich jetzt abmelden, wird der Vorgang abgebrochen. Trotzdem abmelden?",
   "dialog.account.signed_in_as": "Angemeldet als",
+  "dialog.cover.load_failed": "Der Umschlag-Editor konnte nicht geöffnet werden – prüfen Sie Ihre Verbindung und versuchen Sie es erneut",
+  "dialog.cover.loading": "Umschlag-Editor wird geöffnet…",
   "dialog.cover.save_failed": "Der Umschlag konnte nicht gespeichert werden – bitte versuchen Sie es erneut",
   "dialog.cover.saving": "Umschlag wird gespeichert…",
   "dialog.cover.title": "Umschlag-Editor",

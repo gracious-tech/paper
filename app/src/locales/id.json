@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "Keluar",
   "dialog.account.sign_out_generating": "PDF masih sedang dibuat. Jika Anda keluar sekarang, prosesnya akan berhenti. Tetap keluar?",
   "dialog.account.signed_in_as": "Masuk sebagai",
+  "dialog.cover.load_failed": "Editor sampul gagal dibuka — periksa koneksi Anda dan coba lagi",
+  "dialog.cover.loading": "Membuka editor sampul...",
   "dialog.cover.save_failed": "Sampul gagal disimpan — coba lagi",
   "dialog.cover.saving": "Menyimpan sampul...",
   "dialog.cover.title": "Editor sampul",

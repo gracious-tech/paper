@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "تسجيل الخروج",
   "dialog.account.sign_out_generating": "لا يزال إنشاء ملف PDF جاريًا. سيؤدي تسجيل الخروج الآن إلى إيقافه. هل تريد تسجيل الخروج على أي حال؟",
   "dialog.account.signed_in_as": "مسجّل الدخول باسم",
+  "dialog.cover.load_failed": "تعذّر فتح محرّر الغلاف — تحقّق من اتصالك وحاول مرة أخرى",
+  "dialog.cover.loading": "جارٍ فتح محرّر الغلاف...",
   "dialog.cover.save_failed": "تعذّر حفظ الغلاف — حاول مرة أخرى",
   "dialog.cover.saving": "جارٍ حفظ الغلاف...",
   "dialog.cover.title": "محرّر الغلاف",

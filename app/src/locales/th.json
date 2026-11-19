@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "ออกจากระบบ",
   "dialog.account.sign_out_generating": "กำลังสร้าง PDF อยู่ หากออกจากระบบตอนนี้ การสร้างจะหยุดลง ต้องการออกจากระบบต่อหรือไม่?",
   "dialog.account.signed_in_as": "ลงชื่อเข้าใช้ในชื่อ",
+  "dialog.cover.load_failed": "เปิดตัวแก้ไขปกไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+  "dialog.cover.loading": "กำลังเปิดตัวแก้ไขปก...",
   "dialog.cover.save_failed": "บันทึกปกไม่สำเร็จ โปรดลองอีกครั้ง",
   "dialog.cover.saving": "กำลังบันทึกปก...",
   "dialog.cover.title": "ตัวแก้ไขปก",

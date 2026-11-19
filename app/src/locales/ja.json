@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "ログアウト",
   "dialog.account.sign_out_generating": "PDFを作成中です。今ログアウトすると作成が中止されます。それでもログアウトしますか？",
   "dialog.account.signed_in_as": "ログイン中のアカウント",
+  "dialog.cover.load_failed": "表紙エディターを開けませんでした。接続を確認して、もう一度お試しください。",
+  "dialog.cover.loading": "表紙エディターを開いています…",
   "dialog.cover.save_failed": "表紙を保存できませんでした。もう一度お試しください。",
   "dialog.cover.saving": "表紙を保存中…",
   "dialog.cover.title": "表紙エディター",

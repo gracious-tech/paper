@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "خروج",
   "dialog.account.sign_out_generating": "یک PDF هنوز در حال ساخت است. اگر اکنون خارج شوید، ساخت آن متوقف می‌شود. با این حال خارج می‌شوید؟",
   "dialog.account.signed_in_as": "وارد شده با حساب",
+  "dialog.cover.load_failed": "ویرایشگر جلد باز نشد — اتصال خود را بررسی کنید و دوباره امتحان کنید",
+  "dialog.cover.loading": "در حال باز کردن ویرایشگر جلد…",
   "dialog.cover.save_failed": "جلد ذخیره نشد — دوباره امتحان کنید",
   "dialog.cover.saving": "در حال ذخیرهٔ جلد…",
   "dialog.cover.title": "ویرایشگر جلد",

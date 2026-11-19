@@ -146,6 +146,8 @@
   "dialog.account.sign_out": "Oturumu kapat",
   "dialog.account.sign_out_generating": "Hâlâ bir PDF oluşturuluyor. Şimdi oturumu kapatırsanız bu işlem durur. Yine de oturum kapatılsın mı?",
   "dialog.account.signed_in_as": "Oturum açılan hesap",
+  "dialog.cover.load_failed": "Kapak düzenleyici açılamadı — bağlantınızı kontrol edip tekrar deneyin",
+  "dialog.cover.loading": "Kapak düzenleyici açılıyor...",
   "dialog.cover.save_failed": "Kapak kaydedilemedi — tekrar deneyin",
   "dialog.cover.saving": "Kapak kaydediliyor...",
   "dialog.cover.title": "Kapak düzenleyici",
