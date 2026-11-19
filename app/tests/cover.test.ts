@@ -521,7 +521,18 @@ describe('presets', () => {
         expect(icon.form['icon_size']).toBe(0.5)
         const photo = cover.seed_cover_preset('photo', blueprint)
         expect(photo.bg_image).toEqual({kind: 'builtin', id: 'earth_whole.jpg'})
-        expect(photo.form['bg_image_coverage']).toBe('full')
+        expect(photo.form['bg_image_coverage']).toBe('front')
+        // A photo whose subject would miss the front covers the front only, others the spread
+        const psalms = cover.seed_cover_preset('photo', make_blueprint({content: [{type: 'passage',
+            id: 'p1', book: 'psa', start_chapter: 1, start_verse: null, end_chapter: 1,
+            end_verse: null} as never]}))
+        expect(psalms.bg_image).toEqual({kind: 'builtin', id: 'lake.jpg'})
+        expect(psalms.form['bg_image_coverage']).toBe('full')
+        const acts = cover.seed_cover_preset('photo', make_blueprint({content: [{type: 'passage',
+            id: 'p1', book: 'act', start_chapter: 1, start_verse: null, end_chapter: 1,
+            end_verse: null} as never]}))
+        expect(acts.bg_image).toEqual({kind: 'builtin', id: 'church.jpg'})
+        expect(acts.form['bg_image_coverage']).toBe('front')
         const minimal = cover.seed_cover_preset('minimal', blueprint)
         expect(minimal.bg_image).toBe(null)
         expect(minimal.form['bg_color']).toBe(null)

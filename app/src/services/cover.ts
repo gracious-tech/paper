@@ -208,8 +208,13 @@ const BOOK_BG_PHOTO:Record<string, string> = {
     '2jn': 'green.jpg',
     '3jn': 'green.jpg',
     'jud': 'cross.jpg',
-    'rev': 'earth.jpg',
+    'rev': 'earth_whole.jpg',
 }
+
+// Default photos whose subject is off the front when the photo spans the whole spread, so they
+// cover the front only
+const FRONT_ONLY_BG_PHOTOS = new Set(['earth_whole.jpg', 'sword.jpg', 'crown.jpg', 'church.jpg',
+    'tomb.jpg'])
 
 // Light background tint per Bible book grouping, used to tint the wizard's "pattern" preset
 // (Material Design's "100" pastel shades — light but distinct enough to tell groups apart)
@@ -885,10 +890,11 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         return {form, bg_image: null}
     }
     if (kind === 'photo'){
-        // A full-spread background themed to the first included passage's book, falling back
-        // to a fixed default when there isn't one
-        form['bg_image_coverage'] = 'full'
+        // A background themed to the first included passage's book, falling back to a fixed
+        // default when there isn't one, across the whole spread unless its subject would then
+        // miss the front
         const filename = (passage && BOOK_BG_PHOTO[passage.book]) || DEFAULT_BG_PHOTO
+        form['bg_image_coverage'] = FRONT_ONLY_BG_PHOTOS.has(filename) ? 'front' : 'full'
         return {form, bg_image: {kind: 'builtin', id: filename}}
     }
     return {form, bg_image: null}
