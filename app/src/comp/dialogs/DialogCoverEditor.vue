@@ -7,16 +7,30 @@
 div.cover_editor(v-if='state.cover_editor')
     //- The widget can paste a background image in, which a cross-origin frame may only do when
     //- this page delegates reading the clipboard to it
-    iframe(ref='frame' :src='COVER_EDITOR_URL' :title='$t("dialog.cover.title")'
-        allow='clipboard-read')
+    //- Keyed by attempt, so Retry loads the widget afresh
+    iframe(ref='frame' :key='attempt' :src='COVER_EDITOR_URL' :title='$t("dialog.cover.title")'
+        allow='clipboard-read' @load='on_frame_load')
+    //- Hides the widget until it has its init (else it shows its demo cover meanwhile), saying
+    //- it's on its way, or that it failed to arrive
+    div.overlay.loading(v-if='!loaded' :role='failed ? "alert" : "status"')
+        template(v-if='failed')
+            div {{ $t("dialog.cover.load_failed") }}
+            div.actions
+                v-btn(@click='state.cover_editor = false' variant='text')
+                    | {{ $t("common.close") }}
+                v-btn(@click='retry' color='primary' variant='flat')
+                    | {{ $t("common.try_again") }}
+        template(v-else)
+            v-progress-circular(indeterminate color='primary')
+            div {{ $t("dialog.cover.loading") }}
     //- Escape hatch for a wedged/failed iframe only — normal exits are the widget's own
     //- Finished/Cancel buttons
-    v-btn.close(v-if='!loaded' @click='state.cover_editor = false' icon variant='text' color='white'
+    v-btn.close(v-if='!loaded' @click='state.cover_editor = false' icon variant='text'
             size='small' v-tooltip:left='$t("common.close")')
         AppIcon(name='close')
     //- Covers the widget while its result is stored (uploads can take a while), so the wait
     //- reads as progress and the widget can't be used to start another save meanwhile
-    div.saving(v-if='saving' role='status')
+    div.overlay.saving(v-if='saving' role='status')
         v-progress-circular(indeterminate color='primary')
         div {{ $t("dialog.cover.saving") }}
 
@@ -65,8 +79,30 @@ const MAX_WIDGET_ERROR_CHARS = 8000
 // The widget iframe (only rendered while the overlay is open)
 const frame = ref<HTMLIFrameElement|null>(null)
 
-// Whether the widget has completed the 'ready' handshake (hides the fallback close button)
+// Whether the widget has been sent its init (hides the loading overlay and fallback close button)
 const loaded = ref(false)
+
+// Whether the widget failed to load or be initialised (the overlay offers Retry instead)
+const failed = ref(false)
+
+// Which load of the widget this is, bumped by Retry to remount the iframe and so that an init
+// still underway for an earlier load can't mark a later one loaded
+const attempt = ref(0)
+
+// Whether this load's widget has said 'ready', i.e. its code is running
+let ready = false
+
+// Pending failure check for the current load, if any
+let load_timer:ReturnType<typeof setTimeout>|undefined
+
+// The widget posts 'ready' as its code starts, before its frame's load event, so a frame that
+// finishes loading without it has an error page (offline, a failed deploy). A little grace
+// allows for the two events arriving out of order
+const READY_GRACE_MS = 3 * 1000
+
+// Longest wait for 'ready' when the frame hasn't even finished loading (a hung connection).
+// The overlay still recovers if the widget turns up later
+const READY_TIMEOUT_MS = 30 * 1000
 
 // Whether the widget's 'finished' result is being stored (closing the overlay once it is)
 const saving = ref(false)
@@ -100,7 +136,23 @@ const send_init = async () => {
     if (!frame_window){
         return
     }
+    // Only the load this init was started for may be marked loaded (or failed) by it
+    const this_attempt = attempt.value
+    try {
+        await post_init(frame_window)
+        if (attempt.value === this_attempt){
+            loaded.value = true
+        }
+    } catch (error){
+        if (attempt.value === this_attempt){
+            fail_load('init', error)
+        }
+    }
+}
 
+
+// Build the init message and post it to the widget
+const post_init = async (frame_window:Window):Promise<void> => {
     // Preset from the stored cover form (with the blueprint's current size fields and the
     // estimated page count overlaid) or the defaults for a brand new cover (book title, book
     // icon, credit blurb)
@@ -157,7 +209,50 @@ const send_init = async () => {
             `https://paper.bible/designs/${current_design_id.value}`),
     }
     frame_window.postMessage(message, COVER_EDITOR_ORIGIN)
-    loaded.value = true
+}
+
+
+// Show the overlay's failure message and report why, once per load. Critical, since the user
+// is told the editor couldn't open
+const fail_load = (stage:'no_ready'|'timeout'|'init', error?:unknown):void => {
+    clearTimeout(load_timer)
+    if (failed.value){
+        return
+    }
+    failed.value = true
+    report_error('silent', error ?? new Error('Cover editor did not load'), {critical: true,
+        context: {stage: `cover_load_${stage}`, online: String(navigator.onLine)}})
+}
+
+
+// The frame finished loading; without a 'ready' by then (give or take) it holds no widget
+const on_frame_load = ():void => {
+    if (!state.cover_editor || ready || loaded.value){
+        return
+    }
+    clearTimeout(load_timer)
+    load_timer = setTimeout(() => {
+        if (!ready){
+            fail_load('no_ready')
+        }
+    }, READY_GRACE_MS)
+}
+
+
+// Start a fresh load of the widget: reset its state and give it until the timeout to say 'ready'
+const start_load = ():void => {
+    clearTimeout(load_timer)
+    ready = false
+    loaded.value = false
+    failed.value = false
+    load_timer = setTimeout(() => fail_load('timeout'), READY_TIMEOUT_MS)
+}
+
+
+// Load the widget again after a failure, remounting its frame
+const retry = ():void => {
+    attempt.value += 1
+    start_load()
 }
 
 
@@ -287,6 +382,10 @@ const on_message = (event:MessageEvent) => {
     }
     const message = event.data as WidgetMessage
     if (message.type === 'ready'){
+        // A widget that turns up after being given up on still gets its init
+        ready = true
+        clearTimeout(load_timer)
+        failed.value = false
         void send_init()
     } else if (message.type === 'cancelled'){
         // The widget confirmed discarding any edits itself
@@ -305,13 +404,14 @@ const on_message = (event:MessageEvent) => {
 // Listen while the overlay is open (fresh handshake per open)
 watch(() => state.cover_editor, open => {
     if (open){
-        loaded.value = false
+        start_load()
         saving.value = false
         // A device that compiles on the server asks it, once, when the estimate is stale
         estimate_ready = compiles_on_server()
             ? ensure_server_estimate(SERVER_ESTIMATE_WAIT_MS) : ensure_page_estimate()
         window.addEventListener('message', on_message)
     } else {
+        clearTimeout(load_timer)
         window.removeEventListener('message', on_message)
     }
 })
@@ -345,17 +445,8 @@ watch(() => state.cover_editor, open => {
             border-radius: 8px
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3)
 
-    .close
-        position: absolute
-        top: 12px
-        right: 12px
-        @media (min-width: 901px)
-            top: 36px
-            right: 36px
-
-    // Laid over the iframe exactly, blocking it at once but only fading in after a moment, so
-    // the usual near-instant save doesn't flash
-    .saving
+    // Laid over the iframe exactly, with its status centred
+    .overlay
         position: absolute
         inset: 0
         display: flex
@@ -363,12 +454,35 @@ watch(() => state.cover_editor, open => {
         align-items: center
         justify-content: center
         gap: 16px
-        background-color: rgba(255, 255, 255, 0.8)
+        padding: 24px
+        text-align: center
         font-size: 18px
-        animation: saving_appear 0.2s 0.3s both
         @media (min-width: 901px)
             inset: 24px
             border-radius: 8px
+
+    // Opaque, as nothing of the widget is worth seeing until it has its init
+    .loading
+        background-color: #fff
+
+        .actions
+            display: flex
+            gap: 8px
+
+    // Blocks the widget at once but only fades in after a moment, so the usual near-instant
+    // save doesn't flash
+    .saving
+        background-color: rgba(255, 255, 255, 0.8)
+        animation: saving_appear 0.2s 0.3s both
+
+    // Follows the loading overlay in the template, so it stays clickable above it
+    .close
+        position: absolute
+        top: 12px
+        right: 12px
+        @media (min-width: 901px)
+            top: 36px
+            right: 36px
 
 @keyframes saving_appear
     from

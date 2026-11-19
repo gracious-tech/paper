@@ -98,6 +98,32 @@ test('the widget previews the copyright statement in place of the blurb\'s marke
 })
 
 
+test.describe('a widget that fails to load', () => {
+    test.use({expected_reports: /Cover editor did not load/})
+
+    test('says so, and loads on Retry', async ({page}) => {
+        await open_editor(page)
+        // The widget's host answering with an error page, as a failed deploy would
+        await page.route(/cover-widget/, route => route.fulfill({status: 404, body: 'Not found'}))
+
+        await click_button(page, 'Add cover')
+        // It's shown as loading until the frame has had a moment to say it's ready
+        const overlay = page.locator('.cover_editor')
+        await expect(overlay.getByRole('status')).toHaveText('Opening cover editor...')
+        await expect(overlay.getByRole('alert'))
+            .toContainText('Couldn\'t open the cover editor', {timeout: 30_000})
+
+        // Retry with the host back up loads the widget for real
+        await page.unrouteAll()
+        await click_button(overlay, 'Retry')
+        await expect(overlay.getByRole('button')).toBeHidden({timeout: 2 * 60 * 1000})
+        await page.frameLocator('.cover_editor iframe').getByRole('button', {name: /finish/i})
+            .click()
+        await expect(overlay).toBeHidden({timeout: 60_000})
+    })
+})
+
+
 // Open the widget, type a subtitle, then press Finished, which asks what to do with an edit
 async function edit_then_finish(page:Page):Promise<void>{
     await click_button(page, 'Add cover')
