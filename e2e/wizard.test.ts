@@ -123,6 +123,31 @@ test('a regular Bible booklet, built step by step', async ({page}) => {
 })
 
 
+// The picture styles load from the image collection, which may not be reachable (it isn't
+// deployed yet), and failing to load them is reported; what's under test is only the card
+test.describe('the illustrated card', () => {
+    test.use({expected_reports: /Failed to fetch/})
+
+    test('closes its styles when another type is chosen', async ({page}) => {
+        await boot(page)
+        const wizard = await open_wizard(page)
+        const styles = current_step(wizard).locator('.styles')
+
+        // Its styles open under it, but choosing another type moves on without one
+        await current_step(wizard).getByText('Illustrated Bible (picture per section)',
+            {exact: true}).click()
+        await expect(styles).toBeVisible()
+        await choose_type(wizard, 'Regular Bible')
+
+        // Back on the type step, they're closed again
+        await wizard.locator('.v-card-actions').getByRole('button', {name: 'Prev', exact: true})
+            .click()
+        await expect(wizard.getByText('What do you want it to look like?')).toBeVisible()
+        await expect(styles).toBeHidden()
+    })
+})
+
+
 test('a type\'s preset is applied to the blueprint', async ({page}) => {
     const uid = await boot(page)
     const wizard = await open_wizard(page)
