@@ -104,6 +104,9 @@ const MINIMAL_INK = '#000000'
 // The wizard's "icon" and "minimal" presets: the frame round their front
 const ICON_FRAME:BorderId = 'fret'
 
+// A picture story's "minimal" preset: its own frame rather than the fret
+const STORY_MINIMAL_FRAME:BorderId = 'logic_squares'
+
 // The wizard's "pattern" preset: a single line round its front
 const PATTERN_FRAME:BorderId = 'line'
 
@@ -944,9 +947,11 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     }
     if (regular === 'icon' || regular === 'minimal'){
         // The same layout for both: the book's icon at half bookcover's size inside a fret frame
+        // (a picture story's minimal ink has its own frame, see STORY_MINIMAL_FRAME)
         form['icon_id'] = default_cover_icon(passage?.book, picture_story)
         form['icon_size'] = 0.5
-        form['pattern_id'] = BORDER_PATTERN_PREFIX + ICON_FRAME
+        const frame = picture_story && regular === 'minimal' ? STORY_MINIMAL_FRAME : ICON_FRAME
+        form['pattern_id'] = BORDER_PATTERN_PREFIX + frame
         if (regular === 'icon'){
             // Icon and frame in the title's colour (else bookcover's automatic colours), on a
             // gradient of the background colour

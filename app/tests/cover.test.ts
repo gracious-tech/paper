@@ -739,6 +739,17 @@ describe('presets', () => {
             .toEqual(['Raleway', 'Raleway', plain['author_font'], plain['blurb_font']])
     })
 
+    // A picture story's minimal ink is framed in logic squares, other designs' in a fret
+    it('frames a picture story\'s minimal ink in its own frame', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({content: []})
+        expect(cover.seed_cover_preset('minimal', blueprint, null, true).form['pattern_id'])
+            .toBe('border:logic_squares')
+        expect(cover.seed_cover_preset('minimal', blueprint).form['pattern_id']).toBe('border:fret')
+        expect(cover.seed_cover_preset('icon', blueprint, null, true).form['pattern_id'])
+            .toBe('border:fret')
+    })
+
     // A picture story's icon and minimal styles show a bookmarked book whatever its first passage
     it('gives a picture story\'s icon styles their own icon', async () => {
         const cover = await load_cached()
