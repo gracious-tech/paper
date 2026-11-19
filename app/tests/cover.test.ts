@@ -551,14 +551,14 @@ describe('presets', () => {
         expect(cover.seed_cover_preset('icon', empty).form['icon_id']).toBe('game-icons:open-book')
     })
 
-    // A picture story's or illustrated Bible's own picture is every style's background but
-    // minimal ink's: over the whole front, its lower two thirds, or inset with painted edges
+    // A picture story's or illustrated Bible's own picture is the picture styles' background:
+    // over the whole front, its lower two thirds, or inset with painted edges
     it('places a book\'s own picture by style', async () => {
         const cover = await load_cached()
         const blueprint = make_blueprint({content: [{type: 'passage', id: 'p1', book: 'jhn',
             start_chapter: 1, start_verse: null, end_chapter: 1, end_verse: null} as never]})
         const photo = {kind: 'url', url: 'https://example.com/full.jpg'} as const
-        const expected = {photo: 'front', pattern: 'front_partial', icon: 'painted'} as const
+        const expected = {full_front: 'front', two_thirds: 'front_partial', painted: 'painted'} as const
         for (const [kind, coverage] of Object.entries(expected)){
             const seeded = cover.seed_cover_preset(kind as keyof typeof expected, blueprint, photo)
             expect(seeded.bg_image).toEqual(photo)
@@ -571,6 +571,12 @@ describe('presets', () => {
         const minimal = cover.seed_cover_preset('minimal', blueprint, photo)
         expect(minimal.bg_image).toBe(null)
         expect(minimal.form['icon_color']).toBe('#000000')
+
+        // Until there's a picture, each is drawn as the regular style it stands in for
+        for (const kind of Object.keys(expected) as (keyof typeof expected)[]){
+            expect(cover.seed_cover_preset(kind, blueprint))
+                .toEqual(cover.seed_cover_preset(cover.PICTURE_PRESET_STAND_IN[kind], blueprint))
+        }
     })
 
     // The pattern style's vector suits its book only when all its passages share that book
@@ -650,12 +656,67 @@ describe('presets', () => {
         }
     })
 
-    // A picture story keeps its own typography: its font, unspaced, with a regular subtitle
+    // A picture story keeps its own typography: its font, unspaced, with a regular subtitle, its
+    // photo style's title near the top as other designs' is
     it('leaves a picture story\'s typography as it was', async () => {
         const cover = await load_cached()
         const form = cover.seed_cover_preset('photo', make_blueprint({content: []}), null, true).form
         expect([form['subtitle_weight'], form['title1_tracking'], form['subtitle_tracking'],
-            form['title_margin_top']]).toEqual([400, 0, 0, 8])
+            form['title_margin_top']]).toEqual([400, 0, 0, 3])
+    })
+
+    // A picture story's automatic text is black or white, and its title sits higher above a
+    // picture that starts a third of the way down, its reference clear of the picture
+    it('sets a picture story\'s text colour and its title\'s place over its picture', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({content: []})
+        const photo = {kind: 'url', url: 'https://example.com/full.jpg'} as const
+        const margins = (form:Record<string, unknown>) => [form['title_margin_top'],
+            form['subtitle_margin_top'], form['subtitle_margin_bottom']]
+        for (const kind of ['full_front', 'two_thirds', 'painted', 'minimal'] as const){
+            expect(cover.seed_cover_preset(kind, blueprint, photo, true).form['auto_text_tint'])
+                .toBe(false)
+            expect(cover.seed_cover_preset(kind, blueprint, photo).form['auto_text_tint']).toBe(true)
+        }
+        for (const kind of ['two_thirds', 'painted'] as const){
+            expect(margins(cover.seed_cover_preset(kind, blueprint, photo, true).form))
+                .toEqual([1.5, 2, 5])
+            // Not without a picture
+            expect(margins(cover.seed_cover_preset(kind, blueprint, null, true).form))
+                .toEqual([8, 3, 3])
+        }
+        // An illustrated Bible's short title sits nearer the top on the two thirds style only
+        expect(margins(cover.seed_cover_preset('two_thirds', blueprint, photo).form))
+            .toEqual([3, 3, 3])
+        expect(margins(cover.seed_cover_preset('painted', blueprint, photo).form))
+            .toEqual([8, 3, 3])
+        expect(margins(cover.seed_cover_preset('full_front', blueprint, photo, true).form))
+            .toEqual([3, 3, 3])
+    })
+
+    // A picture story's heading in lines: big ones at one size, small ones at 0.6 of it, a gap
+    // for the deepest line above any gap, shrunk together by bookcover
+    it('lays a picture story\'s title out in lines', async () => {
+        const cover = await load_cached()
+        const form = cover.default_cover_preset(make_blueprint({content: []}))
+        cover.apply_title_lines(form, [{text: 'The', small: true}, {text: 'Greatest'},
+            {text: 'in the Kingdom', small: true}])
+        expect([form['title1'], form['title2'], form['title3']])
+            .toEqual(['The', 'Greatest', 'in the Kingdom'])
+        expect([form['title1_size'], form['title2_size'], form['title3_size']])
+            .toEqual([0.96, 1.6, 0.96])
+        // No line above a gap reaches below the baseline, so the big line's plain gap
+        expect(form['title_spacing']).toBeCloseTo(1.6 * 1.8)
+        expect(form['title_shrink_together']).toBe(true)
+
+        // A big line with descenders above a gap widens every gap
+        cover.apply_title_lines(form, [{text: 'Temptations'}, {text: 'and', small: true},
+            {text: 'Trespasses'}])
+        expect(form['title_spacing']).toBeCloseTo(1.6 * 2.6)
+
+        // Two lines leave the third empty, at the one-line size
+        cover.apply_title_lines(form, [{text: 'Jesus Heals'}, {text: 'at Peter’s House', small: true}])
+        expect([form['title3'], form['title3_size']]).toEqual(['', 1.4])
     })
 
     // A picture story's title, subtitle and author are in its own font for every style, while
@@ -721,6 +782,19 @@ describe('presets', () => {
         blueprint.cover!.title_custom = true
         cover.apply_name_to_cover(blueprint)
         expect(blueprint.cover!.form[COVER_TITLE_KEY]).toBe('New name')
+    })
+
+    // A picture story's title laid out in lines goes back to one line when it follows a rename,
+    // as its breaks were made for the story's heading
+    it('puts a laid-out title back on one line when it follows the name', async () => {
+        const cover = await load_cached()
+        const blueprint = await design_with_cover({title_custom: false}, {name: 'My stories'})
+        cover.apply_title_lines(blueprint.cover!.form, [{text: 'The', small: true},
+            {text: 'Greatest'}, {text: 'in the Kingdom', small: true}])
+        cover.apply_name_to_cover(blueprint)
+        const form = blueprint.cover!.form
+        expect([form['title1'], form['title2'], form['title3'], form['title1_size']])
+            .toEqual(['My stories', '', '', 1.4])
     })
 
     // A title the wizard put in capitals stays in capitals as it follows the name

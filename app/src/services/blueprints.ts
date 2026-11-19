@@ -1,7 +1,8 @@
 
 import {PassageReference, books_ordered} from '@gracious.tech/fetch-client'
 import {cloneDeep} from 'lodash-es'
-import {make_blueprint_schema, prose_to_text} from 'paper-bible-typst'
+import {make_blueprint_schema, prose_to_text, get_cover_title_from_form, COVER_TITLE_KEY}
+    from 'paper-bible-typst'
 import {get_service, get_common_sizes} from 'printing-services'
 
 import {content} from '@/services/content'
@@ -611,6 +612,28 @@ export function followed_cover_title(name:string, current:string, bible:string|u
     // Capitals means letters that have case, none of them lower case
     const capitals = current !== current.toLowerCase() && current === current.toUpperCase()
     return capitals ? title_capitals(name, bible) : name
+}
+
+
+// The size a cover's title is seeded at when it's one line: bigger than bookcover's default
+// (title1_size multiplies a base size proportional to the trim height, and the template shrinks
+// an over-wide line to fit the front, so raising it can't overflow)
+export const COVER_TITLE_SIZE = 1.4
+
+
+// The cover form fields a rename of its design writes when the title follows it: the new name
+// as the first title line (see followed_cover_title), and a picture story's title laid out over
+// several lines (see story_titles.ts) back on that one line at the one-line size, since its
+// breaks were made for the story's heading, not the new name
+export function followed_cover_fields(form:Record<string, unknown>, name:string,
+        bible:string|undefined):Record<string, unknown>{
+    const fields:Record<string, unknown> = {
+        [COVER_TITLE_KEY]: followed_cover_title(name, get_cover_title_from_form(form), bible),
+    }
+    if (form['title2'] || form['title3']){
+        Object.assign(fields, {title2: '', title3: '', title1_size: COVER_TITLE_SIZE})
+    }
+    return fields
 }
 
 

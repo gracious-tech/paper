@@ -10,7 +10,8 @@ import {content} from '@/services/content'
 import {get_default_blueprint, default_title, default_subtitle, title_capitals,
     font_default_for_bibles, replace_missing_bibles, default_bible} from '@/services/blueprints'
 import {auto_binding} from '@/services/binding_advice'
-import {seed_cover_preset} from '@/services/cover'
+import {seed_cover_preset, apply_title_lines} from '@/services/cover'
+import {story_title_lines} from '@/services/story_titles'
 import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_reference_label, story_canonical_cmp,
@@ -20,6 +21,7 @@ import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_imag
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
     from '@/services/types'
 import type {Story} from '@/services/stories'
+import type {StoryTitleLine} from '@/services/story_titles'
 import type {Translate} from '@/services/i18n'
 import type {CoverPreset} from '@/services/cover'
 
@@ -111,7 +113,8 @@ const wizard_draft_schema = z.object({
     bibles: z.array(z.string()).catch([]),
     service_id: z.string().nullable().catch(null),
     size_id: z.string().nullable().catch(null),
-    cover: z.enum(['photo', 'pattern', 'icon', 'minimal']).nullable().catch(null),
+    cover: z.enum(['photo', 'pattern', 'icon', 'minimal', 'full_front', 'two_thirds', 'painted'])
+        .nullable().catch(null),
 }) satisfies z.ZodType<NewDesignDraft>
 
 
@@ -311,7 +314,7 @@ export function is_wizard_step_valid(draft:NewDesignDraft, step:WizardStep):bool
     if (step === 'print'){
         return draft.service_id !== null && draft.size_id !== null
     }
-    return draft.cover !== null
+    return draft.cover !== null && wizard_cover_ids(draft).includes(draft.cover)
 }
 
 
@@ -358,21 +361,30 @@ export function wizard_type_label(id:NewDesignType, t:Translate):
 
 // Display label per cover style — hoisted out of NewDesignCover.vue for the same reason as
 // wizard_type_label() above. A picture story's or illustrated Bible's styles all show its own
-// picture, so they're named by where they place it (see PHOTO_COVERAGE in cover.ts)
-export function wizard_cover_label(id:NewDesignCover, type:NewDesignType|null,
-        t:Translate):string{
-    const labels:Record<NewDesignCover, string> = wizard_type_pictured(type) ? {
-        photo: t("svc.wizard.cover_full_front"),
-        pattern: t("svc.wizard.cover_two_thirds"),
-        icon: t("svc.wizard.cover_painted"),
-        minimal: t("svc.wizard.cover_minimal"),
-    } : {
+// picture, so they're named by where they place it (see PICTURE_COVERAGE in cover.ts)
+export function wizard_cover_label(id:NewDesignCover, t:Translate):string{
+    const labels:Record<NewDesignCover, string> = {
         photo: t("common.photo"),
         pattern: t("svc.wizard.cover_pattern"),
         icon: t("common.icon"),
         minimal: t("svc.wizard.cover_minimal"),
+        full_front: t("svc.wizard.cover_full_front"),
+        two_thirds: t("svc.wizard.cover_two_thirds"),
+        painted: t("svc.wizard.cover_painted"),
     }
     return labels[id]
+}
+
+
+// The cover styles a draft is offered: a picture story's or illustrated Bible's own, which show
+// its picture, or a regular design's, plus minimal ink when printing at home
+export function wizard_cover_ids(draft:NewDesignDraft):NewDesignCover[]{
+    const ids:NewDesignCover[] = wizard_type_pictured(draft.type)
+        ? ['full_front', 'two_thirds', 'painted'] : ['photo', 'pattern', 'icon']
+    if (draft.service_id === 'home'){
+        ids.push('minimal')
+    }
+    return ids
 }
 
 
@@ -529,6 +541,17 @@ export function wizard_auto_title(draft:NewDesignDraft, first_story:Story|null =
 // a picture story's, which reads more easily for children as written
 function wizard_title_case(draft:NewDesignDraft, title:string, bible:string|undefined):string{
     return draft.type === 'picture_story' ? title : title_capitals(title, bible)
+}
+
+
+// The lines a picture story's automatic title is laid out in (see story_titles.ts), or null for
+// any other draft, a title the user has edited, or a heading with no layout
+export async function wizard_title_lines(draft:NewDesignDraft, first_story:Story|null)
+        :Promise<StoryTitleLine[]|null>{
+    if (draft.type !== 'picture_story' || draft.title !== null || !first_story){
+        return null
+    }
+    return story_title_lines(first_story, preset_blueprint(draft).bibles[0])
 }
 
 
@@ -700,6 +723,11 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         } else {
             blueprint.cover.form[COVER_TITLE_KEY] = wizard_title_case(draft,
                 get_cover_title(blueprint.cover), blueprint.bibles[0])
+            // A picture story's heading laid out in lines where it has a layout
+            const lines = await wizard_title_lines(draft, first_story)
+            if (lines){
+                apply_title_lines(blueprint.cover.form, lines)
+            }
         }
         blueprint.cover.form['subtitle'] = wizard_subtitle(draft, first_story)
     }

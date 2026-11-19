@@ -9,9 +9,14 @@ import {describe, it, expect, beforeEach, vi} from 'vitest'
 import {reset_content, set_books, set_translations} from './stubs/content'
 
 
-// The cover preset and the predefined stories are stand-ins (they render or fetch)
+// The cover preset, the predefined stories and their title layouts are stand-ins (they render
+// or fetch)
 vi.mock('@/services/cover', () => ({
     seed_cover_preset: vi.fn((preset:string) => ({preset, title_custom: false, form: {}})),
+    apply_title_lines: vi.fn(),
+}))
+vi.mock('@/services/story_titles', () => ({
+    story_title_lines: vi.fn(async () => null),
 }))
 vi.mock('@/services/stories', () => ({
     STORY_COLLECTION: 'wildbible',
@@ -44,12 +49,13 @@ import {
     build_new_blueprint, clean_wizard_draft, fit_subtitle_lines, get_default_draft,
     is_wizard_step_valid, read_wizard_state, type_preset_image, wizard_auto_title,
     wizard_cover_photo, wizard_first_story, wizard_subtitle_lines, wizard_subtitle,
-    wizard_auto_subtitle,
+    wizard_auto_subtitle, wizard_cover_ids, wizard_cover_label,
 } from '@/services/new_design'
-import {seed_cover_preset} from '@/services/cover'
+import {seed_cover_preset, apply_title_lines} from '@/services/cover'
 import {story_reference_label} from '@/services/stories'
+import {story_title_lines} from '@/services/story_titles'
 
-import type {DraftPassage, NewDesignDraft} from '@/services/new_design'
+import type {DraftPassage, NewDesignCover, NewDesignDraft} from '@/services/new_design'
 import type {ContentPictureStory} from '@/services/types'
 
 
@@ -227,6 +233,30 @@ describe('is_wizard_step_valid', () => {
         expect(is_wizard_step_valid(draft({type: 'regular'}), 'type')).toBe(true)
     })
 
+    // A picture story or illustrated Bible is offered its own cover styles, a regular design
+    // its own, and minimal ink only when printing at home
+    it('accepts only a cover style the draft is offered', () => {
+        const valid = (overrides:Partial<NewDesignDraft>) =>
+            is_wizard_step_valid(draft(overrides), 'cover')
+        expect(wizard_cover_ids(draft({type: 'regular', service_id: 'lulu'})))
+            .toEqual(['photo', 'pattern', 'icon'])
+        expect(wizard_cover_ids(draft({type: 'picture_story', service_id: 'home'})))
+            .toEqual(['full_front', 'two_thirds', 'painted', 'minimal'])
+        expect(wizard_cover_ids(draft({type: 'illustrated', service_id: 'lulu'})))
+            .toEqual(['full_front', 'two_thirds', 'painted'])
+        expect(valid({type: 'regular', cover: 'icon'})).toBe(true)
+        expect(valid({type: 'regular', cover: 'painted'})).toBe(false)
+        expect(valid({type: 'picture_story', cover: 'painted'})).toBe(true)
+        expect(valid({type: 'picture_story', cover: 'icon'})).toBe(false)
+        expect(valid({type: 'regular', cover: 'minimal', service_id: 'lulu'})).toBe(false)
+        expect(valid({type: 'regular', cover: null})).toBe(false)
+        // Each style has a label of its own
+        const t = (key:string) => key
+        const labels = ['photo', 'pattern', 'icon', 'minimal', 'full_front', 'two_thirds',
+            'painted'].map(id => wizard_cover_label(id as NewDesignCover, t as never))
+        expect(new Set(labels).size).toBe(labels.length)
+    })
+
     it('takes an illustrated Bible\'s books whatever mode the books step was last left in', () => {
         const passages = {book_mode: 'passages' as const, passages: [line('l1', 'jhn')]}
         expect(is_wizard_step_valid(draft({type: 'illustrated', ...passages}), 'books'))
@@ -266,11 +296,11 @@ describe('illustrated Bibles', () => {
 
     it('illustrates a photo cover with a picture in its style, as no picture story', async () => {
         const illustrated = draft({type: 'illustrated', illustration_style: 'wildbible',
-            books: ['mrk'], cover: 'photo'})
+            books: ['mrk'], cover: 'full_front'})
         expect(await wizard_cover_photo(illustrated))
             .toEqual({kind: 'url', url: 'img:wildbible:mrk'})
         await build_new_blueprint(illustrated)
-        expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith('photo', expect.anything(),
+        expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith('full_front', expect.anything(),
             {kind: 'url', url: 'img:wildbible:mrk'}, false)
         // Nothing to take one from before a style is chosen
         expect(await wizard_cover_photo(draft({type: 'illustrated', books: ['mrk']}))).toBe(null)
@@ -284,7 +314,7 @@ describe('build_new_blueprint', () => {
     it('gives a picture story\'s covers its first story\'s image, but minimal ink', async () => {
         const stories = {type: 'picture_story' as const, book_mode: 'books' as const,
             stories: ['mrk_4:1-9', 'mrk_1:1-8'], service_id: 'home'}
-        for (const cover of ['photo', 'pattern', 'icon'] as const){
+        for (const cover of ['full_front', 'two_thirds', 'painted'] as const){
             await build_new_blueprint(draft({...stories, cover}))
             expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith(cover,
                 expect.anything(), {kind: 'url', url: 'img:mrk_1:1-8'}, true)
@@ -318,7 +348,7 @@ describe('build_new_blueprint', () => {
     })
 
     it('titles a picture story\'s cover by its first story\'s heading and reference', async () => {
-        const stories = draft({type: 'picture_story', book_mode: 'books', cover: 'photo',
+        const stories = draft({type: 'picture_story', book_mode: 'books', cover: 'full_front',
             stories: ['mrk_4:1-9', 'mrk_1:1-8']})
         vi.mocked(seed_cover_preset).mockImplementationOnce(
             (kind:string) => ({preset: kind, title_custom: false, form: {title1: 'Heading'}}) as never)
@@ -334,6 +364,26 @@ describe('build_new_blueprint', () => {
             expect(wizard_auto_subtitle({...stories, stories: []})).toBe('')
         } finally {
             vi.mocked(story_reference_label).mockImplementation(() => '')
+        }
+    })
+
+    // A picture story's automatic title is laid out in lines where its heading has a layout,
+    // while one the user typed stays as typed
+    it('lays a picture story\'s automatic title out in lines', async () => {
+        const lines = [{text: 'The', small: true}, {text: 'Sower'}]
+        vi.mocked(story_title_lines).mockResolvedValue(lines)
+        try {
+            const stories = draft({type: 'picture_story', book_mode: 'books', cover: 'full_front',
+                stories: ['mrk_4:1-9'], bibles: ['eng_bsb']})
+            const form = (await build_new_blueprint(stories)).cover!.form
+            expect(vi.mocked(apply_title_lines)).toHaveBeenLastCalledWith(form, lines)
+            expect(vi.mocked(story_title_lines)).toHaveBeenLastCalledWith(
+                expect.objectContaining({id: 'mrk_4:1-9'}), 'eng_bsb')
+            vi.mocked(apply_title_lines).mockClear()
+            await build_new_blueprint({...stories, title: 'My own'})
+            expect(vi.mocked(apply_title_lines)).not.toHaveBeenCalled()
+        } finally {
+            vi.mocked(story_title_lines).mockResolvedValue(null)
         }
     })
 
@@ -403,7 +453,7 @@ describe('build_new_blueprint', () => {
         expect(auto.cover!.title_custom).toBe(false)
         expect(auto.cover!.form['title1']).toBe('JOHN 1')
         preset('The Sower')
-        const story = await build_new_blueprint(draft({type: 'picture_story', cover: 'photo',
+        const story = await build_new_blueprint(draft({type: 'picture_story', cover: 'full_front',
             stories: ['mrk_4:1-9']}))
         expect(story.cover!.form['title1']).toBe('The Sower')
         // The design's own name stays blank either way, so it's listed by its content

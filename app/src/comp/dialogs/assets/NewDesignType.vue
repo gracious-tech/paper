@@ -110,10 +110,14 @@ const illustrated_image = computed(() => styles.value[0]?.sample.fallback)
 
 // Set the chosen type and always notify the parent, even if re-selecting the same type
 // (the parent auto-advances on this event rather than on a `draft.type` value change, since
-// picking the same type twice in a row wouldn't otherwise trigger a watcher). The step stays
-// mounted while the wizard moves on, so the illustrated card's style cards are closed here when
-// another type is chosen, rather than still showing on coming back
+// picking the same type twice in a row wouldn't otherwise trigger a watcher). A different type
+// is offered different cover styles, so its cover is chosen again. The step stays mounted while
+// the wizard moves on, so the illustrated card's style cards are closed here when another type is
+// chosen, rather than still showing on coming back
 const select = (id:NewDesignType) => {
+    if (draft.type !== id){
+        draft.cover = null
+    }
     draft.type = id
     expanded.value = id === 'illustrated'
     emit('select')

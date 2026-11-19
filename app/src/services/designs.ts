@@ -6,14 +6,14 @@ import {collection, doc, query, where, orderBy, onSnapshot, getDoc, setDoc, upda
     from 'firebase/firestore'
 import type {DocumentData, QuerySnapshot, Unsubscribe} from 'firebase/firestore'
 import {split_blueprint_doc, join_blueprint_doc, resolve_design_name, get_cover_title,
-    COVER_TITLE_KEY, SCHEMA_VERSION} from 'paper-bible-typst'
+    SCHEMA_VERSION} from 'paper-bible-typst'
 
 import {firestore} from '@/services/firebase'
 import {api} from '@/services/api'
 import {signed_in_user} from '@/services/auth'
 import {blue, state, health, estimated_pages, welcome_seen} from '@/services/state'
 import {clean_blueprint, gen_content_name, content_preview, get_default_blueprint,
-    replace_missing_bibles, set_last_used_bible, followed_cover_title} from '@/services/blueprints'
+    replace_missing_bibles, set_last_used_bible, followed_cover_fields} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 import {report_error} from '@/services/errors'
 import {translate} from '@/services/i18n'
@@ -625,11 +625,13 @@ export async function rename_design(id:string, name:string):Promise<void>{
     const cover = blueprint['cover'] as CoverConfig|null|undefined
     const updates:Record<string, unknown> = {name: trimmed}
     if (trimmed && cover && !cover.title_custom){
-        // In capitals if the title it replaces was, as apply_name_to_cover() does
+        // The fields apply_name_to_cover() writes (in capitals if the title it replaces was)
         const bibles = blueprint['bibles']
         const bible = Array.isArray(bibles) && typeof bibles[0] === 'string' ? bibles[0] : undefined
-        updates[`blueprint.cover.form.${COVER_TITLE_KEY}`] =
-            followed_cover_title(trimmed, get_cover_title(cover), bible)
+        const fields = followed_cover_fields(cover.form, trimmed, bible)
+        for (const [key, value] of Object.entries(fields)){
+            updates[`blueprint.cover.form.${key}`] = value
+        }
         updates['save_token'] = generate_token()
         updates['modified'] = serverTimestamp()
     }

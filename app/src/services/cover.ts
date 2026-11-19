@@ -17,7 +17,7 @@ import {make_blank_form_values, asset_path, BACKGROUNDS_DIR, BG_PREVIEW_DIR,
 import {cover_bg_key, cover_form_for_render, cover_render_key, doc_has_copyright,
     cover_typst_substitutions, COPYRIGHT_MARKER, resolve_reading_trim, convert_unit,
     COVER_TITLE_KEY, design_assets_prefix, to_version_asset, to_design_asset, asset_basename,
-    sniff_image_mime, cover_prints_split, get_cover_title} from 'paper-bible-typst'
+    sniff_image_mime, cover_prints_split} from 'paper-bible-typst'
 
 import {firebase_storage} from '@/services/firebase'
 import {ASSETS_PREFIX} from '@/services/typst'
@@ -26,20 +26,24 @@ import {page_count_guess} from '@/services/state'
 import {content} from '@/services/content'
 import {custom_fonts} from '@/services/custom_fonts'
 import {default_cover_icon} from '@/services/icons'
-import {get_passages, default_title, picture_story_cover_font, followed_cover_title}
-    from '@/services/blueprints'
+import {get_passages, default_title, picture_story_cover_font, followed_cover_fields,
+    COVER_TITLE_SIZE} from '@/services/blueprints'
 
 import type {BorderId, EmbedFormState} from 'bookcover-core'
 import type {CustomFont} from 'typst-fonts'
 import type {PmDoc} from 'paper-bible-typst'
 import type {AssetCopy} from '@/services/design_assets'
+import type {StoryTitleLine} from '@/services/story_titles'
 import type {Blueprint, CoverBgImage, CoverConfig} from '@/services/types'
 import type {CoverWorkerRequest, CoverWorkerResponse, CoverRenderResult, DistributiveOmit}
     from './cover_worker'
 
 
-// The cover styles the new-design wizard seeds ('minimal' is offered for home printing only)
-export type CoverPreset = 'photo'|'pattern'|'icon'|'minimal'
+// The cover styles the new-design wizard seeds: a regular design's ('minimal' is offered for home
+// printing only), and a picture story's or illustrated Bible's own, which show its picture
+export type CoverPreset = RegularPreset|PicturePreset
+export type RegularPreset = 'photo'|'pattern'|'icon'|'minimal'
+export type PicturePreset = 'full_front'|'two_thirds'|'painted'
 
 
 // The embedded cover editor (the bookcover widget) — a separate deployment/origin. Not
@@ -111,13 +115,52 @@ const PRESET_FONT = 'Raleway'
 // other styles' (see default_cover_preset), since its pictures keep their top clear
 const PHOTO_TITLE_MARGIN_TOP = 3
 
-// Where each wizard style places a picture story's or illustrated Bible's own picture: over the
+// A picture story's title above its own picture on the two thirds and painted styles, which
+// start the picture a third of the way down: higher than the other styles', its reference close
+// under it and well clear of the picture (percents of the face's height). bookcover shrinks a
+// title too tall for the band so that the reference keeps this gap above the picture
+const STORY_BAND_MARGINS = {title_margin_top: 1.5, subtitle_margin_top: 2, subtitle_margin_bottom: 5}
+
+// An illustrated Bible's space above the title on the two thirds style: a book's name over its
+// translation is a short block, which at the other styles' space sits low in the band above the
+// picture, the translation close to the picture's edge
+const ILLUSTRATED_BAND_TITLE_MARGIN_TOP = 3
+
+// A picture story's title laid out in lines (see story_titles.ts): the size of its big lines,
+// and of its small ones relative to them. bookcover shrinks them together to fit
+const STORY_TITLE_BIG = 1.6
+const STORY_TITLE_SMALL = 0.6
+
+// The gap under each line of a laid-out title, per unit of that line's size (bookcover's one
+// title_spacing serves every gap, so it's the widest any line needs): room for descenders under
+// a line that has them, less under one that hasn't, and never less than the minimum per unit of
+// the big lines' size
+const STORY_TITLE_GAP_DESCENDERS = 2.6
+const STORY_TITLE_GAP_PLAIN = 1.8
+const STORY_TITLE_GAP_MIN = 1.4
+const DESCENDERS = /[gjpqy,;Q]/
+
+// Where each picture style places a picture story's or illustrated Bible's own picture: over the
 // whole front, over the front's lower two thirds (the title on a plain band above), or inset
-// with painted edges. Minimal ink, for home printing, never shows it
-const PHOTO_COVERAGE:Record<Exclude<CoverPreset, 'minimal'>, string> = {
-    photo: 'front',
-    pattern: 'front_partial',
-    icon: 'painted',
+// with painted edges
+const PICTURE_COVERAGE:Record<PicturePreset, string> = {
+    full_front: 'front',
+    two_thirds: 'front_partial',
+    painted: 'painted',
+}
+
+// The regular style each picture style is drawn as until there's a picture to show (before a
+// story or picture style is chosen), the one it stands in place of among the wizard's cards
+export const PICTURE_PRESET_STAND_IN:Record<PicturePreset, Exclude<RegularPreset, 'minimal'>> = {
+    full_front: 'photo',
+    two_thirds: 'pattern',
+    painted: 'icon',
+}
+
+
+// Whether a cover style is one of the picture styles
+export function is_picture_preset(kind:CoverPreset):kind is PicturePreset{
+    return kind in PICTURE_COVERAGE
 }
 
 // A coloured background's title is a dark shade of that colour: its hue at this lightness, with
@@ -784,6 +827,25 @@ export function dark_shade(hex:string):string {
 }
 
 
+// Set a cover form's title to a picture story's heading laid out in lines (see story_titles.ts):
+// big lines at one size, small ones at a fraction of it, with a gap that clears the deepest line
+// above any gap, all shrunk together by bookcover to fit (title_shrink_together)
+export function apply_title_lines(form:Record<string, unknown>, lines:readonly StoryTitleLine[])
+        :void{
+    // bookcover has three title lines; a layout never has more
+    const sized = lines.slice(0, 3).map(line => ({text: line.text,
+        size: line.small ? STORY_TITLE_BIG * STORY_TITLE_SMALL : STORY_TITLE_BIG}))
+    for (const [i, key] of ['title1', 'title2', 'title3'].entries()){
+        form[key] = sized[i]?.text ?? ''
+        form[`${key}_size`] = sized[i]?.size ?? COVER_TITLE_SIZE
+    }
+    const biggest = Math.max(...sized.map(line => line.size))
+    form['title_spacing'] = Math.max(STORY_TITLE_GAP_MIN * biggest, ...sized.slice(0, -1).map(line =>
+        line.size * (DESCENDERS.test(line.text) ? STORY_TITLE_GAP_DESCENDERS : STORY_TITLE_GAP_PLAIN)))
+    form['title_shrink_together'] = true
+}
+
+
 // The pattern preset's vector background: the book's own design when every passage is from that
 // one book, else the default, so a whole Bible or a Gospels set doesn't take its first book's
 function pattern_bg_vector(blueprint:Blueprint):string {
@@ -796,35 +858,43 @@ function pattern_bg_vector(blueprint:Blueprint):string {
 // photo preset's background — shared by seed_cover_preset() and render_wizard_cover_preview().
 // No I/O: the photo preset only picks a reference here, bytes (a small copy for preview, the
 // original for a real render) are fetched by the caller. `photo` (a picture story's or
-// illustrated Bible's own section image) replaces every style's background but minimal ink's
-// (see PHOTO_COVERAGE), else the photo preset's is a builtin themed to the book.
-// `picture_story` sets the title, subtitle and author fonts to a picture story's own (see
-// picture_story_cover_font) and the icon and minimal styles' icon to a picture story's
+// illustrated Bible's own section image) is the background of the picture styles (see
+// PICTURE_COVERAGE), which without one are drawn as the regular style they stand in for; the
+// photo preset's background is a builtin themed to the book. `picture_story` sets the title,
+// subtitle and author fonts to a picture story's own (see picture_story_cover_font) and the
+// icon and minimal styles' icon to a picture story's
 function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         photo:CoverBgImage|null, picture_story:boolean)
         :{form:Record<string, unknown>, bg_image:CoverBgImage|null} {
+
+    // A picture style's regular counterpart, which sets everything the picture doesn't replace
+    const regular = is_picture_preset(kind) ? PICTURE_PRESET_STAND_IN[kind] : kind
 
     // Base: blank values plus the title from the first passage, its book's icon and a credit
     // blurb (icon preset uses this as-is)
     const form = default_cover_preset(blueprint)
     const passage = get_passages(blueprint)[0]
 
-    // Common to all designs
-    // A bigger front title than bookcover's default: title1_size multiplies a base size that's
-    // proportional to the trim height, and the template shrinks an over-wide line to fit the
-    // front panel, so raising it can't overflow — long titles just scale back down
-    form['title1_size'] = 1.4
+    // Common to all designs: a bigger front title than bookcover's default (see COVER_TITLE_SIZE)
+    form['title1_size'] = COVER_TITLE_SIZE
+
+    // The photo and full front styles' title sits nearer the top (see PHOTO_TITLE_MARGIN_TOP)
+    if (regular === 'photo'){
+        form['title_margin_top'] = PHOTO_TITLE_MARGIN_TOP
+    }
 
     // A picture story's title, subtitle and author in its playful font where the language
     // allows (the spine follows them in bookcover), with a regular-weight subtitle rather than
     // bookcover's bold, which reads as a label at its size. The rear blurb keeps bookcover's
-    // default
+    // default. Text bookcover colours itself is plain black or white, whichever reads better on
+    // what's behind it, rather than a tint taken from the picture
     if (picture_story){
         const font = picture_story_cover_font(blueprint.bibles)
         form['title1_font'] = font
         form['subtitle_font'] = font
         form['author_font'] = font
         form['subtitle_weight'] = 400
+        form['auto_text_tint'] = false
     } else {
         // Otherwise a regular title spaced widely, over a smaller light subtitle spaced a little
         // less (the author follows the subtitle's font). bookcover drops the spacing for scripts
@@ -836,27 +906,31 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         form['subtitle_weight'] = 300
         form['subtitle_size'] = 0.85
         form['subtitle_tracking'] = TRACKING_OPTIONS.wide
-        if (kind === 'photo'){
-            form['title_margin_top'] = PHOTO_TITLE_MARGIN_TOP
-        }
     }
 
-    // A picture story's or illustrated Bible's own picture is the background of every style but
-    // minimal ink, each placing it its own way (see PHOTO_COVERAGE)
-    if (photo && kind !== 'minimal'){
-        form['bg_image_coverage'] = PHOTO_COVERAGE[kind]
+    // A picture story's or illustrated Bible's own picture is the background of the picture
+    // styles, each placing it its own way (see PICTURE_COVERAGE), with the title set higher above
+    // it where it starts a third of the way down (see STORY_BAND_MARGINS and
+    // ILLUSTRATED_BAND_TITLE_MARGIN_TOP)
+    if (photo && is_picture_preset(kind)){
+        form['bg_image_coverage'] = PICTURE_COVERAGE[kind]
+        if (picture_story && kind !== 'full_front'){
+            Object.assign(form, STORY_BAND_MARGINS)
+        } else if (kind === 'two_thirds'){
+            form['title_margin_top'] = ILLUSTRATED_BAND_TITLE_MARGIN_TOP
+        }
         return {form, bg_image: photo}
     }
 
     // The pattern and icon styles' background is tinted per the first included passage's book
     // grouping, with the title in a dark shade of that tint
     const bg_color = passage && BOOK_BG_COLOR[passage.book]
-    if (bg_color && (kind === 'pattern' || kind === 'icon')){
+    if (bg_color && (regular === 'pattern' || regular === 'icon')){
         form['bg_color'] = bg_color
         form['title1_color'] = dark_shade(bg_color)
     }
 
-    if (kind === 'pattern'){
+    if (regular === 'pattern'){
         // Full-cover vector background suited to the book (no icon overlay — the background
         // carries the motif itself) over a gradient of the background colour, with a single line
         // framing the front in the title's colour (else bookcover's automatic colour)
@@ -868,12 +942,12 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         }
         return {form, bg_image: null}
     }
-    if (kind === 'icon' || kind === 'minimal'){
+    if (regular === 'icon' || regular === 'minimal'){
         // The same layout for both: the book's icon at half bookcover's size inside a fret frame
         form['icon_id'] = default_cover_icon(passage?.book, picture_story)
         form['icon_size'] = 0.5
         form['pattern_id'] = BORDER_PATTERN_PREFIX + ICON_FRAME
-        if (kind === 'icon'){
+        if (regular === 'icon'){
             // Icon and frame in the title's colour (else bookcover's automatic colours), on a
             // gradient of the background colour
             if (bg_color){
@@ -889,7 +963,7 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         }
         return {form, bg_image: null}
     }
-    if (kind === 'photo'){
+    if (regular === 'photo'){
         // A background themed to the first included passage's book, falling back to a fixed
         // default when there isn't one, across the whole spread unless its subject would then
         // miss the front
@@ -915,14 +989,14 @@ export function seed_cover_preset(kind:CoverPreset, blueprint:Blueprint,
 
 
 // Carry a design's name through to the cover's printed title, unless the user has set that
-// title themselves, in capitals if the title was (see followed_cover_title). A blank name is
-// skipped — it would wipe the cover's title rather than track it (what the name falls back to
-// *is* the cover title, see resolve_design_name)
+// title themselves, in capitals if the title was, and on one line (see followed_cover_fields).
+// A blank name is skipped — it would wipe the cover's title rather than track it (what the name
+// falls back to *is* the cover title, see resolve_design_name)
 export function apply_name_to_cover(blueprint:Blueprint):void{
     const name = blueprint.name.trim()
     if (name && blueprint.cover && !blueprint.cover.title_custom){
-        blueprint.cover.form[COVER_TITLE_KEY] = followed_cover_title(name,
-            get_cover_title(blueprint.cover), blueprint.bibles[0])
+        Object.assign(blueprint.cover.form,
+            followed_cover_fields(blueprint.cover.form, name, blueprint.bibles[0]))
     }
 }
 
@@ -935,13 +1009,18 @@ export function apply_name_to_cover(blueprint:Blueprint):void{
 // builtin's id (render_cover passes it), so they match what the real cover will get
 export async function render_wizard_cover_preview(kind:CoverPreset, blueprint:Blueprint,
         photo:CoverBgImage|null = null, picture_story = false,
-        text:{title:string, subtitle:string}|null = null):Promise<string> {
+        text:{title:string, subtitle:string, lines?:readonly StoryTitleLine[]|null}|null = null)
+        :Promise<string> {
     const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
     // The wizard's own title and subtitle fields rather than anything on the blueprint, set on
-    // the seeded cover the same way (see build_new_blueprint)
+    // the seeded cover the same way (see build_new_blueprint), the title laid out in lines when
+    // it's a picture story's heading
     if (text){
         form[COVER_TITLE_KEY] = text.title
         form['subtitle'] = text.subtitle
+        if (text.lines){
+            apply_title_lines(form, text.lines)
+        }
     }
     const cover:CoverConfig = {form, bg_image, font_families: [], title_custom: false}
     // A builtin previews from bookcover's 800px copy; a collection image has only the one

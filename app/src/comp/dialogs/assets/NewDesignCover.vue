@@ -29,7 +29,7 @@ import {debounce} from 'lodash-es'
 import NewDesignCard from '@/comp/dialogs/assets/NewDesignCard.vue'
 import {wizard_auto_title, wizard_title, wizard_auto_subtitle, wizard_subtitle, wizard_cover_label,
     wizard_first_story, wizard_preview_blueprint, wizard_cover_photo, wizard_subtitle_lines,
-    fit_subtitle_lines} from '@/services/new_design'
+    fit_subtitle_lines, wizard_title_lines, wizard_cover_ids} from '@/services/new_design'
 import {render_wizard_cover_preview} from '@/services/cover'
 
 import type {NewDesignDraft, NewDesignCover} from '@/services/new_design'
@@ -110,16 +110,14 @@ async function render_previews(){
         wizard_cover_photo(draft).catch(log_null)])
     first_story.value = story
     const blueprint = wizard_preview_blueprint(draft, null, story?.story ?? null)
-    // Only the styles currently on offer (minimal ink is for home printing alone)
-    const kinds:NewDesignCover[] = ['photo', 'pattern', 'icon']
-    if (draft.service_id === 'home'){
-        kinds.push('minimal')
-    }
-    await Promise.all(kinds.map(async kind => {
+    // A picture story's automatic title laid out in lines, as the real cover will be
+    const lines = await wizard_title_lines(draft, story?.story ?? null).catch(log_null)
+    // Only the styles currently on offer (see wizard_cover_ids)
+    await Promise.all(wizard_cover_ids(draft).map(async kind => {
         try {
             const svg = await render_wizard_cover_preview(kind, blueprint, photo,
                 draft.type === 'picture_story', {title: wizard_title(draft, story?.story ?? null),
-                subtitle: wizard_subtitle(draft, story?.story ?? null)})
+                subtitle: wizard_subtitle(draft, story?.story ?? null), lines})
             const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}))
             const previous = preview_images[kind]
             preview_images[kind] = url
@@ -153,22 +151,16 @@ onBeforeUnmount(() => {
 })
 
 
-// The offered cover styles (minimal ink only when printing at home) — labels shared with the
-// simple-mode summary row via wizard_cover_label()
-const covers = computed(() => {
-    const ids:NewDesignCover[] = ['photo', 'pattern', 'icon']
-    if (draft.service_id === 'home'){
-        ids.push('minimal')
-    }
-    return ids.map(id => ({id, image: preview_images[id],
-        label: wizard_cover_label(id, draft.type, t), ratio: preview_ratios[id]}))
-})
+// The offered cover styles (see wizard_cover_ids) — labels shared with the simple-mode summary
+// row via wizard_cover_label()
+const covers = computed(() => wizard_cover_ids(draft).map(id => ({id, image: preview_images[id],
+    label: wizard_cover_label(id, t), ratio: preview_ratios[id]})))
 
 
 // If the user went back and switched away from home printing, a minimal-ink choice is no
-// longer valid — clear it so they must choose again
+// longer offered — clear it so they must choose again
 watch(() => draft.service_id, () => {
-    if (draft.cover === 'minimal' && draft.service_id !== 'home'){
+    if (draft.cover && !wizard_cover_ids(draft).includes(draft.cover)){
         draft.cover = null
     }
 })

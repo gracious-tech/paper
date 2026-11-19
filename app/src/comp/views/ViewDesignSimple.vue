@@ -119,7 +119,7 @@ const cover_summary = computed(() => {
         return title
     }
     const wizard_draft = design_wizard.wizard_draft
-    return wizard_draft?.cover ? wizard_cover_label(wizard_draft.cover, wizard_draft.type, t) : ''
+    return wizard_draft?.cover ? wizard_cover_label(wizard_draft.cover, t) : ''
 })
 
 

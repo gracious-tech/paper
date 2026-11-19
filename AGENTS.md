@@ -272,6 +272,8 @@ paper_bible/
         cover_worker.ts    # The cover render worker
         stories.ts         # The image collection: predefined picture stories (fetch + slide
                             #   assembly), section images, illustrated Bibles' styles + passages
+        story_titles.ts    # Picture stories' cover titles laid out in lines, from one file per
+                            #   language in story_titles/ (see "A picture story's cover title")
         content.ts         # Bible data service (fetch-client via paper-bible-typst), plus
                             #   fetch.bible's translation descriptions for the picker
         bible_details.ts   # The picker's line under each translation: year · literalness ·
@@ -940,13 +942,33 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 - **A picture story's or illustrated Bible's cover is a collection image by url** (`{kind:
   'url'}` in `CoverBgImage`): its first story's section image from the collection's
   `sections.json` (`story_cover_image()` in `stories.ts`) or its style's first picture, with the
-  collection's credit for the copyright statement. Every wizard style but minimal ink shows it,
-  differing only in bookcover's `bg_image_coverage` (`PHOTO_COVERAGE` in `cover.ts`): photo
-  fills the `front`, pattern its lower two thirds (`front_partial`, the title on a plain band
-  above), icon a `painted` inset; their labels follow (`wizard_cover_label()`). Other designs'
-  photo style fills the spread with a stock photo. `url` is the image's
+  collection's credit for the copyright statement. These designs have cover styles of their own
+  (`PicturePreset` in `cover.ts`, offered by `wizard_cover_ids()`), apart from a regular design's
+  photo/pattern/icon, differing only in bookcover's `bg_image_coverage` (`PICTURE_COVERAGE`):
+  full front fills the `front`, two thirds its lower two thirds (`front_partial`, the title on a
+  plain band above), painted a `painted` inset. Until there's a picture (no story or picture style
+  chosen yet) each is drawn as the regular style it stands in for (`PICTURE_PRESET_STAND_IN`).
+  Choosing a different type clears the draft's cover, since it's offered other styles. Other
+  designs' photo style fills the spread with a stock photo. `url` is the image's
   `full.jpg` and `preview_url` its `decent.jpg`, which previews
   and the wizard cards load instead
+- **A picture story's cover title is its first story's heading laid out in lines**: big lines
+  for its distinctive words, small ones for lead-ins and joins ("~The | Greatest | ~in the
+  Kingdom"), chosen story by story and stored in `app/src/services/story_titles/<lang>.json`
+  (ISO 639-3, by story id, a list of `{text, small?}` lines). Only the breaks are stored:
+  `apply_title_lines()` (`cover.ts`) sets big lines at 1.6, small at 0.6 of that, and a gap
+  that clears the deepest line above any gap, and bookcover's `title_shrink_together` fits them,
+  so a layout holds at any book size. A language without a file uses English's, since headings
+  are English until translated, and a layout applies only while its lines join (with spaces)
+  into the story's heading, so a reworded heading falls back to one line rather than printing
+  stale text. The wizard lays out only a title it set automatically. A rename the title follows
+  puts it back on one line (`followed_cover_fields()`). Every picture-story cover also has
+  `auto_text_tint: false` (black or white text, not a tint from the picture), and on the two
+  thirds and painted styles a higher title with its reference clear of the picture
+  (`STORY_BAND_MARGINS`); an illustrated Bible's two thirds style only sets its title a little
+  higher (`ILLUSTRATED_BAND_TITLE_MARGIN_TOP`).
+  Each layout is checked by `app/tests/story_titles.test.ts`: 1-3 lines, and several lines mix
+  big and small
 - **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's
   `illustrated` type takes books plus a picture style (an image collection, `illustration_style`
   on the draft), and `illustrated_book_passages()` in `stories.ts` makes each section the
