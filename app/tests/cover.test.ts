@@ -594,6 +594,13 @@ describe('presets', () => {
         expect(cover.dark_shade('#ffffff')).toBe('#404040')
     })
 
+    // Yellow and orange would darken to olive, so their shade turns to a warm brown instead
+    it('makes a warm brown shade of yellow and orange rather than olive', async () => {
+        const cover = await load_cached()
+        expect(cover.dark_shade('#fff9c4')).toBe(cover.dark_shade('#ffe0b2'))
+        expect(cover.dark_shade('#fff9c4')).toBe('#663d1a')
+    })
+
     // A picture story's own image replaces the stock photo, but only for the photo style, and
     // fills the front's lower two thirds rather than the whole spread
     it('seeds the photo style with a given photo instead of a stock one', async () => {

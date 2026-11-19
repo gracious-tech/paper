@@ -108,6 +108,14 @@ const PATTERN_FRAME:BorderId = 'line'
 const TITLE_SHADE_LIGHTNESS = 25
 const TITLE_SHADE_MAX_SATURATION = 60
 
+// HSL hues whose dark shade reads as olive rather than yellow (yellow only looks yellow when
+// light), and the hues the title takes instead: amber below the split, green above it. The same
+// idea as bookcover's avoid_olive() for the colours it derives
+const TITLE_SHADE_OLIVE_HUES:[number, number] = [33, 95]
+const TITLE_SHADE_OLIVE_SPLIT = 70
+const TITLE_SHADE_WARM_HUE = 28
+const TITLE_SHADE_COOL_HUE = 120
+
 
 // Fallback background for the wizard's "photo" preset when the first passage's book has no
 // thematic default (or there's no passage yet) — a fixed choice rather than a random stock photo
@@ -197,9 +205,9 @@ const BOOK_COLOR_GROUPS:{books:string[], color:string}[] = [
     {books: ['hos', 'jol', 'amo', 'oba', 'jon', 'mic', 'nam', 'hab', 'zep', 'hag', 'zec', 'mal'],
         color: '#fff9c4'}, // Hosea-Malachi: light yellow
     {books: ['mat', 'mrk', 'luk', 'jhn'], color: '#bbdefb'}, // Matt-John: light blue
-    {books: ['act'], color: '#b2dfdb'}, // Acts: light teal
+    {books: ['act'], color: '#d7ccc8'}, // Acts: warm grey, the one neutral, kept to one book
     {books: ['rom', '1co', '2co', 'gal', 'eph', 'php', 'col', '1th', '2th', '1ti', '2ti', 'tit',
-        'phm'], color: '#d7ccc8'}, // Rom-Philemon: light brown
+        'phm'], color: '#b2dfdb'}, // Rom-Philemon: light teal
     {books: ['heb', 'jas', '1pe', '2pe', '1jn', '2jn', '3jn', 'jud', 'rev'],
         color: '#f8bbd0'}, // Heb-Rev: light pink
 ]
@@ -732,11 +740,15 @@ export function default_cover_preset(blueprint:Blueprint):Record<string, unknown
 }
 
 
-// A dark shade of a hex colour for text on it: the same hue, saturation capped, lightness fixed
-// (see TITLE_SHADE_LIGHTNESS). Done here rather than with bookcover-core's chroma-based helpers,
-// which would bring chroma-js into the main-thread bundle
+// A dark shade of a hex colour for text on it: the same hue (unless that would be olive, see
+// TITLE_SHADE_OLIVE_HUES), saturation capped, lightness fixed (see TITLE_SHADE_LIGHTNESS). Done
+// here rather than with bookcover-core's chroma-based helpers, which would bring chroma-js into
+// the main-thread bundle
 export function dark_shade(hex:string):string {
-    const [hue, sat] = hex_to_hsl(hex)
+    const [own_hue, sat] = hex_to_hsl(hex)
+    const olive = own_hue > TITLE_SHADE_OLIVE_HUES[0] && own_hue < TITLE_SHADE_OLIVE_HUES[1]
+    const hue = !olive ? own_hue
+        : own_hue < TITLE_SHADE_OLIVE_SPLIT ? TITLE_SHADE_WARM_HUE : TITLE_SHADE_COOL_HUE
     const s = Math.min(sat, TITLE_SHADE_MAX_SATURATION) / 100
     const l = TITLE_SHADE_LIGHTNESS / 100
     // Standard HSL to RGB, one channel at a time
