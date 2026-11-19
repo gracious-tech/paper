@@ -111,6 +111,15 @@ const PRESET_FONT = 'Raleway'
 // other styles' (see default_cover_preset), since its pictures keep their top clear
 const PHOTO_TITLE_MARGIN_TOP = 3
 
+// Where each wizard style places a picture story's or illustrated Bible's own picture: over the
+// whole front, over the front's lower two thirds (the title on a plain band above), or inset
+// with painted edges. Minimal ink, for home printing, never shows it
+const PHOTO_COVERAGE:Record<Exclude<CoverPreset, 'minimal'>, string> = {
+    photo: 'front',
+    pattern: 'front_partial',
+    icon: 'painted',
+}
+
 // A coloured background's title is a dark shade of that colour: its hue at this lightness, with
 // saturation capped so the pastels' full saturation doesn't turn garish once dark
 const TITLE_SHADE_LIGHTNESS = 25
@@ -781,8 +790,9 @@ function pattern_bg_vector(blueprint:Blueprint):string {
 // Build the form for the new-design wizard's Photo / Pattern / Icon / Minimal presets, plus the
 // photo preset's background — shared by seed_cover_preset() and render_wizard_cover_preview().
 // No I/O: the photo preset only picks a reference here, bytes (a small copy for preview, the
-// original for a real render) are fetched by the caller. `photo` overrides the photo preset's
-// background (a picture story's own section image), else it's a builtin themed to the book.
+// original for a real render) are fetched by the caller. `photo` (a picture story's or
+// illustrated Bible's own section image) replaces every style's background but minimal ink's
+// (see PHOTO_COVERAGE), else the photo preset's is a builtin themed to the book.
 // `picture_story` sets the title, subtitle and author fonts to a picture story's own (see
 // picture_story_cover_font) and the icon and minimal styles' icon to a picture story's
 function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
@@ -824,6 +834,13 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         if (kind === 'photo'){
             form['title_margin_top'] = PHOTO_TITLE_MARGIN_TOP
         }
+    }
+
+    // A picture story's or illustrated Bible's own picture is the background of every style but
+    // minimal ink, each placing it its own way (see PHOTO_COVERAGE)
+    if (photo && kind !== 'minimal'){
+        form['bg_image_coverage'] = PHOTO_COVERAGE[kind]
+        return {form, bg_image: photo}
     }
 
     // The pattern and icon styles' background is tinted per the first included passage's book
@@ -868,14 +885,8 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         return {form, bg_image: null}
     }
     if (kind === 'photo'){
-        // A picture story's own image fills the front's lower two thirds, leaving the title
-        // above it on a plain band rather than over the illustration
-        if (photo){
-            form['bg_image_coverage'] = 'front_partial'
-            return {form, bg_image: photo}
-        }
-        // Otherwise a full-spread background themed to the first included passage's book,
-        // falling back to a fixed default when there isn't one
+        // A full-spread background themed to the first included passage's book, falling back
+        // to a fixed default when there isn't one
         form['bg_image_coverage'] = 'full'
         const filename = (passage && BOOK_BG_PHOTO[passage.book]) || DEFAULT_BG_PHOTO
         return {form, bg_image: {kind: 'builtin', id: filename}}

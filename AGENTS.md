@@ -937,11 +937,14 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   Renders always pass the id as `image_builtin` so colours come from the baked table: previews
   use `BG_PREVIEW_DIR` (`backgrounds/previews_2700/`) plus `image_max_dpi`, the wizard cards
   `backgrounds/previews_800/`, final output the original `backgrounds/<id>`
-- **A picture story's photo cover is a collection image by url** (`{kind: 'url'}` in
-  `CoverBgImage`): its first story's section image from the collection's `sections.json`
-  (`story_cover_image()` in `stories.ts`), with the collection's credit for the copyright
-  statement. It's seeded as bookcover's `front_partial` coverage (the front's lower two thirds,
-  the title on a plain band above), where a stock photo fills the spread. `url` is the image's
+- **A picture story's or illustrated Bible's cover is a collection image by url** (`{kind:
+  'url'}` in `CoverBgImage`): its first story's section image from the collection's
+  `sections.json` (`story_cover_image()` in `stories.ts`) or its style's first picture, with the
+  collection's credit for the copyright statement. Every wizard style but minimal ink shows it,
+  differing only in bookcover's `bg_image_coverage` (`PHOTO_COVERAGE` in `cover.ts`): photo
+  fills the `front`, pattern its lower two thirds (`front_partial`, the title on a plain band
+  above), icon a `painted` inset; their labels follow (`wizard_cover_label()`). Other designs'
+  photo style fills the spread with a stock photo. `url` is the image's
   `full.jpg` and `preview_url` its `decent.jpg`, which previews
   and the wizard cards load instead
 - **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's

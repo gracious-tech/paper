@@ -39,7 +39,7 @@ import type {CoverBgImage} from '@/services/types'
 
 // Wizard step 5: pick a cover style (seeded as a starting point; refined later in the cover
 // editor). Home printing additionally offers "minimal ink" — a white cover with a black icon
-// and frame
+// and frame. A picture story's or illustrated Bible's other styles all show its own picture
 const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
 
@@ -60,7 +60,8 @@ const title = computed({
     set: (value:string) => {draft.title = value},
 })
 const subtitle = computed({
-    get: () => fit_subtitle_lines(draft.subtitle ?? wizard_auto_subtitle(draft),
+    get: () => fit_subtitle_lines(
+        draft.subtitle ?? wizard_auto_subtitle(draft, first_story.value?.story ?? null),
         subtitle_lines.value),
     set: (value:string) => {draft.subtitle = value},
 })
@@ -118,7 +119,7 @@ async function render_previews(){
         try {
             const svg = await render_wizard_cover_preview(kind, blueprint, photo,
                 draft.type === 'picture_story', {title: wizard_title(draft, story?.story ?? null),
-                subtitle: wizard_subtitle(draft)})
+                subtitle: wizard_subtitle(draft, story?.story ?? null)})
             const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}))
             const previous = preview_images[kind]
             preview_images[kind] = url
@@ -155,20 +156,12 @@ onBeforeUnmount(() => {
 // The offered cover styles (minimal ink only when printing at home) — labels shared with the
 // simple-mode summary row via wizard_cover_label()
 const covers = computed(() => {
-    const items:{id:NewDesignCover, image?:string|undefined, label:string,
-        ratio?:number|undefined}[] = [
-        {id: 'photo', image: preview_images.photo,
-            label: wizard_cover_label('photo', t), ratio: preview_ratios.photo},
-        {id: 'pattern', image: preview_images.pattern,
-            label: wizard_cover_label('pattern', t), ratio: preview_ratios.pattern},
-        {id: 'icon', image: preview_images.icon,
-            label: wizard_cover_label('icon', t), ratio: preview_ratios.icon},
-    ]
+    const ids:NewDesignCover[] = ['photo', 'pattern', 'icon']
     if (draft.service_id === 'home'){
-        items.push({id: 'minimal', image: preview_images.minimal,
-            label: wizard_cover_label('minimal', t), ratio: preview_ratios.minimal})
+        ids.push('minimal')
     }
-    return items
+    return ids.map(id => ({id, image: preview_images[id],
+        label: wizard_cover_label(id, draft.type, t), ratio: preview_ratios[id]}))
 })
 
 

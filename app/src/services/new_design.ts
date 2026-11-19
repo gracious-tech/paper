@@ -54,8 +54,9 @@ export interface NewDesignDraft {
     // by its first item, since the wizard never sets `blueprint.name` (renaming a design is done
     // from the /designs list — see resolve_design_name)
     title:string|null
-    // The cover's printed subtitle: null follows the translations' names (see
-    // wizard_auto_subtitle), '' is deliberately none, anything else is the user's own
+    // The cover's printed subtitle: null follows the translations' names, or a picture story's
+    // reference (see wizard_auto_subtitle), '' is deliberately none, anything else is the user's
+    // own
     subtitle:string|null
     // Which of the two content sources below is used at build. Only the text types offer the
     // passage list: `picture_story` always uses its predefined stories (`stories`), `illustrated`
@@ -356,15 +357,28 @@ export function wizard_type_label(id:NewDesignType, t:Translate):
 
 
 // Display label per cover style — hoisted out of NewDesignCover.vue for the same reason as
-// wizard_type_label() above
-export function wizard_cover_label(id:NewDesignCover, t:Translate):string{
-    const labels:Record<NewDesignCover, string> = {
+// wizard_type_label() above. A picture story's or illustrated Bible's styles all show its own
+// picture, so they're named by where they place it (see PHOTO_COVERAGE in cover.ts)
+export function wizard_cover_label(id:NewDesignCover, type:NewDesignType|null,
+        t:Translate):string{
+    const labels:Record<NewDesignCover, string> = wizard_type_pictured(type) ? {
+        photo: t("svc.wizard.cover_full_front"),
+        pattern: t("svc.wizard.cover_two_thirds"),
+        icon: t("svc.wizard.cover_painted"),
+        minimal: t("svc.wizard.cover_minimal"),
+    } : {
         photo: t("common.photo"),
         pattern: t("svc.wizard.cover_pattern"),
         icon: t("common.icon"),
         minimal: t("svc.wizard.cover_minimal"),
     }
     return labels[id]
+}
+
+
+// Whether a design type's covers show one of its own pictures (see wizard_cover_photo)
+export function wizard_type_pictured(type:NewDesignType|null):boolean{
+    return type === 'picture_story' || type === 'illustrated'
 }
 
 
@@ -525,11 +539,15 @@ export function wizard_title(draft:NewDesignDraft, first_story:Story|null = null
 }
 
 
-// The subtitle the cover gets while the wizard's subtitle field hasn't been edited: the names
-// of the translations the design will print (the default one until some are chosen), one per
-// line, each in capitals by its own language's rules (see title_capitals), as the wizard's
-// styles print an automatic title
-export function wizard_auto_subtitle(draft:NewDesignDraft):string{
+// The subtitle the cover gets while the wizard's subtitle field hasn't been edited: a picture
+// story's first story's reference (as its title is that story's heading, see wizard_auto_title),
+// empty before a story is chosen; else the names of the translations the design will print
+// (the default one until some are chosen), one per line, each in capitals by its own language's
+// rules (see title_capitals), as the wizard's styles print an automatic title
+export function wizard_auto_subtitle(draft:NewDesignDraft, first_story:Story|null = null):string{
+    if (draft.type === 'picture_story'){
+        return first_story ? story_reference_label(first_story) : ''
+    }
     const bibles = preset_blueprint(draft).bibles.filter(id => id)
     return default_subtitle(bibles).split('\n')
         .map((name, i) => title_capitals(name, bibles[i])).join('\n')
@@ -556,11 +574,11 @@ export function fit_subtitle_lines(text:string, max:number):string{
 }
 
 
-// The subtitle the cover is seeded with: the user's own, or the translations' names until the
-// field is edited (cleared means none). Fitted to the field's line limit, since pasted text or
-// a translation dropped after typing can bring more lines than the field's Enter limit allows
-export function wizard_subtitle(draft:NewDesignDraft):string{
-    const text = fit_subtitle_lines(draft.subtitle ?? wizard_auto_subtitle(draft),
+// The subtitle the cover is seeded with: the user's own, or the automatic one until the field
+// is edited (cleared means none). Fitted to the field's line limit, since pasted text or a
+// translation dropped after typing can bring more lines than the field's Enter limit allows
+export function wizard_subtitle(draft:NewDesignDraft, first_story:Story|null = null):string{
+    const text = fit_subtitle_lines(draft.subtitle ?? wizard_auto_subtitle(draft, first_story),
         wizard_subtitle_lines(draft))
     return text.trim().split('\n').map(line => line.trim()).join('\n')
 }
@@ -601,21 +619,22 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
     // left null ("auto") throughout — the Typst render pipeline generates a sensible heading
     // from each item's own reference at compile time (see bible_content.ts)
 
+    // A picture story's first story, whose reference subtitles its cover (see wizard_auto_subtitle)
+    let first_story:Story|null = null
     if (draft.type === 'picture_story'){
         // Predefined stories, in canonical order, each already illustrated (see story_to_slides)
         const [stories, credits] = await Promise.all([fetch_stories(), fetch_image_credits()])
         const selected = new Set(draft.stories)
-        blueprint.content = stories
-            .filter(story => selected.has(story.id))
-            .sort(story_canonical_cmp)
-            .map(story => ({
-                type: 'picture_story',
-                id: generate_token(),
-                title: story.heading,
-                title_subtitle: story_reference_label(story),
-                title_icon: null,
-                slides: story_to_slides(story, STORY_COLLECTION, credits),
-            } as ContentPictureStory))
+        const chosen = stories.filter(story => selected.has(story.id)).sort(story_canonical_cmp)
+        first_story = chosen[0] ?? null
+        blueprint.content = chosen.map(story => ({
+            type: 'picture_story',
+            id: generate_token(),
+            title: story.heading,
+            title_subtitle: story_reference_label(story),
+            title_icon: null,
+            slides: story_to_slides(story, STORY_COLLECTION, credits),
+        } as ContentPictureStory))
     } else if (draft.type === 'illustrated'){
         // Every section of each selected book (canonical order) as a passage of its own, with
         // the style's picture for it. Each book opens under its name in the first translation
@@ -669,10 +688,10 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
     // else its first item (see resolve_design_name/gen_name_auto), so no title on the cover
     // never leaves the design unnamed
     if (draft.cover){
-        // A picture story's or illustrated Bible's photo cover shows one of its own pictures
-        // (all cached by the wizard's earlier steps), else a stock photo themed to the book like
-        // any other design
-        const photo = draft.cover === 'photo' ? await wizard_cover_photo(draft) : null
+        // A picture story's or illustrated Bible's covers show one of its own pictures (all
+        // cached by the wizard's earlier steps), but for minimal ink's; without one the photo
+        // style gets a stock photo themed to the book like any other design
+        const photo = draft.cover !== 'minimal' ? await wizard_cover_photo(draft) : null
         blueprint.cover = seed_cover_preset(draft.cover, blueprint, photo,
             draft.type === 'picture_story')
         if (draft.title !== null){
@@ -682,7 +701,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
             blueprint.cover.form[COVER_TITLE_KEY] = wizard_title_case(draft,
                 get_cover_title(blueprint.cover), blueprint.bibles[0])
         }
-        blueprint.cover.form['subtitle'] = wizard_subtitle(draft)
+        blueprint.cover.form['subtitle'] = wizard_subtitle(draft, first_story)
     }
 
     return blueprint

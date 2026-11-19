@@ -540,6 +540,28 @@ describe('presets', () => {
         expect(cover.seed_cover_preset('icon', empty).form['icon_id']).toBe('game-icons:open-book')
     })
 
+    // A picture story's or illustrated Bible's own picture is every style's background but
+    // minimal ink's: over the whole front, its lower two thirds, or inset with painted edges
+    it('places a book\'s own picture by style', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({content: [{type: 'passage', id: 'p1', book: 'jhn',
+            start_chapter: 1, start_verse: null, end_chapter: 1, end_verse: null} as never]})
+        const photo = {kind: 'url', url: 'https://example.com/full.jpg'} as const
+        const expected = {photo: 'front', pattern: 'front_partial', icon: 'painted'} as const
+        for (const [kind, coverage] of Object.entries(expected)){
+            const seeded = cover.seed_cover_preset(kind as keyof typeof expected, blueprint, photo)
+            expect(seeded.bg_image).toEqual(photo)
+            expect(seeded.form['bg_image_coverage']).toBe(coverage)
+            // Nothing drawn over or round it
+            expect(seeded.form['bg_vector_id']).toBeFalsy()
+            expect(seeded.form['icon_id']).toBeFalsy()
+            expect(seeded.form['pattern_id']).toBeFalsy()
+        }
+        const minimal = cover.seed_cover_preset('minimal', blueprint, photo)
+        expect(minimal.bg_image).toBe(null)
+        expect(minimal.form['icon_color']).toBe('#000000')
+    })
+
     // The pattern style's vector suits its book only when all its passages share that book
     it('picks the pattern style\'s vector by book', async () => {
         const cover = await load_cached()
@@ -600,18 +622,6 @@ describe('presets', () => {
         const cover = await load_cached()
         expect(cover.dark_shade('#fff9c4')).toBe(cover.dark_shade('#ffe0b2'))
         expect(cover.dark_shade('#fff9c4')).toBe('#663d1a')
-    })
-
-    // A picture story's own image replaces the stock photo, but only for the photo style, and
-    // fills the front's lower two thirds rather than the whole spread
-    it('seeds the photo style with a given photo instead of a stock one', async () => {
-        const cover = await load_cached()
-        const photo = {kind: 'url' as const, url: 'https://images.test/wildbible/mrk_1:1/decent.jpg'}
-        const blueprint = make_blueprint({content: []})
-        const seeded = cover.seed_cover_preset('photo', blueprint, photo)
-        expect(seeded.bg_image).toEqual(photo)
-        expect(seeded.form['bg_image_coverage']).toBe('front_partial')
-        expect(cover.seed_cover_preset('pattern', blueprint, photo).bg_image).toBe(null)
     })
 
     // Every style sets a regular Raleway title spaced widely over a smaller, light Raleway
