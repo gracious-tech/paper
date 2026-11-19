@@ -518,7 +518,7 @@ describe('presets', () => {
         expect(icon.form['icon_color']).toBe(icon.form['title1_color'])
         expect(icon.form['pattern_color']).toBe(icon.form['title1_color'])
         expect(icon.form['bg_color_gradient']).toBe(true)
-        expect(icon.form['icon_size']).toBe(0.5)
+        expect(icon.form['icon_size']).toBe(1)
         const photo = cover.seed_cover_preset('photo', blueprint)
         expect(photo.bg_image).toEqual({kind: 'builtin', id: 'earth_whole.jpg'})
         expect(photo.form['bg_image_coverage']).toBe('front')

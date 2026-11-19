@@ -43,7 +43,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         cover_overrides: {
             title1_font: 'Noto Sans', title1_size: 2, title1_color: '#ffffff',
             subtitle_font: 'Noto Sans', subtitle_size: 1.84, subtitle_color: '#ffffff',
-            bg_color: '#73b49f', icon_id: 'mdi:shield-cross-outline', icon_mode: 'center',
+            bg_color: '#73b49f', icon_id: 'mdi:shield-cross-outline', icon_position: 'middle',
             icon_size: 1.05, icon_color: '#ffffff', pattern_id: 'texture', pattern_scale: 2.17,
             bg_vector_id: 'stripes', blurb_bg_color: null,
         },
