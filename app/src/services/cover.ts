@@ -813,9 +813,10 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
 
     if (kind === 'pattern'){
         // Full-cover vector background suited to the book (no icon overlay — the background
-        // carries the motif itself), with a single line framing the front in the title's colour
-        // (else bookcover's automatic colour)
+        // carries the motif itself) over a gradient of the background colour, with a single line
+        // framing the front in the title's colour (else bookcover's automatic colour)
         form['bg_vector_id'] = pattern_bg_vector(blueprint)
+        form['bg_color_gradient'] = true
         form['pattern_id'] = BORDER_PATTERN_PREFIX + PATTERN_FRAME
         if (bg_color){
             form['pattern_color'] = form['title1_color']

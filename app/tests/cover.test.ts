@@ -509,6 +509,7 @@ describe('presets', () => {
             start_chapter: 1, start_verse: null, end_chapter: 1, end_verse: null} as never]})
         const pattern = cover.seed_cover_preset('pattern', blueprint)
         expect(pattern.form['bg_vector_id']).toBe('big-leaves')
+        expect(pattern.form['bg_color_gradient']).toBe(true)
         expect(pattern.bg_image).toBe(null)
         const icon = cover.seed_cover_preset('icon', blueprint)
         expect(icon.form['icon_id']).toBeTruthy()
