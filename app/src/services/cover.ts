@@ -13,7 +13,7 @@ import {ref as storage_ref, uploadBytes, getBytes} from 'firebase/storage'
 import {make_blank_form_values, asset_path, BACKGROUNDS_DIR, BG_PREVIEW_DIR,
     font_families_in_form, find_vector_background, load_vector_background_svg,
     recolor_vector_svg, generate_palette, hex_override_to_hsl, hex_to_hsl, VECTOR_BG_AUTO_COLOR,
-    BORDER_PATTERN_PREFIX} from 'bookcover-core'
+    BORDER_PATTERN_PREFIX, TRACKING_OPTIONS} from 'bookcover-core'
 import {cover_bg_key, cover_form_for_render, cover_render_key, doc_has_copyright,
     cover_typst_substitutions, COPYRIGHT_MARKER, resolve_reading_trim, convert_unit,
     COVER_TITLE_KEY, design_assets_prefix, to_version_asset, to_design_asset, asset_basename,
@@ -102,6 +102,14 @@ const ICON_FRAME:BorderId = 'fret'
 
 // The wizard's "pattern" preset: a single line round its front
 const PATTERN_FRAME:BorderId = 'line'
+
+// The wizard's styles set their title and subtitle in this font (but a picture story's, see
+// picture_story_cover_font). Scripts it lacks fall back to Noto Sans in bookcover
+const PRESET_FONT = 'Raleway'
+
+// The photo style's space above the title, as a percent of the face's height: less than the
+// other styles' (see default_cover_preset), since its pictures keep their top clear
+const PHOTO_TITLE_MARGIN_TOP = 3
 
 // A coloured background's title is a dark shade of that colour: its hue at this lightness, with
 // saturation capped so the pastels' full saturation doesn't turn garish once dark
@@ -791,16 +799,31 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     // proportional to the trim height, and the template shrinks an over-wide line to fit the
     // front panel, so raising it can't overflow — long titles just scale back down
     form['title1_size'] = 1.4
-    // A regular-weight subtitle rather than bookcover's bold, which reads as a label at its size
-    form['subtitle_weight'] = 400
 
     // A picture story's title, subtitle and author in its playful font where the language
-    // allows (the spine follows them in bookcover). The rear blurb keeps bookcover's default
+    // allows (the spine follows them in bookcover), with a regular-weight subtitle rather than
+    // bookcover's bold, which reads as a label at its size. The rear blurb keeps bookcover's
+    // default
     if (picture_story){
         const font = picture_story_cover_font(blueprint.bibles)
         form['title1_font'] = font
         form['subtitle_font'] = font
         form['author_font'] = font
+        form['subtitle_weight'] = 400
+    } else {
+        // Otherwise a regular title spaced widely, over a smaller light subtitle spaced a little
+        // less (the author follows the subtitle's font). bookcover drops the spacing for scripts
+        // it would break apart
+        form['title1_font'] = PRESET_FONT
+        form['title1_weight'] = 400
+        form['title1_tracking'] = TRACKING_OPTIONS.wider
+        form['subtitle_font'] = PRESET_FONT
+        form['subtitle_weight'] = 300
+        form['subtitle_size'] = 0.85
+        form['subtitle_tracking'] = TRACKING_OPTIONS.wide
+        if (kind === 'photo'){
+            form['title_margin_top'] = PHOTO_TITLE_MARGIN_TOP
+        }
     }
 
     // The pattern and icon styles' background is tinted per the first included passage's book

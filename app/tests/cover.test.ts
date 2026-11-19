@@ -614,13 +614,27 @@ describe('presets', () => {
         expect(cover.seed_cover_preset('pattern', blueprint, photo).bg_image).toBe(null)
     })
 
-    // Every style's subtitle is regular weight, not bookcover's bold
-    it('sets every style\'s subtitle in regular weight', async () => {
+    // Every style sets a regular Raleway title spaced widely over a smaller, light Raleway
+    // subtitle, and the photo style puts its title nearer the top
+    it('sets every style\'s title and subtitle in Raleway, spaced', async () => {
         const cover = await load_cached()
         const blueprint = make_blueprint({content: []})
         for (const kind of ['photo', 'pattern', 'icon', 'minimal'] as const){
-            expect(cover.seed_cover_preset(kind, blueprint).form['subtitle_weight']).toBe(400)
+            const form = cover.seed_cover_preset(kind, blueprint).form
+            expect([form['title1_font'], form['title1_weight'], form['title1_tracking']])
+                .toEqual(['Raleway', 400, 0.22])
+            expect([form['subtitle_font'], form['subtitle_weight'], form['subtitle_size'],
+                form['subtitle_tracking']]).toEqual(['Raleway', 300, 0.85, 0.15])
+            expect(form['title_margin_top']).toBe(kind === 'photo' ? 3 : 8)
         }
+    })
+
+    // A picture story keeps its own typography: its font, unspaced, with a regular subtitle
+    it('leaves a picture story\'s typography as it was', async () => {
+        const cover = await load_cached()
+        const form = cover.seed_cover_preset('photo', make_blueprint({content: []}), null, true).form
+        expect([form['subtitle_weight'], form['title1_tracking'], form['subtitle_tracking'],
+            form['title_margin_top']]).toEqual([400, 0, 0, 8])
     })
 
     // A picture story's title, subtitle and author are in its own font for every style, while
@@ -638,8 +652,9 @@ describe('presets', () => {
         const khmer = make_blueprint({content: [], bibles: ['khm_std']})
         expect(fonts(cover.seed_cover_preset('photo', khmer, null, true).form))
             .toEqual(['Noto Sans', 'Noto Sans', 'Noto Sans', default_blurb])
+        const plain = cover.default_cover_preset(blueprint)
         expect(fonts(cover.seed_cover_preset('photo', blueprint).form))
-            .toEqual(fonts(cover.default_cover_preset(blueprint)))
+            .toEqual(['Raleway', 'Raleway', plain['author_font'], plain['blurb_font']])
     })
 
     // A picture story's icon and minimal styles show a bookmarked book whatever its first passage

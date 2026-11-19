@@ -301,10 +301,11 @@ describe('build_new_blueprint', () => {
     it('subtitles the cover with the translations\' names until the field is edited', async () => {
         const subtitle = async (overrides:Partial<NewDesignDraft>) => (await build_new_blueprint(
             draft({cover: 'icon', books: ['jhn'], ...overrides}))).cover!.form['subtitle']
-        expect(await subtitle({})).toBe('eng_bsb local')
+        // In capitals, as the styles print an automatic title
+        expect(await subtitle({})).toBe('ENG_BSB LOCAL')
         expect(await subtitle({bibles: ['eng_bsb', 'spa_rvr']}))
-            .toBe('eng_bsb local\nspa_rvr local')
-        // The user's own, trimmed, and cleared means none
+            .toBe('ENG_BSB LOCAL\nSPA_RVR LOCAL')
+        // The user's own, as typed but trimmed, and cleared means none
         expect(await subtitle({subtitle: ' Pocket Edition '})).toBe('Pocket Edition')
         expect(await subtitle({subtitle: ''})).toBe('')
         // One line per translation, any more joined onto the last

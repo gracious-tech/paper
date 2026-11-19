@@ -526,9 +526,13 @@ export function wizard_title(draft:NewDesignDraft, first_story:Story|null = null
 
 
 // The subtitle the cover gets while the wizard's subtitle field hasn't been edited: the names
-// of the translations the design will print (the default one until some are chosen)
+// of the translations the design will print (the default one until some are chosen), one per
+// line, each in capitals by its own language's rules (see title_capitals), as the wizard's
+// styles print an automatic title
 export function wizard_auto_subtitle(draft:NewDesignDraft):string{
-    return default_subtitle(preset_blueprint(draft).bibles)
+    const bibles = preset_blueprint(draft).bibles.filter(id => id)
+    return default_subtitle(bibles).split('\n')
+        .map((name, i) => title_capitals(name, bibles[i])).join('\n')
 }
 
 
