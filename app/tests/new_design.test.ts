@@ -41,9 +41,9 @@ vi.mock('@/services/stories', () => ({
 
 
 import {
-    build_new_blueprint, clean_wizard_draft, get_default_draft, is_wizard_step_valid,
-    read_wizard_state, type_preset_image, wizard_auto_title, wizard_cover_photo,
-    wizard_first_story,
+    build_new_blueprint, clean_wizard_draft, fit_subtitle_lines, get_default_draft,
+    is_wizard_step_valid, read_wizard_state, type_preset_image, wizard_auto_title,
+    wizard_cover_photo, wizard_first_story, wizard_subtitle_lines,
 } from '@/services/new_design'
 import {seed_cover_preset} from '@/services/cover'
 
@@ -307,8 +307,22 @@ describe('build_new_blueprint', () => {
         // The user's own, trimmed, and cleared means none
         expect(await subtitle({subtitle: ' Pocket Edition '})).toBe('Pocket Edition')
         expect(await subtitle({subtitle: ''})).toBe('')
-        // Two lines at most, as the cover editor allows
-        expect(await subtitle({subtitle: 'One \n Two\nThree'})).toBe('One\nTwo')
+        // One line per translation, any more joined onto the last
+        expect(await subtitle({subtitle: 'One \n Two'})).toBe('One Two')
+        expect(await subtitle({bibles: ['eng_bsb', 'spa_rvr'], subtitle: 'One \n Two\nThree'}))
+            .toBe('One\nTwo Three')
+    })
+
+    it('fits a subtitle to its lines, leaving whitespace alone when it fits', () => {
+        expect(fit_subtitle_lines('One \n', 2)).toBe('One \n')
+        expect(fit_subtitle_lines('One\n\nTwo', 1)).toBe('One Two')
+        expect(fit_subtitle_lines('One\nTwo \n Three', 2)).toBe('One\nTwo Three')
+    })
+
+    it('allows a second subtitle line only with a second translation', () => {
+        expect(wizard_subtitle_lines(draft())).toBe(1)
+        expect(wizard_subtitle_lines(draft({bibles: []}))).toBe(1)
+        expect(wizard_subtitle_lines(draft({bibles: ['eng_bsb', 'spa_rvr']}))).toBe(2)
     })
 
     it('reads a draft from before subtitles as following the translations', () => {

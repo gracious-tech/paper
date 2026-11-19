@@ -7,8 +7,12 @@ div
         | {{ $t("wizard.cover.more_later") }}
     v-text-field(v-model='title' :label='$t("common.title")' density='compact' variant='outlined'
         hide-details class='mb-4')
-    v-textarea(v-model='subtitle' :label='$t("common.subtitle")' rows='2' no-resize
-        density='compact' variant='outlined' hide-details class='mb-6' @keydown='limit_subtitle')
+    //- A second line only with a second translation, for its name
+    v-textarea(v-if='subtitle_lines > 1' v-model='subtitle' :label='$t("common.subtitle")'
+        rows='2' no-resize density='compact' variant='outlined' hide-details class='mb-6'
+        @keydown='limit_subtitle')
+    v-text-field(v-else v-model='subtitle' :label='$t("common.subtitle")' density='compact'
+        variant='outlined' hide-details class='mb-6')
     div.grid
         NewDesignCard(v-for='item of covers' :key='item.id' :image='item.image' :label='item.label'
             :selected='draft.cover === item.id' :ratio='item.ratio' hide_label square
@@ -24,7 +28,8 @@ import {debounce} from 'lodash-es'
 
 import NewDesignCard from '@/comp/dialogs/assets/NewDesignCard.vue'
 import {wizard_auto_title, wizard_title, wizard_auto_subtitle, wizard_subtitle, wizard_cover_label,
-    wizard_first_story, wizard_preview_blueprint, wizard_cover_photo} from '@/services/new_design'
+    wizard_first_story, wizard_preview_blueprint, wizard_cover_photo, wizard_subtitle_lines,
+    fit_subtitle_lines} from '@/services/new_design'
 import {render_wizard_cover_preview} from '@/services/cover'
 
 import type {NewDesignDraft, NewDesignCover} from '@/services/new_design'
@@ -55,11 +60,15 @@ const title = computed({
     set: (value:string) => {draft.title = value},
 })
 const subtitle = computed({
-    get: () => draft.subtitle ?? wizard_auto_subtitle(draft),
+    get: () => fit_subtitle_lines(draft.subtitle ?? wizard_auto_subtitle(draft),
+        subtitle_lines.value),
     set: (value:string) => {draft.subtitle = value},
 })
 
-// Two lines at most, as in the cover editor: Enter does nothing once there's a line break
+// How many lines the subtitle may have (one per translation)
+const subtitle_lines = computed(() => wizard_subtitle_lines(draft))
+
+// Two lines at most, when two are allowed: Enter does nothing once there's a line break
 function limit_subtitle(event:KeyboardEvent){
     if (event.key === 'Enter' && subtitle.value.includes('\n')){
         event.preventDefault()

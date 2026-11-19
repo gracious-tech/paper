@@ -532,12 +532,33 @@ export function wizard_auto_subtitle(draft:NewDesignDraft):string{
 }
 
 
+// How many lines the wizard's subtitle may have: one per translation, so two only when two are
+// chosen (one name per line). More lines can still be added in the cover editor later
+export function wizard_subtitle_lines(draft:NewDesignDraft):number{
+    return draft.bibles.filter(id => id).length > 1 ? 2 : 1
+}
+
+
+// The subtitle's text fitted to `max` lines, any further lines joined onto the last with a space
+// (as a subtitle typed for two translations reads once one is dropped). Whitespace is otherwise
+// left alone, so the field can show this as it's typed
+export function fit_subtitle_lines(text:string, max:number):string{
+    const lines = text.split('\n')
+    if (lines.length <= max){
+        return text
+    }
+    const rest = lines.slice(max - 1).map(line => line.trim()).filter(line => line).join(' ')
+    return [...lines.slice(0, max - 1), rest].join('\n')
+}
+
+
 // The subtitle the cover is seeded with: the user's own, or the translations' names until the
-// field is edited (cleared means none). Two lines at most, as the cover editor allows, since
-// pasted text can bring more than the field's own Enter limit lets through
+// field is edited (cleared means none). Fitted to the field's line limit, since pasted text or
+// a translation dropped after typing can bring more lines than the field's Enter limit allows
 export function wizard_subtitle(draft:NewDesignDraft):string{
-    const text = (draft.subtitle ?? wizard_auto_subtitle(draft)).trim()
-    return text.split('\n').slice(0, 2).map(line => line.trim()).join('\n')
+    const text = fit_subtitle_lines(draft.subtitle ?? wizard_auto_subtitle(draft),
+        wizard_subtitle_lines(draft))
+    return text.trim().split('\n').map(line => line.trim()).join('\n')
 }
 
 
