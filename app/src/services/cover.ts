@@ -946,12 +946,12 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         return {form, bg_image: null}
     }
     if (regular === 'icon' || regular === 'minimal'){
-        // The same layout for both: the book's icon at 0.8x bookcover's size, a little below the
-        // title, inside a fret frame (a picture story's minimal ink has its own frame, see
-        // STORY_MINIMAL_FRAME)
+        // The same layout for both: the book's icon at 0.8x bookcover's size, its top margin
+        // setting it below the middle of the front, inside a fret frame (a picture story's minimal
+        // ink has its own frame, see STORY_MINIMAL_FRAME)
         form['icon_id'] = default_cover_icon(passage?.book, picture_story)
         form['icon_size'] = 0.8
-        form['icon_margin_top'] = 1
+        form['icon_margin_top'] = 10
         const frame = picture_story && regular === 'minimal' ? STORY_MINIMAL_FRAME : ICON_FRAME
         form['pattern_id'] = BORDER_PATTERN_PREFIX + frame
         if (regular === 'icon'){
