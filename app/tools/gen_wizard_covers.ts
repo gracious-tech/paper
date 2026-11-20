@@ -102,9 +102,13 @@ process.env['PLAYWRIGHT_BROWSERS_PATH'] ??= join(REPO_DIR, 'e2e', 'browsers')
 // (both read their environment when imported, so only after it's set)
 const {chromium} = await import('@playwright/test')
 const {createServer} = await import('vite')
+// Its own dependency cache: this server's environment (production services) changes the config's
+// defines, which Vite keys the cache on, so sharing the dev server's would re-optimise it under a
+// running dev server, leaving its pages with two copies of some modules
 const server = await createServer({
     configFile: join(APP_DIR, 'vite.config.mts'),
     root: APP_DIR,
+    cacheDir: join(APP_DIR, 'node_modules', '.vite-tools'),
     logLevel: 'warn',
     server: {port: 5391, strictPort: false},
 })
