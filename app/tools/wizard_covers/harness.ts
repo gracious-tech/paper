@@ -12,7 +12,8 @@ import {load_locale} from '@/services/i18n'
 import {page_count_guess} from '@/services/state'
 import {render_cover_panels} from '@/services/cover'
 import {build_new_blueprint, get_default_draft, wizard_cover_ids} from '@/services/new_design'
-import {fetch_stories, fetch_illustration_styles, story_canonical_cmp} from '@/services/stories'
+import {fetch_stories, fetch_illustration_styles, story_canonical_cmp, STORY_COLLECTION}
+    from '@/services/stories'
 
 import type {NewDesignDraft} from '@/services/new_design'
 import type {CoverConfig} from '@/services/types'
@@ -129,10 +130,10 @@ async function all_combos():Promise<Combo[]>{
         book: 'jhn', start_chapter: 3, start_verse: 1, end_chapter: 3, end_verse: 21}]},
         {kind: 'regular', group: 'passage', book: 'jhn'}, 'John 3:1-21')
 
-    // Picture stories: each story alone
+    // Picture stories: each story alone, illustrated by the stories' collection
     for (const story of [...await fetch_stories()].sort(story_canonical_cmp)){
         add({type: 'picture_story', stories: [story.id]},
-            {kind: 'picture_story', group: 'NT', book: story.book},
+            {kind: 'picture_story', illustration: STORY_COLLECTION, group: 'NT', book: story.book},
             `${story.heading} (${story.id})`)
     }
 
