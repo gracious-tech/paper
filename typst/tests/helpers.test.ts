@@ -247,6 +247,29 @@ describe('emphasize_sentences', () => {
             + ' she asked.')
     })
 
+    // Other scripts' marks end sentences too: Arabic's question mark, so a question isn't run into
+    // the exclamation after it, and fullwidth or Urdu ones
+    it('recognises other scripts\' terminators', () => {
+        expect(emphasize_sentences('«لماذا هكذا؟ إنه كفر!»', null)).toBe(
+            '#text(size: 1.4em, style: "italic")[«لماذا هكذا؟]; '
+            + '#text(size: 1.4em, weight: "bold")[إنه كفر!»];')
+        expect(emphasize_sentences('为什么？走吧！', null)).toBe(
+            '#text(size: 1.4em, style: "italic")[为什么？];#text(size: 1.4em, weight: "bold")[走吧！];')
+        expect(emphasize_sentences('وہ گیا۔ کیوں؟', null)).toBe(
+            'وہ گیا۔ #text(size: 1.4em, style: "italic")[کیوں؟];')
+    })
+
+    // A guillemet closing a quote stays with the sentence it ends, so it takes the same emphasis
+    it('keeps a closing guillemet with its sentence', () => {
+        expect(emphasize_sentences('قال: «قم!» ثم مشى.', null)).toBe(
+            'قال: #text(size: 1.4em, weight: "bold")[«قم!»]; ثم مشى.')
+    })
+
+    // An ASCII semicolon isn't the Greek question mark
+    it('leaves a semicolon alone', () => {
+        expect(emphasize_sentences('He came; he saw.', null)).toBe('He came; he saw.')
+    })
+
     // A quote left open by one call is still open in the next when the same stack is passed
     it('carries quote depth across calls through a shared stack', () => {
         const stack:string[] = []

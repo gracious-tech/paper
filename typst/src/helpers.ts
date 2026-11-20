@@ -63,6 +63,18 @@ export function escape_svg_for_typst(svg:string):string {
 const QUOTE_PAIRS:Record<string, string> = {'“': '”', '‘': '’', '«': '»', '„': '”'}
 const QUOTE_OPENERS = Object.keys(QUOTE_PAIRS).join('')
 
+// What ends a sentence, across scripts: question marks (the Arabic-script ؟, the Greek ;, the
+// fullwidth ？ of Chinese and Japanese), exclamation marks (and the fullwidth ！), and full stops (the
+// fullwidth 。, the Urdu ۔, and the Devanagari dandas ।॥). The Greek question mark is its own
+// character (U+037E), never the ASCII semicolon, which ends no sentence in English
+const QUESTION_MARKS = '?؟\u037E？'
+const EXCLAMATION_MARKS = '!！'
+const TERMINATORS = `.。۔।॥${QUESTION_MARKS}${EXCLAMATION_MARKS}`
+
+// Closing quotes and brackets that stay with the sentence they follow (`“Stop!”`, `«قم!»`)
+const TRAILING_CLOSERS = '"\'’”»›)]'
+
+
 // A stack of expected closers (innermost last), threaded in/out of split_sentences/
 // emphasize_sentences so quote depth can be carried across calls — e.g. one call per
 // picture-story slide, where dialogue that opens on one slide may not close until a later one
@@ -107,13 +119,13 @@ function split_sentences(text:string, quote_stack:QuoteState):{text:string, in_q
         if (ch in QUOTE_PAIRS) {
             quote_stack.push(QUOTE_PAIRS[ch]!)
         }
-        if ('.!?'.includes(ch)) {
+        if (TERMINATORS.includes(ch)) {
             const chunk_in_quote = quote_stack.length > 0
             let j = i + 1
-            while (j < text.length && '.!?'.includes(text[j]!)) {
+            while (j < text.length && TERMINATORS.includes(text[j]!)) {
                 j++
             }
-            while (j < text.length && '"\'’”)]'.includes(text[j]!)) {
+            while (j < text.length && TRAILING_CLOSERS.includes(text[j]!)) {
                 const trailing = text[j]!
                 const trailing_closer = quote_stack[quote_stack.length - 1]
                 if (trailing_closer && trailing === trailing_closer) {
@@ -135,8 +147,9 @@ function split_sentences(text:string, quote_stack:QuoteState):{text:string, in_q
 }
 
 
-// Escape plain text for Typst while auto-emphasizing sentence tone: sentences ending in "?" are
-// italicized and those ending in "!" are emboldened, both enlarged; quoted dialogue that's
+// Escape plain text for Typst while auto-emphasizing sentence tone: sentences ending in a question
+// mark are italicized and those ending in an exclamation mark are emboldened (in any script, see
+// TERMINATORS), both enlarged; quoted dialogue that's
 // neither (e.g. a plain statement) is still enlarged and colored, just without the bold/italic —
 // so a whole quote reads consistently even when only part of it is a question/exclamation. Color
 // (if given) applies to any of the above. Runs on plain text (not Typst markup) so sentence
@@ -159,10 +172,14 @@ export function emphasize_sentences(
         const lead = sentence.match(/^\s*/)![0]
         const core = sentence.slice(lead.length)
         // The sentence's terminator, ignoring trailing quotes/brackets
-        const terminator = core.replace(/["'”’)\]]*$/, '').slice(-1)
+        let end = core.length
+        while (end > 0 && TRAILING_CLOSERS.includes(core[end - 1]!)) {
+            end--
+        }
+        const terminator = core[end - 1] ?? ''
         const escaped = escape_typst(core)
-        const args = terminator === '?' ? ['size: 1.4em', 'style: "italic"']
-            : terminator === '!' ? ['size: 1.4em', 'weight: "bold"']
+        const args = QUESTION_MARKS.includes(terminator) ? ['size: 1.4em', 'style: "italic"']
+            : EXCLAMATION_MARKS.includes(terminator) ? ['size: 1.4em', 'weight: "bold"']
             : in_quote ? ['size: 1.4em']
             : []
         if (args.length && color) {
