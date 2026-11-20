@@ -74,7 +74,7 @@ service firebase.storage {
 
             allow create, update: if request.auth != null
                 && request.auth.uid in design_editors(design_id)
-                && request.resource.contentType == 'image/png'
+                && request.resource.contentType == 'image/jpeg'
                 && request.resource.size < 20 * 1024 * 1024;
         }
 

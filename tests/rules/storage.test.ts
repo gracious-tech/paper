@@ -207,31 +207,31 @@ describe('version_assets', () => {
 
 describe('design_cache', () => {
 
-    const path = 'design_cache/design_main/variant1.png'
+    const path = 'design_cache/design_main/variant1.jpg'
 
     it('lets an editor write a derived variant', async () => {
-        await assertSucceeds(upload(EDITOR, path, 'image/png'))
+        await assertSucceeds(upload(EDITOR, path, 'image/jpeg'))
     })
 
     it('allows overwriting — these are regenerable', async () => {
-        await assertSucceeds(upload(OWNER, path, 'image/png'))
-        await assertSucceeds(upload(OWNER, path, 'image/png'))
+        await assertSucceeds(upload(OWNER, path, 'image/jpeg'))
+        await assertSucceeds(upload(OWNER, path, 'image/jpeg'))
     })
 
     it('denies a stranger', async () => {
-        await assertFails(upload(STRANGER, path, 'image/png'))
+        await assertFails(upload(STRANGER, path, 'image/jpeg'))
     })
 
-    it('pins the type tighter than the other prefixes — PNG only', async () => {
-        // Only ever holds the painted/torn variants the client bakes
-        await assertFails(upload(OWNER, path, 'image/jpeg'))
+    it('pins the type tighter than the other prefixes — JPEG only', async () => {
+        // Only ever holds the painted/torn variants the client bakes, flattened onto white
+        await assertFails(upload(OWNER, path, 'image/png'))
         await assertFails(upload(OWNER, path, 'image/webp'))
         await assertFails(upload(OWNER, path, 'font/otf'))
         await assertFails(upload(OWNER, path, 'text/html'))
     })
 
     it('grants no delete', async () => {
-        await place(path, 'image/png')
+        await place(path, 'image/jpeg')
         await assertFails(deleteObject(ref(storage_for(env, OWNER), path)))
     })
 })
@@ -341,17 +341,17 @@ describe('prefix isolation', () => {
     it('keeps the same basename separate across the three prefixes', async () => {
         // Content-addressed basenames are identical across prefixes by design — the prefix is
         // what carries the lifecycle, so each must be authorised on its own terms
-        await assertSucceeds(upload(OWNER, 'design_assets/design_main/h.png', 'image/png'))
-        await assertSucceeds(upload(OWNER, 'version_assets/design_main/h.png', 'image/png'))
-        await assertSucceeds(upload(OWNER, 'design_cache/design_main/h.png', 'image/png'))
+        await assertSucceeds(upload(OWNER, 'design_assets/design_main/h.jpg', 'image/jpeg'))
+        await assertSucceeds(upload(OWNER, 'version_assets/design_main/h.jpg', 'image/jpeg'))
+        await assertSucceeds(upload(OWNER, 'design_cache/design_main/h.jpg', 'image/jpeg'))
         // The design_assets copy is still overwritable, the version_assets one is not
-        await assertSucceeds(upload(OWNER, 'design_assets/design_main/h.png', 'image/png'))
-        await assertFails(upload(OWNER, 'version_assets/design_main/h.png', 'image/png'))
+        await assertSucceeds(upload(OWNER, 'design_assets/design_main/h.jpg', 'image/jpeg'))
+        await assertFails(upload(OWNER, 'version_assets/design_main/h.jpg', 'image/jpeg'))
     })
 
     it('does not let a design id resolve another design\'s editor set', async () => {
         for (const prefix of ['design_assets', 'version_assets', 'design_cache']){
-            await assertFails(upload(EDITOR, `${prefix}/design_other/h.png`, 'image/png'))
+            await assertFails(upload(EDITOR, `${prefix}/design_other/h.jpg`, 'image/jpeg'))
         }
     })
 })
