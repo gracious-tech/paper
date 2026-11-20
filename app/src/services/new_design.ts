@@ -203,7 +203,7 @@ export function get_default_draft():NewDesignDraft{
 // illustrated has none at all, since it shows its picture styles' own pictures instead. An
 // illustrated Bible opens each book on a title page, then gives each section a page of its own
 // headed by its picture (see illustrated_book_passages). Both picture types frame their title
-// pages in logic squares
+// pages in logic squares. A picture story's title pages always start on the left
 export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blueprint>}[] = [
     {id: 'regular', image: 'standard', diff: {}},
     {id: 'reading', image: 'reading', diff: {
@@ -228,6 +228,7 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
         line_height: 2,
         passage_title: 'titlepage',
         titlepage_frame: 'logic_squares',
+        titlepage_always: 'left',
         running_pages: false,
         running_position: 'footer',
     }},
