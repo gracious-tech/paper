@@ -5,8 +5,8 @@ import type {BorderId} from 'bookcover-core'
 
 // How a passage/picture-story image sits on the page: 'borderless' bleeds to the true page edge;
 // 'padded' stays within the normal page margins with a hard rectangular crop; 'painted'/'torn'
-// are also padded, but the image itself is pre-masked (see app-side image_frame.ts) with an
-// irregular painted-brushstroke/torn-paper transparent edge instead of a hard crop
+// are also padded, but the app crops the image to its space and paints an irregular
+// brushstroke/torn-paper edge onto it, flattened onto white (see framed_images.ts)
 export type ImageStyle = 'borderless'|'padded'|'painted'|'torn'
 
 
@@ -57,6 +57,9 @@ export interface TypstRequest {
     booklet_portrait:boolean
     // How a passage image sits on the page (see Blueprint.image_style)
     image_style:ImageStyle
+    // Whether padded/borderless images are cropped to their space or shown whole (see
+    // Blueprint.image_ratio)
+    image_ratio:'page'|'own'
     // Picture story layout + image-side alternation (see Blueprint.story_layout/story_alternate)
     story_layout:'single'|'grid'
     story_alternate:boolean
@@ -512,6 +515,10 @@ export interface Blueprint {
 
     // Images (global — applies to every passage image; per-passage content is on ContentPassage)
     image_style:ImageStyle
+    // Padded/borderless images' shape: 'page' crops each to fill the space the page gives it,
+    // 'own' shows it whole at its own aspect ratio, as large as fits that space. Painted/torn
+    // images are always shown whole
+    image_ratio:'page'|'own'
 
     // Spacing
     margin_unit:MeasureUnit

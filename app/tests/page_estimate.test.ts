@@ -133,8 +133,9 @@ describe('compile_preview_window', () => {
             {source: {blueprint: snapshot, design_id: 'design_2'}})
         expect(result.signature).toBe(render_signature(snapshot))
         expect(result.share_url).toBe('https://paper.bible/designs/design_2')
-        expect(mocks.resolve_content_for_style).toHaveBeenCalledWith('design_2', DESIGN.content,
-            'plain')
+        expect(mocks.resolve_content_for_style).toHaveBeenCalledWith('design_2',
+            expect.objectContaining({content: DESIGN.content, image_style: 'plain'}),
+            expect.any(Number))
     })
 
     it('leaves images alone and has no share link before a design is open', async () => {

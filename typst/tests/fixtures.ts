@@ -246,6 +246,7 @@ export function make_blueprint(overrides:Partial<Blueprint> = {}):Blueprint {
 
         // Images
         image_style: 'padded',
+        image_ratio: 'page',
 
         // Spacing
         margin_unit: 'mm',
@@ -284,6 +285,7 @@ export function make_request(overrides:Partial<TypstRequest> = {}):TypstRequest 
         running_align: 'center',
         booklet_portrait: false,
         image_style: 'padded',
+        image_ratio: 'page',
         story_layout: 'single',
         story_alternate: false,
         assets: {},

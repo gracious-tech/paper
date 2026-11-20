@@ -2,14 +2,13 @@
 // Decorative painted/torn image borders via canvas masking — ported from gracious-tech/bookcover's
 // generator/src/frame.ts (same technique used for book cover photos). The frame PNG is opaque
 // (white) at its border and transparent in the centre; drawing it with 'destination-out' erases
-// the photo pixels beneath it, leaving an irregular transparent edge. Unlike bookcover's cover use
-// (a fixed-size canvas with an engineered solid background), no background is filled here — the
-// photo is masked at its own pixel size with a fully transparent border, so whatever a page's
-// actual background is (plain white, a custom color, a decorative backdrop) shows through
-// untouched once Typst places the resulting PNG
+// the photo pixels beneath it, leaving an irregular edge, which is then filled with the page's
+// white and saved as an opaque JPEG. Printers flag any transparency left in a PDF (Lulu warns
+// about even fully clear pixels, and flattens a soft edge into a visibly different box)
 
 import {ASSETS_PREFIX} from '@/services/typst'
 
+import type {FramedCrop} from 'paper-bible-typst'
 import type {ImageStyle} from '@/services/types'
 
 
@@ -56,10 +55,15 @@ function make_canvas(width:number, height:number):HTMLCanvasElement|OffscreenCan
 }
 
 
-// Export a canvas' contents as a PNG Blob (handles both canvas types)
-function canvas_png_blob(canvas:HTMLCanvasElement|OffscreenCanvas):Promise<Blob> {
+// JPEG quality for the flattened result: high enough that the painted edge's fine brushwork and
+// the photo stay clean in print
+const JPEG_QUALITY = 0.92
+
+
+// Export a canvas' contents as a JPEG Blob (handles both canvas types)
+function canvas_jpeg_blob(canvas:HTMLCanvasElement|OffscreenCanvas):Promise<Blob> {
     if ('convertToBlob' in canvas) {
-        return canvas.convertToBlob({type: 'image/png'})
+        return canvas.convertToBlob({type: 'image/jpeg', quality: JPEG_QUALITY})
     }
     return new Promise<Blob>((resolve, reject) => {
         canvas.toBlob(blob => {
@@ -68,14 +72,36 @@ function canvas_png_blob(canvas:HTMLCanvasElement|OffscreenCanvas):Promise<Blob>
             } else {
                 reject(new Error('canvas.toBlob returned null'))
             }
-        }, 'image/png')
+        }, 'image/jpeg', JPEG_QUALITY)
     })
 }
 
 
-// Apply a painted/torn frame mask to a photo, at the photo's own pixel size (no crop/resize — the
-// box that ultimately places the result decides how it's fit, see content_passage.ts/
-// content_picture_story.ts's "contain" fit for masked styles).
+// The centred part of a width x height image that a crop keeps (see FramedCrop): cut to exactly
+// its shape, or only shortened to it when taller. The whole image when there's no crop
+export function crop_region(width:number, height:number, crop:FramedCrop|null)
+        :{x:number, y:number, width:number, height:number} {
+    let keep_w = width
+    let keep_h = height
+    if (crop && width / height > crop.ratio) {
+        // Wider than the space: trimmed at the sides when it must fill it exactly
+        if (crop.exact) {
+            keep_w = Math.round(height * crop.ratio)
+        }
+    } else if (crop) {
+        keep_h = Math.round(width / crop.ratio)
+    }
+    keep_w = Math.max(1, keep_w)
+    keep_h = Math.max(1, keep_h)
+    return {x: Math.round((width - keep_w) / 2), y: Math.round((height - keep_h) / 2),
+        width: keep_w, height: keep_h}
+}
+
+
+// Apply a painted/torn frame to a photo: crop it to the shape of the space it'll fill (`crop`, see
+// framed_image_crops in paper-bible-typst) at its own resolution, paint the frame's edge on, and
+// flatten it onto white. Typst then shows it whole in that space (a "contain" fit), so the painted
+// edge is never cut away.
 //
 // The frame is rotated and/or flipped so repeated images in the same document don't all look
 // identical — the full symmetry group of a rectangle (4 rotations × 2 reflection axes) has 8
@@ -97,20 +123,22 @@ function canvas_png_blob(canvas:HTMLCanvasElement|OffscreenCanvas):Promise<Blob>
 // variants use it. Acceptable here since the frame textures are already irregular/organic (some
 // stretch isn't very noticeable) and more per-image variety was preferred over guaranteeing
 // identical proportions on every variant
-export async function apply_image_frame(image:Blob, style:ImageStyle, variant:number):Promise<Blob> {
+export async function apply_image_frame(image:Blob, style:ImageStyle, variant:number,
+        crop:FramedCrop|null):Promise<Blob> {
     if (!is_masked_image_style(style)) {
         return image
     }
 
     const [img_bitmap, frame_blob] = await Promise.all([createImageBitmap(image), fetch_frame(style)])
-    const width = img_bitmap.width
-    const height = img_bitmap.height
+    const region = crop_region(img_bitmap.width, img_bitmap.height, crop)
+    const width = region.width
+    const height = region.height
 
     const canvas = make_canvas(width, height)
     const ctx = (canvas as HTMLCanvasElement).getContext('2d')!
 
-    // Draw the photo at its own size (no cropping — see module comment)
-    ctx.drawImage(img_bitmap, 0, 0, width, height)
+    // The kept part of the photo, pixel for pixel
+    ctx.drawImage(img_bitmap, region.x, region.y, width, height, 0, 0, width, height)
     img_bitmap.close()
 
     // Pick the rotation/flip combo for this variant (see function comment)
@@ -141,5 +169,11 @@ export async function apply_image_frame(image:Blob, style:ImageStyle, variant:nu
     ctx.restore()
     frame_bitmap.close()
 
-    return canvas_png_blob(canvas)
+    // destination-over: white fills in beneath what's left, softly through the edge's partly
+    // erased pixels, so the result is opaque
+    ctx.globalCompositeOperation = 'destination-over'
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, width, height)
+
+    return canvas_jpeg_blob(canvas)
 }

@@ -487,7 +487,7 @@ design_assets/{design_id}/{hash}.{ext}    # what the live design references (ima
 version_assets/{design_id}/{hash}.{ext}   # frozen snapshots shared by every version of the
                                           #   design. Append-only by rule, so a design edit can
                                           #   never change what a published version renders
-design_cache/{design_id}/*.png            # regenerable painted/torn variants, swept at 90d
+design_cache/{design_id}/*.jpg            # regenerable painted/torn variants, swept at 90d
 design_cache/{design_id}/preview_{id}.json  # server previews (gzipped {pages, covers} of
                                           #   SVGs), by the server, swept at 90d
 versions/{version_id}/doc.pdf, cover.pdf  # rendered output only — swept at 365d, then
@@ -815,10 +815,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   server can't take over either
 - **The server can't mask images, so server previews need the client's variants.** Before
   asking, `request_server_preview()` flushes the design (the server reads it from Firestore)
-  and runs `resolve_content_for_style()`, which uploads painted/torn variants as
-  `design_cache/{id}/{style}_v{n}_{hash}.png`. The server finds them by the same numbering
-  (`with_styled_images()` in `preview.ts`, every passage image then every story slide image, in
-  order) and shows an image unmasked where none exists. Server previews are stored gzipped with
+  and runs `resolve_content_for_style()`, which uploads painted/torn variants at
+  `framed_image_path()` (style, number, crop and hash). The server finds them by the same
+  numbering and crops (`with_styled_images()` in `preview.ts`, every passage image then every
+  story slide image, in order, cropped for the page count the client sent) and shows an image
+  unmasked where none exists. Server previews are stored gzipped with
   `Content-Encoding: gzip`; the client also gunzips by magic number, in case whatever served the
   file didn't pass that header on
 - **`footnote.entry` rules only work from the preamble.** A page resolves its footnote area
@@ -991,6 +992,15 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   2", in the book's language, so it gets a title page too, and the preset hides chapter numbers),
   the rest `''`, since the translation's text has its own section headings. The books step
   offers only the books the style illustrates (`fetch_illustration_styles()`)
+- **An image's shape is the design's `image_ratio`, applied in Typst at layout time.** Every image
+  is sized through the preamble's two helpers, never by the generators directly, since an image's
+  shape is only known once Typst reads it. A passage's image and a picture-story slide's image
+  beside text take `pb-image-height()`: half the page (`'page'`), or their own height at full
+  width, cropped to half the page if taller (`'own'`), the text taking the rest. Image-only slides
+  and grid cells take `pb-image()`: cropped to their box, or shown whole in it, kept toward the
+  page edges a borderless one bleeds off. Painted/torn images are cropped to their space in the
+  browser first (`framed_image_crops()`, from the same geometry) and flattened onto white, so
+  Typst always shows them whole
 - **Collection images are built from their best copy and previewed from a smaller one.** Story
   slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't
   known when it's picked, so nothing is capped) and `preview_url` = its `decent.jpg`. Every

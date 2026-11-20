@@ -113,6 +113,37 @@ export function gen_furniture_slots(request:TypstRequest, number:string, heading
 }
 
 
+// The preamble's image helpers, following the design's choice of images' shape
+// (Blueprint.image_ratio). An image's natural size gives only its shape, so whatever resolution
+// it declares doesn't matter.
+// pb-image-height(path, width, max): how tall an image is shown at `width`, for the images that
+// take their own space at the top or bottom of a page (passages', picture-story slides with
+// text): `max` with the page's ratio, or the image's own height at that width, cropped to `max`
+// if taller, with its own. Needs context.
+// pb-image(path, width, height, alignment): an image filling a fixed box of that size (an
+// image-only slide, a grid cell, see gen_box_image in helpers.ts): cropped to the box with the
+// page's ratio, or shown whole, as large as fits and aligned within the box, with its own
+function gen_image_fill(ratio:'page'|'own'):string {
+    if (ratio === 'page') {
+        return `#let pb-image-height(path, width, max) = max
+#let pb-image(path, width, height, alignment) = block(width: width, height: height,
+    image(path, width: 100%, height: 100%, fit: "cover"))`
+    }
+    return `#let pb-image-height(path, width, max) = {
+    let natural = measure(image(path))
+    calc.min(width * (natural.height / natural.width), max)
+}
+#let pb-image(path, width, height, alignment) = block(width: width, height: height,
+    layout(size => {
+        let natural = measure(image(path))
+        let scale = calc.min(size.width / natural.width, size.height / natural.height)
+        // A block filling the space, since layout's own content is only as tall as the image
+        block(width: size.width, height: size.height,
+            align(alignment, image(path, width: natural.width * scale)))
+    }))`
+}
+
+
 // Optional page-geometry overrides for special documents — facing-pages compiles double the
 // width with fixed margins and a per-half header/footer row (see generate_typst_facing)
 export interface PreambleOverrides {
@@ -649,6 +680,7 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
 #let pb-edge-right() = ${edge_right}
 // Whether the page's inside (binding) edge is on its left. Needs context
 #let pb-inside-left() = ${inside_left}
+${gen_image_fill(request.image_ratio)}
 #set text(font: (${fonts}), size: ${typography.font_size}, lang: "${typography.lang}", dir: ${
         typography.dir}, hyphenate: ${typography.hyphenate}${
         typography.text_color ? `, fill: rgb("${typography.text_color}")` : ''})

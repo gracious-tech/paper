@@ -1,7 +1,7 @@
 
 import {escape_typst_str} from 'typst-utils'
 
-import {parse_unit} from './helpers.js'
+import {gen_box_image, parse_unit} from './helpers.js'
 import {bled_height, bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
 import type {ImageStyle, PageConfig, TypstPictureStory, TypstPictureStorySlide} from './types.js'
@@ -208,43 +208,55 @@ function gen_slide(
         return `${reserve}\n${gen_full_image(filename, page, image_style, content_h)}`
     }
 
-    // Image + body: the image takes the top or bottom half, the body the other half, sized to
-    // fill ~half that half's area (see gen_fit_body) and clipped as a last-resort overflow guard
+    // Image + body: the image takes the top or bottom of the page, at most half of it (exactly
+    // half with the page's ratio, its own height with its own, see pb-image-height), and the body
+    // the rest, sized to fill ~half that area (see gen_fit_body) and clipped as a last-resort
+    // overflow guard. A borderless image starts at the page's edge, so its height is from there
+    // and only the part past the margin takes from the body's area
     const image_top = image_position === 'top'
-    const image_place = gen_half_image(
-        filename, page, image_style, image_top ? 'top' : 'bottom', half_content, half_page)
+    const padded = image_style !== 'borderless'
+    const margin = bled_margins(page)[image_top ? 'top' : 'bottom']
+    const image_w = padded ? content_w : bled_width(page)
+    const max_h = padded ? half_content : plus_bleed_y(half_page, page)
+    const covered = padded ? 'img_h' : `calc.max(0pt, img_h - ${margin})`
+    const image_place = gen_half_image(filename, page, image_style, image_top ? 'top' : 'bottom',
+        content_h)
     const fit = gen_fit_body(
         slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
-        locale2, content_w, half_content, story_key, FIT_TARGET_RATIO_SINGLE)
-    const body_place = `#place(top + left, dy: ${image_top ? half_content : '0pt'},
-    block(width: 100%, height: ${half_content}, clip: true, ${fit}))`
-    return `${reserve}\n${image_place}\n${body_place}`
+        locale2, content_w, 'text_h', story_key, FIT_TARGET_RATIO_SINGLE)
+    return `${reserve}
+#context {
+    let img_h = pb-image-height("${filename}", ${image_w}, ${max_h})
+    let text_h = (${content_h}) - ${covered}
+    ${image_place}
+    place(top + left, dy: ${image_top ? covered : '0pt'},
+        block(width: 100%, height: text_h, clip: true, ${fit}))
+}`
 }
 
 
-// Absolutely-placed image for one half of a slide. Padded (plain/painted/torn) keeps the image
-// within the margins (placed in its content-area half); 'borderless' takes it out to the printed
-// page's edges, bleed included, and to the trim's half-way line. Painted/torn use fit: "contain"
-// since the image arrives pre-masked with an irregular transparent edge (see gen_passage_image)
+// Absolutely-placed image at the top or bottom of a slide, `img_h` tall (a variable in scope,
+// see gen_slide), as a code-mode expression needing context. Padded (plain/painted/torn) keeps
+// the image within the margins; 'borderless' takes it out to the printed page's edges, bleed
+// included. Painted/torn use fit: "contain" since the image arrives with its edge painted on
+// (see gen_passage_image)
 function gen_half_image(
     filename:string, page:PageConfig, image_style:ImageStyle,
-    which:'top'|'bottom', half_content:string, half_page:string,
+    which:'top'|'bottom', content_h:string,
 ):string {
     if (image_style !== 'borderless') {
         const fit = image_style === 'padded' ? 'cover' : 'contain'
-        const dy = which === 'top' ? '0pt' : half_content
-        return `#place(top + left, dy: ${dy},
-    block(width: 100%, height: ${half_content}, clip: true,
-        image("${filename}", width: 100%, height: 100%, fit: "${fit}")))`
+        const dy = which === 'top' ? '0pt' : `(${content_h}) - img_h`
+        return `place(top + left, dy: ${dy},
+        block(width: 100%, height: img_h, clip: true,
+            image("${filename}", width: 100%, height: 100%, fit: "${fit}")))`
     }
     // Borderless: offset out past the margins and bleed to the page's edges
     const margins = bled_margins(page)
-    const sized = `image("${filename}", width: ${bled_width(page)}, height: ${
-        plus_bleed_y(half_page, page)}, fit: "cover")`
+    const sized = `image("${filename}", width: ${bled_width(page)}, height: img_h, fit: "cover")`
     return which === 'top'
-        ? `#context place(top + left, dx: -pb-edge-left(), dy: -${margins.top},\n    ${sized})`
-        : `#context place(bottom + left, dx: -pb-edge-left(), dy: ${margins.bottom},\n    ${
-            sized})`
+        ? `place(top + left, dx: -pb-edge-left(), dy: -${margins.top},\n        ${sized})`
+        : `place(bottom + left, dx: -pb-edge-left(), dy: ${margins.bottom},\n        ${sized})`
 }
 
 
@@ -253,14 +265,13 @@ function gen_full_image(
     filename:string, page:PageConfig, image_style:ImageStyle, content_h:string,
 ):string {
     if (image_style !== 'borderless') {
-        const fit = image_style === 'padded' ? 'cover' : 'contain'
         return `#place(top + left,
     block(width: 100%, height: ${content_h}, clip: true,
-        image("${filename}", width: 100%, height: 100%, fit: "${fit}")))`
+        ${gen_box_image(filename, image_style, '100%', '100%')}))`
     }
     // Borderless: reaches every edge of the printed page, bleed included
     return `#context place(top + left, dx: -pb-edge-left(), dy: -${bled_margins(page).top},
-    image("${filename}", width: ${bled_width(page)}, height: ${bled_height(page)}, fit: "cover"))`
+    ${gen_box_image(filename, image_style, bled_width(page), bled_height(page))})`
 }
 
 
@@ -380,17 +391,17 @@ function gen_grid_text_place(
 // within its cell; 'borderless' reaches past the margin to the printed page's edge (bleed
 // included) on any edge of the cell that's also a page edge — the left and/or right edge of the
 // cell that touches the page side (an image spanning the full row width reaches both), and/or the
-// top/bottom edge of the row when it's the first/last on the page
+// top/bottom edge of the row when it's the first/last on the page. Shown whole, it keeps to the
+// page edges it reaches (see gen_box_image)
 function gen_grid_cell_image(
     filename:string, page:PageConfig, image_style:ImageStyle,
     dx:string, dy:string, width:string, height:string,
     bleed_left:boolean, bleed_right:boolean, is_top:boolean, is_bottom:boolean,
 ):string {
     if (image_style !== 'borderless') {
-        const fit = image_style === 'padded' ? 'cover' : 'contain'
         return `#place(top + left, dx: ${dx}, dy: ${dy},
     block(width: ${width}, height: ${height}, clip: true,
-        image("${filename}", width: 100%, height: 100%, fit: "${fit}")))`
+        ${gen_box_image(filename, image_style, '100%', '100%')}))`
     }
     let bleed_dx = dx
     let bleed_w = width
@@ -411,6 +422,9 @@ function gen_grid_cell_image(
     if (is_bottom) {
         bleed_h = `(${bleed_h}) + ${margins.bottom}`
     }
+    // Toward the edges it bleeds off: a side if only one, the top or bottom if the row is
+    const align_x = bleed_left === bleed_right ? 'center' : bleed_left ? 'left' : 'right'
+    const align_y = is_top ? 'top' : is_bottom ? 'bottom' : 'horizon'
     return `#context place(top + left, dx: ${bleed_dx}, dy: ${bleed_dy},
-    image("${filename}", width: ${bleed_w}, height: ${bleed_h}, fit: "cover"))`
+    ${gen_box_image(filename, image_style, bleed_w, bleed_h, `${align_y} + ${align_x}`)})`
 }

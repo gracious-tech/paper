@@ -4,11 +4,12 @@
 // and the canvas mask are stand-ins, so what's asserted is the paths and copy jobs that result
 
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest'
+import {framed_image_crops, framed_image_path} from 'paper-bible-typst'
 
 import {make_blueprint, make_passage} from './helpers/blueprint'
 
-import type {ContentItem, ContentPassageImage, ContentPictureStory, PictureStorySlide}
-    from '@/services/types'
+import type {Blueprint, ContentItem, ContentPassageImage, ContentPictureStory, ImageStyle,
+    PictureStorySlide} from '@/services/types'
 
 
 // Storage, and what the module reaches it through
@@ -26,8 +27,8 @@ vi.mock('@/services/cover', () => ({
 }))
 
 // The mask itself needs a canvas; the stand-in tags the bytes with what it was asked to apply
-const apply_frame = vi.hoisted(() => vi.fn(async (_image:Blob, style:string, variant:number) =>
-    new Blob([new Uint8Array([style.length, variant])])))
+const apply_frame = vi.hoisted(() => vi.fn(async (_image:Blob, style:string, variant:number,
+        _crop:unknown) => new Blob([new Uint8Array([style.length, variant])])))
 vi.mock('@/services/image_frame', () => ({
     is_masked_image_style: (style:string) => style === 'painted' || style === 'torn',
     apply_image_frame: apply_frame,
@@ -214,6 +215,21 @@ describe('upload_passage_image', () => {
 
 describe('resolve_content_for_style', () => {
 
+    // Resolve content as a blueprint with the given image style (and any other changes) shows it,
+    // laid out for 100 pages
+    function resolve(design_id:string, content:ContentItem[], image_style:ImageStyle,
+            overrides:Partial<Blueprint> = {}):Promise<ContentItem[]> {
+        return resolve_content_for_style(design_id,
+            make_blueprint({content, image_style, ...overrides}), 100)
+    }
+
+    // Where the masked copy of the content's image at `index` lives, as the server looks for it
+    function masked_path(design_id:string, content:ContentItem[], style:ImageStyle, index:number,
+            hash:string):string {
+        const crops = framed_image_crops(make_blueprint({content, image_style: style}), 100)
+        return framed_image_path(design_id, style, index, hash, crops[index] ?? null)
+    }
+
     // Serve the same bytes for every image fetched
     function serve_images():ReturnType<typeof vi.fn> {
         const fetch = vi.fn(async () => new Response(new Uint8Array([7, 7])))
@@ -224,7 +240,7 @@ describe('resolve_content_for_style', () => {
     it('leaves images alone for unmasked styles', async () => {
         const fetch = serve_images()
         const content = [make_passage('p', {image: uploaded('design_assets/r1/a.png')})]
-        expect(await resolve_content_for_style('r1', content, 'padded')).toEqual(content)
+        expect(await resolve('r1', content, 'padded')).toEqual(content)
         expect(fetch).not.toHaveBeenCalled()
     })
 
@@ -236,25 +252,47 @@ describe('resolve_content_for_style', () => {
             make_passage('q'),
             make_story('s', [null, uploaded('design_assets/r2/b.png')]),
         ]
-        const resolved = await resolve_content_for_style('r2', content, 'torn')
+        const resolved = await resolve('r2', content, 'torn')
         expect(apply_frame.mock.calls.map(call => [call[1], call[2]]))
             .toEqual([['torn', 0], ['torn', 1]])
-        expect(resolved[0]).toMatchObject({image: {source: 'upload',
-            path: 'design_cache/r2/torn_v0_a.png',
+        const path_a = masked_path('r2', content, 'torn', 0, 'a')
+        expect(path_a).toMatch(/^design_cache\/r2\/torn_v0_[em][\d.]+_a\.jpg$/)
+        expect(resolved[0]).toMatchObject({image: {source: 'upload', path: path_a,
             original: {source: 'upload', path: 'design_assets/r2/a.png', hash: 'a'}}})
         expect(resolved[1]).toEqual(content[1])
         expect((resolved[2] as ContentPictureStory).slides[1]!.image)
-            .toMatchObject({path: 'design_cache/r2/torn_v1_b.png'})
-        expect(upload_bytes).toHaveBeenCalledWith('design_cache/r2/torn_v0_a.png',
-            expect.any(Uint8Array), {contentType: 'image/png'})
+            .toMatchObject({path: masked_path('r2', content, 'torn', 1, 'b')})
+        expect(upload_bytes).toHaveBeenCalledWith(path_a, expect.any(Uint8Array),
+            {contentType: 'image/jpeg'})
+    })
+
+    it('crops each image to the space it fills before masking it', async () => {
+        serve_images()
+        const content:ContentItem[] = [
+            make_passage('p', {image: uploaded('design_assets/r7/a.png')}),
+            make_story('s', [uploaded('design_assets/r7/b.png')]),
+        ]
+        await resolve('r7', content, 'painted', {image_ratio: 'page'})
+        const crops = framed_image_crops(
+            make_blueprint({content, image_style: 'painted', image_ratio: 'page'}), 100)
+        expect(crops).toHaveLength(2)
+        expect(apply_frame.mock.calls.map(call => call[3])).toEqual(crops)
+    })
+
+    it('masks again for a different shape', async () => {
+        const fetch = serve_images()
+        const content = [make_passage('p', {image: uploaded('design_assets/r8/a.png')})]
+        await resolve('r8', content, 'painted', {image_ratio: 'page'})
+        await resolve('r8', content, 'painted', {image_ratio: 'own'})
+        expect(fetch).toHaveBeenCalledTimes(2)
     })
 
     it('keeps an already-masked image\'s original rather than masking twice over', async () => {
         serve_images()
         const original = {source: 'upload' as const, url: 'u', path: 'design_assets/r3/o.jpg',
             hash: 'o'}
-        const content = [make_passage('p', {image: uploaded('design_cache/r3/x.png', original)})]
-        const resolved = await resolve_content_for_style('r3', content, 'painted')
+        const content = [make_passage('p', {image: uploaded('design_cache/r3/x.jpg', original)})]
+        const resolved = await resolve('r3', content, 'painted')
         expect((resolved[0] as {image:ContentPassageImage}).image.original).toEqual(original)
     })
 
@@ -265,8 +303,7 @@ describe('resolve_content_for_style', () => {
         const image:ContentPassageImage = {source: 'url', url: 'https://x.test/full.jpg',
             preview_url: 'https://x.test/decent.jpg', path: null, hash: null, original: null,
             credit}
-        const resolved = await resolve_content_for_style('r6', [make_passage('p', {image})],
-            'torn')
+        const resolved = await resolve('r6', [make_passage('p', {image})], 'torn')
         const masked = (resolved[0] as {image:ContentPassageImage}).image
         expect(fetch).toHaveBeenCalledWith('https://x.test/full.jpg')
         // The masked copy keeps the credit but not a preview copy, which would be unmasked
@@ -276,13 +313,13 @@ describe('resolve_content_for_style', () => {
             preview_url: 'https://x.test/decent.jpg', path: null, hash: null, credit})
     })
 
-    it('processes an unchanged image once per style and variant', async () => {
+    it('processes an unchanged image once per style, variant and shape', async () => {
         const fetch = serve_images()
         const content = [make_passage('p', {image: uploaded('design_assets/r4/a.png')})]
-        await resolve_content_for_style('r4', content, 'painted')
-        await resolve_content_for_style('r4', content, 'painted')
+        await resolve('r4', content, 'painted')
+        await resolve('r4', content, 'painted')
         expect(fetch).toHaveBeenCalledTimes(1)
-        await resolve_content_for_style('r4', content, 'torn')
+        await resolve('r4', content, 'torn')
         expect(fetch).toHaveBeenCalledTimes(2)
     })
 
@@ -290,9 +327,9 @@ describe('resolve_content_for_style', () => {
         const fetch = vi.fn(async () => new Response('', {status: 503}))
         vi.stubGlobal('fetch', fetch)
         const content = [make_passage('p', {image: uploaded('design_assets/r5/a.png')})]
-        await expect(resolve_content_for_style('r5', content, 'painted')).rejects.toThrow('503')
+        await expect(resolve('r5', content, 'painted')).rejects.toThrow('503')
         serve_images()
-        await expect(resolve_content_for_style('r5', content, 'painted')).resolves.toBeDefined()
+        await expect(resolve('r5', content, 'painted')).resolves.toBeDefined()
     })
 
 })

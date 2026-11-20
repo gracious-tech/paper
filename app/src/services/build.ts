@@ -130,8 +130,8 @@ export async function build_design(router:Router):Promise<void>{
         // Freeze the snapshot into an immutable pending version. Painted/torn images are swapped
         // for their processed variant here — before the version doc is written, since Firestore
         // rules forbid ever patching `blueprint` afterwards (see content_images.ts)
-        const styled_content = await resolve_content_for_style(design_id, snapshot.content,
-            snapshot.image_style)
+        const styled_content = await resolve_content_for_style(design_id, snapshot,
+            estimate ?? fallback_estimate)
         const blueprint = {...snapshot, content: styled_content}
         const page_estimate = estimate ?? (measure_first ? fallback_estimate
             : async () => await estimate_pages_for(snapshot, design_id) ?? fallback_estimate)

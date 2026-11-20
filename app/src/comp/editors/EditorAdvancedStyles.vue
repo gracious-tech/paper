@@ -164,6 +164,10 @@ v-card-text(class='overflow-y-auto')
     AppOptionToggle(v-model='blue.image_style' :label='$t("editor.advanced.image_border")'
         :items='image_style_items')
 
+    AppOptionToggle(v-model='blue.image_ratio' :label='$t("editor.advanced.image_ratio")'
+        :items='image_ratio_items' class='mt-4')
+    p(class='hint') {{$t("editor.advanced.image_ratio_note")}}
+
     v-divider(class='my-8')
 
     h2 {{$t("editor.advanced.stories")}}
@@ -263,6 +267,13 @@ const image_style_items = computed(() => [
     {value: 'padded', title: t("editor.advanced.image_padded")},
     {value: 'painted', title: t("editor.advanced.image_painted")},
     {value: 'torn', title: t("editor.advanced.image_torn")},
+])
+
+
+// Shape of every image: cropped to fit the page's layout, or kept to the image's own
+const image_ratio_items = computed(() => [
+    {value: 'page', title: t("editor.advanced.image_ratio_page")},
+    {value: 'own', title: t("editor.advanced.image_ratio_own")},
 ])
 
 

@@ -80,15 +80,17 @@ export async function request_server_preview(size:PreviewSize, section:PreviewSe
     // which the server knew no such design
     await flush_changes()
     await waitForPendingWrites(firestore)
-    // Masked from the images' preview copies, which the server previews from too
+    // Masked from the images' preview copies, which the server previews from too. Both are laid
+    // out for the same page count, which the server crops by too when finding the masked copies
+    const page_count = page_count_guess()
     if (is_masked_image_style(blue.image_style)){
-        await resolve_content_for_style(design_id, with_preview_images(blue.content),
-            blue.image_style)
+        await resolve_content_for_style(design_id,
+            {...blue, content: with_preview_images(blue.content)}, page_count)
     }
 
     // Accepted straight away, or refused (an ApiError) — a lost connection is waited out, since
     // there's nothing here to try again but this
-    const body = {design_id, page_count: page_count_guess(), size, section}
+    const body = {design_id, page_count, size, section}
     const {preview_id} = await retry_network(
         () => api<{preview_id:string}>('/api/preview', body),
         error => error instanceof ApiOfflineError, `preview_${design_id}`)

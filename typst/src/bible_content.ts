@@ -7,9 +7,7 @@
 import {FetchClient, PassageReference} from '@gracious.tech/fetch-client'
 
 import {LruCache, estimate_bytes, escape_typst, emphasize_sentences} from './helpers.js'
-import {resolve_reading_trim, convert_unit, resolve_binding_gutter, resolve_interior_bleed,
-    typst_unit, usable_length, fit_margins}
-    from './trim.js'
+import {resolve_page_config, typst_unit, usable_length} from './trim.js'
 import {prose_to_typst, replace_copyright_marker} from './prose.js'
 import {gen_copyright_typst} from './copyright.js'
 import {resolve_icon} from './icon_cache.js'
@@ -29,7 +27,7 @@ import type {BibleCollection, BibleBookTypst, BibleBookTxt, DistDescription, Get
     } from '@gracious.tech/fetch-client'
 import type {Blueprint, ContentPassage, ContentCustom, ContentPictureStory, PictureStorySlide,
     TypstRequest, TypstContentItem, TypstPassage, TypstTitlePage, TypstCustomPage,
-    TypstPictureStory, TypstPictureStorySlide, BiblePassageData, PageConfig, TypstNotesFile,
+    TypstPictureStory, TypstPictureStorySlide, BiblePassageData, TypstNotesFile,
     ProgressFn, TitlepageConfig, TextDir} from './types.js'
 
 
@@ -466,7 +464,7 @@ export class BibleContent {
             // we can still resolve the two halves the blueprint carries itself
             title: doc_name?.trim()
                 || resolve_design_name(blue.name, get_cover_title(blue.cover), ''),
-            page: this.gen_page(blue, page_count),
+            page: resolve_page_config(blue, page_count),
             typography: {
                 font_text: blue.font_text,
                 font_text2,
@@ -518,51 +516,10 @@ export class BibleContent {
             running_align: blue.running_align,
             booklet_portrait: blue.booklet_portrait,
             image_style: blue.image_style,
+            image_ratio: blue.image_ratio,
             story_layout: blue.story_layout,
             story_alternate: blue.story_alternate,
             assets,
-        }
-    }
-
-    // Resolve the chosen trim size + margins to a concrete PageConfig of Typst unit strings.
-    // page_count is only consulted for the auto binding-gutter (margin_gutter_auto); a
-    // plausible mid-size book is assumed when the caller has no estimate to offer
-    private gen_page(blue:Blueprint, page_count=300):PageConfig {
-        // The reading-page size (half the chosen sheet for fold-at-home booklets)
-        const trim = resolve_reading_trim(blue)
-
-        // Optionally deepen the inner margin by the printing service's calculated binding gutter
-        // so text near the spine isn't lost into the fold (no-op for home/booklet/custom modes)
-        const gutter = blue.margin_gutter_auto ? resolve_binding_gutter(blue, page_count) : 0
-
-        // A blank or negative margin (see usable_length) is no margin rather than invalid Typst,
-        // and each opposite pair must leave room for text between them (see fit_margins), in the
-        // margins' own unit since trim and margin units can differ
-        const [margin_top, margin_bottom] = fit_margins(usable_length(blue.margin_top),
-            usable_length(blue.margin_bottom), convert_unit(trim.height, trim.unit, blue.margin_unit))
-        const [margin_inner, margin_outer] = fit_margins(usable_length(blue.margin_inner) + gutter,
-            usable_length(blue.margin_outer), convert_unit(trim.width, trim.unit, blue.margin_unit))
-
-        // Typst spells inches 'in' where the blueprint spells them 'inch' (see typst_unit)
-        const trim_unit = typst_unit(trim.unit)
-        const margin_unit = typst_unit(blue.margin_unit)
-
-        // The printing service's bleed, when borderless images need one (in the margin unit)
-        const bleed = resolve_interior_bleed(blue, page_count)
-
-        return {
-            // Reading-page size (already halved above for booklets); the 2-up sheet is
-            // reassembled in apply_booklet()
-            width: `${trim.width}${trim_unit}`,
-            height: `${trim.height}${trim_unit}`,
-            margin_top: `${margin_top}${margin_unit}`,
-            margin_bottom: `${margin_bottom}${margin_unit}`,
-            // Inner/outer map to typst's inside/outside binding-aware margins
-            margin_left: `${margin_inner}${margin_unit}`,
-            margin_right: `${margin_outer}${margin_unit}`,
-            bleed: `${bleed.bleed}${margin_unit}`,
-            bleed_inside: bleed.inside,
-            gutter: `${gutter}${margin_unit}`,
         }
     }
 

@@ -465,6 +465,31 @@ describe('gen_preamble', () => {
             expect(result).toContain('#let wj(body, ..rest) = body')
         })
     })
+
+    describe('image helpers', () => {
+
+        it('crops images to their space with the page\'s ratio', () => {
+            const preamble = gen_preamble(make_request({image_ratio: 'page'}))
+            // A top/bottom image always takes its whole space
+            expect(preamble).toContain('#let pb-image-height(path, width, max) = max')
+            expect(preamble).toContain('#let pb-image(path, width, height, alignment)')
+            expect(preamble).toContain('fit: "cover"')
+            expect(preamble).not.toContain('measure(image(path))')
+        })
+
+        it('shows images whole, aligned in their space, with their own ratio', () => {
+            const preamble = gen_preamble(make_request({image_ratio: 'own'}))
+            // A top/bottom image takes its own height, cropped to its space if taller
+            expect(preamble).toContain(
+                'calc.min(width * (natural.height / natural.width), max)')
+            expect(preamble).toContain('#let pb-image(path, width, height, alignment)')
+            expect(preamble).toContain('measure(image(path))')
+            expect(preamble).toContain('block(width: size.width, height: size.height,')
+            expect(preamble).toContain(
+                'align(alignment, image(path, width: natural.width * scale))')
+            expect(preamble).not.toContain('fit: "cover"')
+        })
+    })
 })
 
 

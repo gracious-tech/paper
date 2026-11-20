@@ -44,31 +44,33 @@ export function max_chapter_in_content(content:TypstContentItem[]):number {
 }
 
 
-// Generate Typst markup for a passage's image, shown in the top half of its first page before
-// any headings/content. 'borderless' reaches the printed page's edges, bleed included (place()'d
-// outside the margin box, with a #v() spacer to reserve the same vertical space in the flow so
-// subsequent content isn't overlapped); every other style stays within the normal page margins
-// (plain in-flow content). 'painted'/'torn' images arrive pre-masked (irregular transparent edge
-// baked into the pixels by the app before upload — see image_frame.ts) so they use fit: "contain"
-// rather than "cover", which would crop back into a hard rectangle and cut the masked edge away
+// Generate Typst markup for a passage's image, shown at the top of its first page before any
+// headings/content, at full width and down to the trim's half-way line at most: exactly that far
+// with the page's ratio, or its own height (cropped to that line if taller) with its own, the
+// text closing up beneath it (see pb-image-height in preamble.ts). 'borderless' reaches the
+// printed page's edges, bleed included (see gen_borderless_passage_image); every other style
+// stays within the normal page margins (plain in-flow content). 'painted'/'torn' images arrive
+// already cropped to this space with their edge painted on (see framed_images.ts), so they use
+// fit: "contain" rather than "cover", which could cut the painted edge away
 function gen_passage_image(
     image:TypstPassageImage, page:PageConfig, image_style:ImageStyle,
 ):string {
     const filename = escape_typst_str(image.filename)
-    const half_h = trim_half_height(page)
 
     if (image_style === 'borderless') {
-        return `#v(${half_h})
-${gen_bleed_image_place(filename, page, '-pb-edge-left()', half_h)}`
+        return gen_borderless_passage_image(filename, page, ['-pb-edge-left()'])
     }
 
     // Padded (plain/painted/torn): normal in-flow content already respects the page's margins.
     // Height is measured from the current flow position, so subtracting the top margin keeps the
-    // image's bottom edge at the page's true half-way line (matching the borderless variant)
+    // image's bottom edge at most at the page's true half-way line (matching the borderless one)
+    const max_h = `${trim_half_height(page)} - ${page.margin_top}`
     const fit = image_style === 'padded' ? 'cover' : 'contain'
-    const content_h = `${half_h} - ${page.margin_top}`
-    return `#box(width: 100%, height: ${content_h}, clip: true,
-    image("${filename}", width: 100%, height: 100%, fit: "${fit}"))`
+    return `#layout(size => {
+    let img_h = pb-image-height("${filename}", size.width, ${max_h})
+    box(width: 100%, height: img_h, clip: true,
+        image("${filename}", width: 100%, height: 100%, fit: "${fit}"))
+})`
 }
 
 
@@ -79,16 +81,23 @@ function trim_half_height(page:PageConfig):string {
 }
 
 
-// A borderless passage image, placed out of the flow from the printed page's top-left corner
-// (bleed included) down to the trim's half-way line. dx is how far right of the content area's
-// left edge the page's own left edge lies (an expression needing context, see pb-edge-left in
-// preamble.ts)
-function gen_bleed_image_place(
-    filename:string, page:PageConfig, dx:string, half_h:string,
-):string {
-    return `#context place(top + left, dx: ${dx}, dy: -${bled_margins(page).top},
-    image("${filename}", width: ${bled_width(page)}, height: ${plus_bleed_y(half_h, page)}, `
-        + 'fit: "cover"))'
+// A borderless passage image, placed out of the flow from the printed page's top edge (bleed
+// included) down to the trim's half-way line at most (see gen_passage_image), once from each of
+// `dxs`: how far right of the content area's left edge a page's own left edge lies (expressions
+// needing context, see pb-edge-left in preamble.ts), so a facing document can repeat it on both
+// halves. A spacer then reserves its height in the flow, less the top bleed, so the text below
+// keeps a top margin's gap from it
+function gen_borderless_passage_image(filename:string, page:PageConfig, dxs:string[]):string {
+    const width = bled_width(page)
+    const top = bled_margins(page).top
+    const max_h = plus_bleed_y(trim_half_height(page), page)
+    const places = dxs.map(dx => `    place(top + left, dx: ${dx}, dy: -${top},
+        image("${filename}", width: ${width}, height: img_h, fit: "cover"))`)
+    return `#context {
+    let img_h = pb-image-height("${filename}", ${width}, ${max_h})
+${places.join('\n')}
+    v(img_h - ${top} + ${page.margin_top})
+}`
 }
 
 
@@ -229,11 +238,8 @@ export function gen_passage_facing(
     // the double page's own for the verso, and one printed page further right for the recto
     if (passage.image && image_style === 'borderless') {
         const filename = escape_typst_str(passage.image.filename)
-        const half_h = trim_half_height(page)
-        parts.push(`#v(${half_h})`)
-        parts.push(gen_bleed_image_place(filename, page, '-pb-edge-left()', half_h))
-        parts.push(gen_bleed_image_place(
-            filename, page, `${bled_width(page)} - pb-edge-left()`, half_h))
+        parts.push(gen_borderless_passage_image(
+            filename, page, ['-pb-edge-left()', `${bled_width(page)} - pb-edge-left()`]))
         parts.push('')
 
     // Any other image repeats on both halves within their margins, same as the title block below

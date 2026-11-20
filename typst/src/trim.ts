@@ -7,7 +7,7 @@
 import {get_common_sizes, get_service} from 'printing-services'
 
 import type {BindingTypeId, GetDimensionsResult, SizeId} from 'printing-services'
-import type {Blueprint, MeasureUnit} from './types.js'
+import type {Blueprint, MeasureUnit, PageConfig} from './types.js'
 
 
 // Map a measurement unit to the suffix Typst uses for it — the one place the two spellings
@@ -227,4 +227,47 @@ export function resolve_interior_bleed(blue:Blueprint, page_count:number)
         return none
     }
     return {bleed: dims.interior_bleed, inside: dims.interior_has_bleed !== 'outer-only'}
+}
+
+
+// Resolve the chosen trim size + margins to a concrete PageConfig of Typst unit strings.
+// page_count is only consulted for the auto binding-gutter (margin_gutter_auto); a
+// plausible mid-size book is assumed when the caller has no estimate to offer
+export function resolve_page_config(blue:Blueprint, page_count=300):PageConfig {
+    // The reading-page size (half the chosen sheet for fold-at-home booklets)
+    const trim = resolve_reading_trim(blue)
+
+    // Optionally deepen the inner margin by the printing service's calculated binding gutter
+    // so text near the spine isn't lost into the fold (no-op for home/booklet/custom modes)
+    const gutter = blue.margin_gutter_auto ? resolve_binding_gutter(blue, page_count) : 0
+
+    // A blank or negative margin (see usable_length) is no margin rather than invalid Typst,
+    // and each opposite pair must leave room for text between them (see fit_margins), in the
+    // margins' own unit since trim and margin units can differ
+    const [margin_top, margin_bottom] = fit_margins(usable_length(blue.margin_top),
+        usable_length(blue.margin_bottom), convert_unit(trim.height, trim.unit, blue.margin_unit))
+    const [margin_inner, margin_outer] = fit_margins(usable_length(blue.margin_inner) + gutter,
+        usable_length(blue.margin_outer), convert_unit(trim.width, trim.unit, blue.margin_unit))
+
+    // Typst spells inches 'in' where the blueprint spells them 'inch' (see typst_unit)
+    const trim_unit = typst_unit(trim.unit)
+    const margin_unit = typst_unit(blue.margin_unit)
+
+    // The printing service's bleed, when borderless images need one (in the margin unit)
+    const bleed = resolve_interior_bleed(blue, page_count)
+
+    return {
+        // Reading-page size (already halved above for booklets); the 2-up sheet is
+        // reassembled in apply_booklet()
+        width: `${trim.width}${trim_unit}`,
+        height: `${trim.height}${trim_unit}`,
+        margin_top: `${margin_top}${margin_unit}`,
+        margin_bottom: `${margin_bottom}${margin_unit}`,
+        // Inner/outer map to typst's inside/outside binding-aware margins
+        margin_left: `${margin_inner}${margin_unit}`,
+        margin_right: `${margin_outer}${margin_unit}`,
+        bleed: `${bleed.bleed}${margin_unit}`,
+        bleed_inside: bleed.inside,
+        gutter: `${gutter}${margin_unit}`,
+    }
 }

@@ -65,7 +65,12 @@ export type {CoverPageGeometry} from './cover.js'
 // Trim-size resolution (service + named size, or custom dimensions) and a mm/in converter —
 // used for the interior margin clamp and, in the app, the cover's create-time back-margin seed
 export {resolve_trim, resolve_reading_trim, convert_unit, typst_unit, resolve_binding_gutter,
-    resolve_interior_bleed, usable_length} from './trim.js'
+    resolve_interior_bleed, usable_length, resolve_page_config} from './trim.js'
+
+// The shape a painted/torn image is cropped to before its edge is painted on, and where the
+// processed copy lives (made in the browser, found by the server's previews)
+export {framed_image_crops, framed_image_path} from './framed_images.js'
+export type {FramedCrop} from './framed_images.js'
 
 // Whether a passage image's url is one a server-side compile may fetch — the content list is
 // client-written, so the compile service checks every url before accepting a version. Plus the

@@ -91,7 +91,8 @@ export async function compile_preview_window(generator:TypstWorkerClient, sectio
     // one is open (the very first boot preview can run before that, and needs no masking anyway)
     const preview_content = with_preview_images(blueprint.content)
     const styled_content = design_id
-        ? await resolve_content_for_style(design_id, preview_content, blueprint.image_style)
+        ? await resolve_content_for_style(design_id, {...blueprint, content: preview_content},
+            page_count_guess())
         : preview_content
 
     // The design's production URL, for the "customise this design" link + QR code in any

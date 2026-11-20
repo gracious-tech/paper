@@ -192,8 +192,9 @@ describe('request_server_preview', () => {
         await until_listening()
         settle({status: 'available', path: 'p.json'})
         await pending
-        expect(mocks.resolve_content_for_style)
-            .toHaveBeenCalledWith('design_1', [{id: 'c1'}], 'painted')
+        expect(mocks.resolve_content_for_style).toHaveBeenCalledWith('design_1',
+            expect.objectContaining({content: [{id: 'c1'}], image_style: 'painted'}),
+            expect.any(Number))
     })
 
     it('makes no variants for an unmasked design', async () => {

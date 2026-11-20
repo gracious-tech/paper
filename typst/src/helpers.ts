@@ -1,3 +1,6 @@
+import type {ImageStyle} from './types.js'
+
+
 
 // Marker emitted in the flow wherever a passage renders its title inline (see gen_passage in
 // content_passage.ts), so the page the title lands on can be identified after layout. metadata
@@ -21,6 +24,22 @@ export const CHAPTER_HEADING_LEVEL = 4
 // The levels the fetched content's own section headings use — the ones show_headings governs.
 // 5/6 are included so a source heading deeper than expected is still hidden with the rest
 export const SECTION_HEADING_LEVELS = [1, 2, 3, 5, 6]
+
+
+// A content image filling a `width` by `height` box (Typst lengths; `filename` already escaped).
+// Padded and borderless images go through the preamble's pb-image, which crops them to the box
+// or shows them whole at their own shape, as the design chooses (Blueprint.image_ratio), aligned
+// toward `alignment`: the page edges a borderless image bleeds off, else the centre.
+// Painted/torn images arrive already cropped to the box's shape with their edge painted on (see
+// framed_images.ts), so they're shown whole and centred: a slightly different box (the binding
+// gutter changes with the page count) then leaves a white sliver rather than cutting the edge off
+export function gen_box_image(filename:string, image_style:ImageStyle, width:string,
+        height:string, alignment = 'center + horizon'):string {
+    if (image_style === 'painted' || image_style === 'torn') {
+        return `image("${filename}", width: ${width}, height: ${height}, fit: "contain")`
+    }
+    return `pb-image("${filename}", ${width}, ${height}, ${alignment})`
+}
 
 
 // Escape text for use in Typst markup content

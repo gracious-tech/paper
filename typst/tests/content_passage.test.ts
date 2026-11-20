@@ -613,9 +613,12 @@ describe('gen_passage', () => {
             expect(result).not.toContain('passage_img_test.jpg')
         })
 
-        it('renders the image before any title/content, in cover mode', () => {
+        it('renders the image before any title/content, as tall as pb-image-height says', () => {
             const result = call(make_passage({image, passage_title: 'Genesis 1:1-31'}))
-            expect(result).toContain('image("passage_img_test.jpg"')
+            // Down to the half-way line, or its own height with the design's image_ratio 'own'
+            expect(result).toContain(
+                'pb-image-height("passage_img_test.jpg", size.width, 105.00mm - 15mm)')
+            expect(result).toContain('box(width: 100%, height: img_h, clip: true,')
             expect(result).toContain('fit: "cover"')
             expect(result.indexOf('passage_img_test.jpg'))
                 .toBeLessThan(result.indexOf('Genesis 1:1-31'))
@@ -624,24 +627,29 @@ describe('gen_passage', () => {
         it('stays in normal flow (no #place) in padded mode, respecting margins', () => {
             const result = gen_passage(make_passage({image}), TEST_PAGE, 'padded',
                 FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
-            expect(result).not.toContain('#place(top + left')
-            expect(result).toContain('#box(width: 100%')
+            expect(result).not.toContain('place(top + left')
+            expect(result).toContain('#layout(size => {')
         })
 
         it('bleeds past the page margins in borderless mode', () => {
             const result = gen_passage(make_passage({image}), TEST_PAGE, 'borderless',
                 FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
-            expect(result).toContain('#context place(top + left, dx: -pb-edge-left(), dy: -15mm')
-            expect(result).toContain('width: 148mm, height: 105.00mm')
+            expect(result).toContain('place(top + left, dx: -pb-edge-left(), dy: -15mm')
+            expect(result).toContain('pb-image-height("passage_img_test.jpg", 148mm, 105.00mm)')
+            expect(result).toContain('width: 148mm, height: img_h, fit: "cover"')
+            // The text keeps a top margin's gap below it
+            expect(result).toContain('v(img_h - 15mm + 15mm)')
         })
 
         it('reaches into the bleed when the page has one', () => {
             const result = gen_passage(make_passage({image}), TEST_PAGE_BLEED, 'borderless',
                 FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
-            // Text still starts at the trim's half-way line; only the image grows
-            expect(result).toContain('#v(105.00mm)')
+            // The bleed adds to the image but is taken back off the spacer, so text starts where
+            // it would unbled
+            expect(result).toContain('pb-image-height("passage_img_test.jpg", '
+                + '(148mm + 3mm + 3mm), (105.00mm + 3mm))')
             expect(result).toContain('dy: -(15mm + 3mm)')
-            expect(result).toContain('width: (148mm + 3mm + 3mm), height: (105.00mm + 3mm)')
+            expect(result).toContain('v(img_h - (15mm + 3mm) + 15mm)')
         })
     })
 
