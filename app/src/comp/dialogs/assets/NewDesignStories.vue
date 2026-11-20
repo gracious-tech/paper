@@ -7,6 +7,10 @@ div
     template(v-else)
         p(class='mb-3 text-body-medium text-medium-emphasis')
             | {{ $t("wizard.stories.question") }}
+        v-text-field(v-model='search' :placeholder='$t("common.search")' density='compact'
+                hide-details clearable class='mb-2')
+            template(#prepend-inner)
+                app-icon(name='search')
         v-list(density='compact' bg-color='transparent')
             v-list-subheader(v-if='significant.length') {{$t("common.significant_stories")}}
             v-list-item(v-for='story of significant' :key='"sig_" + story.id' density='compact'
@@ -90,8 +94,19 @@ onMounted(async () => {
 })
 
 
-// Stories with both min importance and min popularity of 4, sorted chronologically
+// The text typed into the search field (null once cleared)
+const search = ref<string|null>('')
+
+// The search text normalised for matching, empty when not searching
+const query = computed(() => (search.value ?? '').trim().toLowerCase())
+
+
+// Stories with both min importance and min popularity of 4, sorted chronologically. Hidden while
+// searching, as its stories would otherwise show twice in the results
 const significant = computed(() => {
+    if (query.value){
+        return []
+    }
     return stories.value
         .filter(story => {
             const sig = significance.value.get(story.id)
@@ -101,10 +116,20 @@ const significant = computed(() => {
 })
 
 
-// Every story (including significant ones again), grouped per book, each sorted chronologically
+// Stories matching the search by the heading each row displays (book names aren't searched)
+const matching = computed(() => {
+    if (!query.value){
+        return stories.value
+    }
+    return stories.value.filter(story => story.heading.toLowerCase().includes(query.value))
+})
+
+
+// Every matching story (including significant ones again), grouped per book, each sorted
+// chronologically
 const by_book = computed(() => {
     const groups:Record<string, Story[]> = {}
-    for (const story of stories.value){
+    for (const story of matching.value){
         (groups[story.book] ??= []).push(story)
     }
     for (const group of Object.values(groups)){
