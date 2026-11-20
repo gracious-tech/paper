@@ -42,7 +42,8 @@ import type {CoverWorkerRequest, CoverWorkerResponse, CoverRenderResult, Distrib
 
 
 // The cover styles the new-design wizard seeds: a regular design's ('minimal' is offered for home
-// printing only), and a picture story's or illustrated Bible's own, which show its picture
+// printing only, and never to a picture story or illustrated Bible), and a picture story's or
+// illustrated Bible's own, which show its picture
 export type CoverPreset = RegularPreset|PicturePreset
 export type RegularPreset = 'photo'|'pattern'|'icon'|'minimal'
 export type PicturePreset = 'full_front'|'two_thirds'|'painted'
@@ -105,9 +106,6 @@ const MINIMAL_INK = '#000000'
 
 // The wizard's "icon" and "minimal" presets: the frame round their front
 const ICON_FRAME:BorderId = 'fret'
-
-// A picture story's "minimal" preset: its own frame rather than the fret
-const STORY_MINIMAL_FRAME:BorderId = 'logic_squares'
 
 // The wizard's "pattern" preset: a single line round its front
 const PATTERN_FRAME:BorderId = 'line'
@@ -937,7 +935,7 @@ function single_book(blueprint:Blueprint):string|null {
 // photo, pattern and icon are themed to the design's book when it has just one (see
 // single_book). `picture_story` sets the title,
 // subtitle and author fonts to a picture story's own (see picture_story_cover_font) and the
-// icon and minimal styles' icon to a picture story's
+// icon style's icon (the painted style's stand-in until there's a picture) to a picture story's
 function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         photo:CoverBgImage|null, picture_story:boolean)
         :{form:Record<string, unknown>, bg_image:CoverBgImage|null} {
@@ -1054,16 +1052,14 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         // The same layout for both: the icon of a picture story, a part of the Bible or the
         // book (a cross for other sets of books) at bookcover's full size, its top margin setting
         // it a little below the middle of the front (bookcover fits the icon into the space under
-        // the margin, so a bigger margin also shrinks it), inside a fret frame (a picture story's
-        // minimal ink has its own frame, see STORY_MINIMAL_FRAME)
+        // the margin, so a bigger margin also shrinks it), inside a fret frame
         form['icon_id'] = picture_story ? default_cover_icon(undefined, true)
             : theme ? theme.icon
             : passage && !book ? MULTI_BOOK_ICON
             : default_cover_icon(book ?? undefined, false)
         form['icon_size'] = 1
         form['icon_margin_top'] = 20
-        const frame = picture_story && regular === 'minimal' ? STORY_MINIMAL_FRAME : ICON_FRAME
-        form['pattern_id'] = BORDER_PATTERN_PREFIX + frame
+        form['pattern_id'] = BORDER_PATTERN_PREFIX + ICON_FRAME
         if (regular === 'icon'){
             // The frame in the title's colour (else bookcover's automatic colour), on a gradient
             // of the background colour. The icon's colour is left for bookcover to derive from

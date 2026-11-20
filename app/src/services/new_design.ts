@@ -388,13 +388,15 @@ export function wizard_cover_label(id:NewDesignCover, t:Translate):string{
 
 // The cover styles a draft is offered: a picture story's or illustrated Bible's own, which show
 // its picture (an illustrated Bible's third the regular pattern, its book's illustration, rather
-// than its picture painted in), or a regular design's, plus minimal ink when printing at home
+// than its picture painted in), or a regular design's, plus minimal ink when printing at home.
+// Pictured types never get minimal ink: a book already printing pictures may as well have one on
+// its cover too
 export function wizard_cover_ids(draft:NewDesignDraft):NewDesignCover[]{
     const ids:NewDesignCover[] = draft.type === 'picture_story'
         ? ['full_front', 'two_thirds', 'painted']
         : draft.type === 'illustrated' ? ['full_front', 'two_thirds', 'pattern']
         : ['photo', 'pattern', 'icon']
-    if (draft.service_id === 'home'){
+    if (draft.service_id === 'home' && !wizard_type_pictured(draft.type)){
         ids.push('minimal')
     }
     return ids
@@ -714,9 +716,9 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
     // never leaves the design unnamed
     if (draft.cover){
         // A picture story's or illustrated Bible's covers show one of its own pictures (all
-        // cached by the wizard's earlier steps), but for minimal ink's; without one the photo
-        // style gets a stock photo themed to the book like any other design
-        const photo = draft.cover !== 'minimal' ? await wizard_cover_photo(draft) : null
+        // cached by the wizard's earlier steps); without one the photo style gets a stock photo
+        // themed to the book like any other design
+        const photo = await wizard_cover_photo(draft)
         blueprint.cover = seed_cover_preset(draft.cover, blueprint, photo,
             draft.type === 'picture_story')
         // The automatic title is the one the wizard's title field shows (wizard_title), so the
