@@ -378,10 +378,13 @@ export function wizard_cover_label(id:NewDesignCover, t:Translate):string{
 
 
 // The cover styles a draft is offered: a picture story's or illustrated Bible's own, which show
-// its picture, or a regular design's, plus minimal ink when printing at home
+// its picture (an illustrated Bible's third the regular pattern, its book's illustration, rather
+// than its picture painted in), or a regular design's, plus minimal ink when printing at home
 export function wizard_cover_ids(draft:NewDesignDraft):NewDesignCover[]{
-    const ids:NewDesignCover[] = wizard_type_pictured(draft.type)
-        ? ['full_front', 'two_thirds', 'painted'] : ['photo', 'pattern', 'icon']
+    const ids:NewDesignCover[] = draft.type === 'picture_story'
+        ? ['full_front', 'two_thirds', 'painted']
+        : draft.type === 'illustrated' ? ['full_front', 'two_thirds', 'pattern']
+        : ['photo', 'pattern', 'icon']
     if (draft.service_id === 'home'){
         ids.push('minimal')
     }

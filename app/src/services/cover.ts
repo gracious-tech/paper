@@ -369,9 +369,9 @@ export const BOOK_BG_VECTOR:Record<string, string> = {
     'sng': 'big-leaves',  // Its garden imagery
     'jon': 'fish',  // The great fish
     'mat': 'bethlehem-star-v2',  // The nativity in Bethlehem
-    'mrk': 'crown-of-thorns-v2',  // Its focus on the passion
-    'luk': 'bethlehem-star-v2',  // The nativity in Bethlehem
-    'jhn': 'boat',  // The miraculous catch on the Sea of Galilee
+    'mrk': 'calvary-hill-v2',  // Its focus on the cross
+    'luk': 'doorway',  // The father's house the prodigal son comes home to
+    'jhn': 'lighthouse',  // "I am the light of the world"
     'act': 'church-v2',  // The early church
     '1co': 'church-v2',  // Church life and its problems
     'gal': 'calvary-hill-v2',  // Crucified with Christ, boasting only in the cross

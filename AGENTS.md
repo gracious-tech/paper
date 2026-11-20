@@ -954,8 +954,10 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   (`PicturePreset` in `cover.ts`, offered by `wizard_cover_ids()`), apart from a regular design's
   photo/pattern/icon, differing only in bookcover's `bg_image_coverage` (`PICTURE_COVERAGE`):
   full front fills the `front`, two thirds its lower two thirds (`front_partial`, the title on a
-  plain band above), painted a `painted` inset. Until there's a picture (no story or picture style
-  chosen yet) each is drawn as the regular style it stands in for (`PICTURE_PRESET_STAND_IN`).
+  plain band above), painted a `painted` inset (picture stories only: an illustrated Bible is
+  offered a regular design's pattern instead, labelled "Illustration", its book's vector from
+  `BOOK_BG_VECTOR`). Until there's a picture (no story or picture style chosen yet) each is
+  drawn as the regular style it stands in for (`PICTURE_PRESET_STAND_IN`).
   Choosing a different type clears the draft's cover, since it's offered other styles. Other
   designs' photo style fills the spread with a stock photo. `url` is the image's
   `full.jpg` and `preview_url` its `decent.jpg`, which previews
