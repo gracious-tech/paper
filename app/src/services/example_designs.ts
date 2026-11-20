@@ -142,7 +142,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         diff: {service_id: 'lulu', size_id: 'executive', ink_type: 'color'},
     },
     {
-        id: 'john_illustrated', pages: 146, books: ['jhn'], cover: 'full_front',
+        id: 'matthew_illustrated', pages: 220, books: ['mat'], cover: 'full_front',
         pictures: {style: 'wildbible'},
         diff: {service_id: 'lulu', size_id: 'digest', ink_type: 'color'},
     },
@@ -224,10 +224,10 @@ export function example_label(id:string, t:Translate):
             subtitle: t("svc.examples.mark_stories_subtitle"),
             blurb: t("svc.examples.mark_stories_blurb"),
         },
-        john_illustrated: {
-            title: t("svc.examples.john_illustrated_title"),
-            subtitle: t("svc.examples.john_illustrated_subtitle"),
-            blurb: t("svc.examples.john_illustrated_blurb"),
+        matthew_illustrated: {
+            title: t("svc.examples.matthew_illustrated_title"),
+            subtitle: t("svc.examples.matthew_illustrated_subtitle"),
+            blurb: t("svc.examples.matthew_illustrated_blurb"),
         },
     }
     return labels[id]!
