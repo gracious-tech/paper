@@ -46,6 +46,7 @@ export interface ExampleInfo {
     // Everything the picture depends on, hashed — equal hashes mean identical pictures
     hash:string
     title:string
+    title_lead?:string
     subtitle:string
 }
 
@@ -64,10 +65,10 @@ const ready = (async () => {
 // content the cover never shows)
 async function example_blueprint(id:string, locale:string):Promise<Blueprint>{
     const example = EXAMPLE_DESIGNS.find(item => item.id === id)!
-    const {title, subtitle} = example_label(id, translate)
+    const label = example_label(id, translate)
     const bible = content.collection.get_preferred_resource([locale]).id
     return clean_blueprint(
-        await build_example_blueprint(example, title, subtitle, null, bible, locale))
+        await build_example_blueprint(example, label, null, bible, locale))
 }
 
 
@@ -107,13 +108,15 @@ export async function describe_examples(locale:string):Promise<ExampleInfo[]>{
             .replaceAll(image_endpoint, '/')) as unknown
         const inputs = {form, bg_image, RENDER_VERSION, GENERATOR_VERSION}
         // The title and subtitle as the catalog words them, which i18n_check compares against
-        // (the cover may print them otherwise, e.g. an illustrated Bible's title in capitals)
-        const {title, subtitle} = example_label(example.id, translate)
+        // (the cover may print them otherwise, e.g. an illustrated Bible's title in capitals),
+        // else the subtitle the wizard gave it
+        const {title, title_lead, subtitle} = example_label(example.id, translate)
         infos.push({
             id: example.id,
             hash: (await sha256(JSON.stringify(inputs))).slice(0, 16),
             title,
-            subtitle,
+            ...(title_lead === undefined ? {} : {title_lead}),
+            subtitle: subtitle ?? String(cover.form['subtitle']),
         })
     }
     return infos

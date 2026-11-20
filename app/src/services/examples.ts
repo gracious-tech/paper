@@ -6,8 +6,10 @@
 
 import {content} from '@/services/content'
 import {get_default_blueprint, font_default_for_bibles, guess_paper_size, default_bible,
-    default_image_style} from '@/services/blueprints'
-import {seed_cover_preset} from '@/services/cover'
+    default_image_style, title_capitals} from '@/services/blueprints'
+import {seed_cover_preset, apply_title_lines} from '@/services/cover'
+import {join_title_lines} from '@/services/story_titles'
+import {collection_cover_image, fetch_image_credits} from '@/services/stories'
 import {build_new_blueprint, get_default_draft, wizard_title_case} from '@/services/new_design'
 import {generate_token} from '@/services/utils'
 import {locale} from '@/services/i18n'
@@ -17,7 +19,8 @@ import {EXAMPLE_DESIGNS, example_cover_overrides, example_label}
 
 import type {Blueprint, ContentCustom, ContentPassage} from '@/services/types'
 import type {Translate} from '@/services/i18n'
-import type {ExampleDesign} from '@/services/example_designs'
+import type {ExampleDesign, ExampleLabel} from '@/services/example_designs'
+import type {StoryTitleLine} from '@/services/story_titles'
 import type {NewDesignDraft} from '@/services/new_design'
 
 
@@ -104,10 +107,11 @@ function text_example_blueprint(example:ExampleDesign, title:string, message:Con
 
 // A picture example's blueprint, built by the wizard from the draft that would make it (its
 // stories, or its books in its picture style, read in `bible`, printed where it says and titled
-// in its own words, cased as the wizard cases its automatic titles), then given the rest of its
-// diff (e.g. colour ink, which the wizard doesn't ask about)
+// in its own words, cased as the wizard cases its automatic titles, and subtitled as the wizard
+// would if `subtitle` is null), then given the rest of its diff (e.g. colour ink, which the
+// wizard doesn't ask about)
 async function picture_example_blueprint(example:ExampleDesign,
-        pictures:NonNullable<ExampleDesign['pictures']>, title:string, subtitle:string,
+        pictures:NonNullable<ExampleDesign['pictures']>, title:string, subtitle:string|null,
         message:ContentCustom|null, bible:string):Promise<Blueprint>{
     const content:Partial<NewDesignDraft> & Pick<NewDesignDraft, 'type'> = 'stories' in pictures
         ? {type: 'picture_story', stories: [...pictures.stories]}
@@ -130,14 +134,25 @@ async function picture_example_blueprint(example:ExampleDesign,
 }
 
 
-// Build a real Blueprint for an example, with a cover carrying the example's own title/subtitle.
+// Build a real Blueprint for an example, with a cover carrying the example's own title (in two
+// sized lines when it has a lead-in) and subtitle (a null one leaving a picture example the
+// wizard's).
 // `message` is the example's translated opening message page, if it has one. `bible` is the
 // translation the example is read in (beside any of its own, see `trans`). `ui_locale` is the
 // language the cover is written in, which decides its fonts (see example_cover_overrides).
 // Async since a picture example's stories or sections come from the image collection
-export async function build_example_blueprint(example:ExampleDesign, title:string,
-        subtitle:string, message:ContentCustom|null, bible:string, ui_locale:string)
-        :Promise<Blueprint>{
+export async function build_example_blueprint(example:ExampleDesign,
+        label:Pick<ExampleLabel, 'title'|'title_lead'|'subtitle'>, message:ContentCustom|null,
+        bible:string, ui_locale:string):Promise<Blueprint>{
+    // Capitalised by the rules of the language the cover is written in, which `bible` is read in
+    const caps = (text:string) => example.capitals ? title_capitals(text, bible) : text
+    const lines:StoryTitleLine[] = [
+        ...(label.title_lead ? [{text: caps(label.title_lead), small: true}] : []),
+        {text: caps(label.title)},
+    ]
+    const title = join_title_lines(lines)
+    const subtitle = example.capitals === 'all' && label.subtitle !== null
+        ? title_capitals(label.subtitle, bible) : label.subtitle
     const blueprint = example.pictures
         ? await picture_example_blueprint(example, example.pictures, title, subtitle, message,
             bible)
@@ -150,7 +165,16 @@ export async function build_example_blueprint(example:ExampleDesign, title:strin
     if (example.cover_bg_image){
         cover.bg_image = {kind: 'builtin', id: example.cover_bg_image}
     }
-    cover.form['subtitle'] = subtitle
+    if (example.cover_picture){
+        const {collection, image_id} = example.cover_picture
+        cover.bg_image = collection_cover_image(collection, image_id, await fetch_image_credits())
+    }
+    if (subtitle !== null){
+        cover.form['subtitle'] = subtitle
+    }
+    if (lines.length > 1){
+        apply_title_lines(cover.form, lines)
+    }
     cover.title_custom = true
     return blueprint
 }
@@ -163,9 +187,9 @@ export async function build_example_blueprint(example:ExampleDesign, title:strin
 // Bible, wouldn't match its own cover
 export async function create_example_design(id:string, t:Translate):Promise<string>{
     const example = EXAMPLE_DESIGNS.find(item => item.id === id)!
-    const {title, subtitle} = example_label(id, t)
+    const label = example_label(id, t)
     const message = example.message ? personal_message_item(t) : null
     const bible = content.collection.get_preferred_resource([locale.value]).id
     return create_design(
-        await build_example_blueprint(example, title, subtitle, message, bible, locale.value))
+        await build_example_blueprint(example, label, message, bible, locale.value))
 }

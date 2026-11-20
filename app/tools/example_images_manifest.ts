@@ -16,11 +16,12 @@ export const MANIFEST_PATH = join(IMAGES_DIR, 'manifest.json')
 
 
 // One example's picture in one locale: the hash of everything it was rendered from, the title
-// and subtitle it shows, and whether the locale has a file of its own (false when it would be
+// (and any lead-in line above it) and subtitle it shows, and whether the locale has a file of its own (false when it would be
 // identical to English's, which the app then shows instead)
 export interface ExampleManifestEntry {
     hash:string
     title:string
+    title_lead?:string
     subtitle:string
     file:boolean
 }
@@ -63,7 +64,7 @@ export function example_image_problems():string[]{
                 return true
             }
             // Only fields that come from the catalog (the bilingual example's subtitle doesn't)
-            return (['title', 'subtitle'] as const).some(field => {
+            return (['title', 'title_lead', 'subtitle'] as const).some(field => {
                 const key = `svc.examples.${id}_${field}`
                 return key in en && (catalog[key] ?? en[key]) !== entry[field]
             })

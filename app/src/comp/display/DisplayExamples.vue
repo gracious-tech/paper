@@ -14,6 +14,7 @@ div.examples(:class='{inline}')
     div.grid
         div.card(v-for='example of cards' :key='example.id' @click='create(example.id)'
                 :class='{creating: creating === example.id}')
+            h3(v-if='example.pill') {{ example.pill }}
             img(:src='example.image' alt='')
             div.blurb {{ example.blurb }}
             v-progress-circular(v-if='creating === example.id' indeterminate color='secondary')
@@ -28,7 +29,7 @@ import {useI18n} from '@/services/i18n'
 import {useRouter} from 'vue-router'
 
 import {create_example_design} from '@/services/examples'
-import {EXAMPLE_DESIGNS, example_label} from '@/services/example_designs'
+import {EXAMPLE_DESIGNS, example_label, example_at_home} from '@/services/example_designs'
 import {example_image} from '@/services/example_images'
 import {state, report_failure} from '@/services/state'
 
@@ -43,11 +44,19 @@ const {t, locale} = useI18n()
 const router = useRouter()
 
 
-// The example cards: a picture of the cover with its title in the UI's language, and the
-// translated blurb shown below it
+// The example cards (a picture of the cover with its title in the UI's language, and the
+// translated blurb shown below it), the print-at-home booklets first. The first of each kind
+// carries a pill naming how it's printed, which stays above that card wherever the row wraps
 const cards = computed(() => {
-    return EXAMPLE_DESIGNS.map(example => ({id: example.id,
-        image: example_image(example.id, locale.value), ...example_label(example.id, t)}))
+    const home = EXAMPLE_DESIGNS.filter(example_at_home)
+    const pro = EXAMPLE_DESIGNS.filter(example => !example_at_home(example))
+    return [...home, ...pro].map(example => ({
+        id: example.id,
+        image: example_image(example.id, locale.value),
+        ...example_label(example.id, t),
+        pill: example === home[0] ? t("options.paper.service_home")
+            : example === pro[0] ? t("display.examples.print_professionally") : null,
+    }))
 })
 
 
@@ -107,23 +116,47 @@ h2
     justify-content: center
     margin-bottom: 24px
 
-// Flex rather than grid so a last row with fewer cards centers (grid items always snap to
-// their column tracks, leaving an orphan row left-aligned)
-.grid
-    display: flex
-    flex-wrap: wrap
-    justify-content: center
-    gap: 16px
+// A quiet pill naming how the cards from here on are printed, not a heading competing with the
+// page's own. It sits in the row gap above its card (so every row's cards stay level, whichever
+// card it lands on), centred over that card. Its tint is laid over the surface colour, so the
+// card's hover highlight can't show through where it overlaps the card
+h3
+    position: absolute
+    z-index: 1
+    bottom: calc(100% - 6px)
+    left: 50%
+    transform: translateX(-50%)
+    padding: 4px 12px
+    white-space: nowrap
+    border-radius: 999px
+    font-size: 0.8rem
+    font-weight: 500
+    letter-spacing: 0.08em
+    text-transform: uppercase
+    color: rgba(var(--v-theme-on-surface), 0.7)
+    background: linear-gradient(rgba(var(--v-theme-on-surface), 0.06),
+        rgba(var(--v-theme-on-surface), 0.06)), rgb(var(--v-theme-surface))
 
-// Cards are sized to an exact 1/2/3 per row (minus the gaps) so rows are always balanced,
-// rather than letting flex fit as many as happen to fit
+// One, two or three columns of cards as the pane widens (never more), each column at most 360px
+// wide and the whole grid centred. Every row gap, and the space above the first row, has room
+// for a pill (see h3)
+.grid
+    display: grid
+    grid-template-columns: minmax(0, 360px)
+    justify-content: center
+    gap: 40px 16px
+    padding-top: 28px
+
+    @container examples (min-width: 640px)
+        grid-template-columns: repeat(2, minmax(0, 360px))
+
+    @container examples (min-width: 980px)
+        grid-template-columns: repeat(3, minmax(0, 360px))
+
 .card
-    flex: 0 1 100%
-    max-width: 360px
     position: relative
     cursor: pointer
     border-radius: 8px
-    overflow: hidden
     transition: transform 0.15s ease
     padding: 12px
 
@@ -152,14 +185,8 @@ h2
         left: 50%
         transform: translate(-50%, -50%)
 
-    @container examples (min-width: 640px)
-        flex-basis: calc((100% - 16px) / 2)
-
-    @container examples (min-width: 980px)
-        flex-basis: calc((100% - 32px) / 3)
-
 // Embedded in the mobile designs list: flows with the list's own scroll rather than filling a
-// pane, and fits two smaller cards per row so a phone shows more than one cover at a time
+// pane, one card at a time whatever the screen's width
 .examples.inline
     height: auto
     overflow: visible
@@ -167,14 +194,6 @@ h2
     background-color: transparent
 
     .grid
-        gap: 8px
-
-    .card
-        flex-basis: calc((100% - 8px) / 2)
-        padding: 6px
-
-        .blurb
-            padding: 10px 4px 12px
-            font-size: 1rem
+        grid-template-columns: minmax(0, 360px)
 
 </style>

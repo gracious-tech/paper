@@ -47,6 +47,7 @@ interface ExampleInfo {
     id:string
     hash:string
     title:string
+    title_lead?:string
     subtitle:string
 }
 
@@ -152,7 +153,9 @@ async function generate(base:string):Promise<void>{
                 const previous = manifest[loc]?.[info.id]
                 const same_as_en = loc !== 'en'
                     && en_infos.find(en => en.id === info.id)?.hash === info.hash
-                const entry = {hash: info.hash, title: info.title, subtitle: info.subtitle}
+                const entry = {hash: info.hash, title: info.title,
+                    ...(info.title_lead === undefined ? {} : {title_lead: info.title_lead}),
+                    subtitle: info.subtitle}
 
                 // Identical to English's picture: none of its own
                 if (same_as_en){
@@ -188,7 +191,8 @@ async function generate(base:string):Promise<void>{
                 writeFileSync(file, Buffer.from(webp, 'base64'))
                 updated[loc][info.id] = {...entry, file: true}
                 rendered += 1
-                console.log(`${loc}/${info.id}  ${info.title} — ${info.subtitle}`
+                const title = [info.title_lead, info.title].filter(Boolean).join(' ')
+                console.log(`${loc}/${info.id}  ${title} — ${info.subtitle}`
                     + `  (${Date.now() - started}ms)`)
             }
         } finally {

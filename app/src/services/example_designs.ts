@@ -23,10 +23,10 @@ export interface ExampleDesign {
     // Whole-book passages, or the books an illustrated example pictures section by section (empty
     // for a picture story); canonical order is applied at build regardless of order here
     books:string[]
-    // A picture example, made as the wizard makes its picture types (see build_new_blueprint),
-    // whose `cover` must then be one of the picture presets: predefined picture stories with a
-    // picture for every verse, or `books` illustrated with a picture for every section, in a
-    // picture style (an image collection)
+    // A picture example, made as the wizard makes its picture types (see build_new_blueprint):
+    // predefined picture stories with a picture for every verse, or `books` illustrated with a
+    // picture for every section, in a picture style (an image collection). A picture preset
+    // `cover` shows one of its pictures, a regular one is drawn as for any other design
     pictures?:{stories:string[]}|{style:string}
     // Extra translation(s) following the user's own, by fetch.bible resource id
     trans?:[string, ...string[]]
@@ -38,27 +38,48 @@ export interface ExampleDesign {
     // Builtin background filename, overriding the 'photo' preset's own book-themed pick — not
     // part of `cover.form` so it can't travel through cover_overrides (see CoverConfig)
     cover_bg_image?:string
+    // A picture example's cover picture from an image collection, in place of the one the wizard
+    // picks from its own pictures
+    cover_picture?:{collection:string, image_id:string}
     // Open with a generic personal message page for the user to fill in (gift editions)
     message?:boolean
+    // Print the title (and the subtitle too, for 'all') in capitals, as the wizard's styles print
+    // automatic ones (see title_capitals)
+    capitals?:'all'|'title'
     diff:Partial<Blueprint>
 }
 
 
 export const EXAMPLE_DESIGNS:ExampleDesign[] = [
     {
-        id: 'study', pages: 20, books: ['eph'], cover: 'pattern',
-        cover_overrides: {
-            title1_font: 'Noto Sans', title1_size: 2, title1_color: '#ffffff',
-            subtitle_font: 'Noto Sans', subtitle_size: 1.84, subtitle_color: '#ffffff',
-            bg_color: '#73b49f', icon_id: 'mdi:shield-cross-outline', icon_position: 'middle',
-            icon_size: 1.05, icon_color: '#ffffff', pattern_id: 'texture', pattern_scale: 2.17,
-            bg_vector_id: 'stripes', blurb_bg_color: null,
-        },
+        id: 'study', pages: 20, books: ['eph'], cover: 'icon', capitals: 'all',
         diff: {show_footnotes: false, notes: 'eng_tyndale'},
     },
     {
+        id: 'greek', pages: 12, books: ['1jn'], trans: ['grc_sr'], trans_first: true,
+        cover: 'pattern', capitals: 'all',
+        cover_overrides: {bg_color: '#f7e7e3', bg_vector_id: 'church-v2'},
+        diff: {
+            font_size: 9, line_height: 1.2, show_headings: false, show_footnotes: false,
+            bibles_align: 'verse',
+        },
+    },
+    {
+        // Printed at home, so a booklet (see example_print)
+        id: 'paralytic', pages: 16, books: [], cover: 'two_thirds',
+        pictures: {stories: ['mrk_2:1-12']},
+        // The picture cut by a wave with no lines along it, deep under the right-aligned text, on a
+        // flat dusky rose
+        cover_overrides: {
+            bg_image_edge: 'wave', bg_image_edge_lines: false, title_alignment: 'right',
+            subtitle_alignment: 'right', author_alignment: 'right', bg_color: '#b94473',
+            pattern_id: null, bg_color_gradient: false,
+        },
+        diff: {},
+    },
+    {
         id: 'bilingual', pages: 86, books: ['mrk'], trans: ['cmn_bibs'],
-        cover: 'photo',
+        cover: 'photo', capitals: 'all',
         cover_overrides: {
             title_margin_top: 1, subtitle_size: 3.03, subtitle_margin_top: 1,
             blurb_bg_color: '#dbfaff',
@@ -69,6 +90,18 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         diff: {
             show_footnotes: false, service_id: 'lulu', font_size2: 1.2, line_height2: 1.1,
             size_id: 'digest',
+        },
+    },
+    {
+        id: 'large_print', pages: 296, books: ['1ki', '2ki'], cover: 'photo', capitals: 'title',
+        cover_overrides: {
+            title1_font: 'Merriweather', title1_size: 1.95,
+            subtitle_font: 'Noto Sans', subtitle_size: 1.3, subtitle_weight: 400,
+        },
+        cover_bg_image: 'lion.jpg',
+        diff: {
+            font_size: 15, line_height: 1.5, justify: false, service_id: 'lulu',
+            size_id: 'us_trade',
         },
     },
     {
@@ -85,27 +118,21 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         },
     },
     {
-        id: 'large_print', pages: 296, books: ['1ki', '2ki'], cover: 'photo',
-        cover_overrides: {
-            title1_font: 'Merriweather', title1_size: 1.95,
-            subtitle_font: 'Noto Sans', subtitle_size: 1.56, subtitle_weight: 400,
-        },
-        cover_bg_image: 'lion.jpg',
-        diff: {
-            font_size: 15, line_height: 1.5, justify: false, service_id: 'lulu',
-            size_id: 'us_trade',
-        },
+        id: 'mark_stories', pages: 103, books: [], cover: 'full_front',
+        pictures: {stories: [
+            'mrk_1:1-11', 'mrk_1:16-20', 'mrk_2:1-12', 'mrk_4:35-41', 'mrk_6:30-44',
+            'mrk_6:45-52', 'mrk_10:13-16', 'mrk_11:1-11', 'mrk_15:33-41', 'mrk_16:1-8',
+        ]},
+        // Evening as Jesus and his disciples leave the city (Mark 11:19), the text up in its sky
+        // rather than over their silhouettes
+        cover_picture: {collection: 'wildbible', image_id: 'mrk_11:19'},
+        cover_overrides: {title_position: 'top', subtitle_position: 'top'},
+        diff: {service_id: 'lulu', size_id: 'executive', ink_type: 'color'},
     },
     {
-        id: 'greek', pages: 12, books: ['1jn'], trans: ['grc_sr'], trans_first: true,
-        cover: 'pattern',
-        cover_overrides: {
-            bg_color: '#f7e7e3', pattern_id: 'diagonal-lines', bg_vector_id: 'church-v2',
-        },
-        diff: {
-            font_size: 9, line_height: 1.2, show_headings: false, show_footnotes: false,
-            bibles_align: 'verse',
-        },
+        id: 'matthew_illustrated', pages: 220, books: ['mat'], cover: 'pattern',
+        pictures: {style: 'wildbible'},
+        diff: {service_id: 'lulu', size_id: 'digest', ink_type: 'color'},
     },
     {
         id: 'nt_reading', pages: 441, books: [...books_ordered.slice(39)],
@@ -120,33 +147,13 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
             show_footnotes: false, service_id: 'lulu', size_id: 'us_trade',
         },
     },
-    {
-        // Printed at home, so a booklet (see example_print)
-        id: 'paralytic', pages: 16, books: [], cover: 'two_thirds',
-        pictures: {stories: ['mrk_2:1-12']},
-        // The picture cut straight across with no lines along its top, under centred text on a
-        // gradient of dark navy
-        cover_overrides: {
-            bg_image_edge: 'straight', bg_image_edge_lines: false, title_alignment: 'center',
-            subtitle_alignment: 'center', author_alignment: 'center', bg_color: '#1b2a4a',
-            bg_color_gradient: true,
-        },
-        diff: {},
-    },
-    {
-        id: 'mark_stories', pages: 103, books: [], cover: 'two_thirds',
-        pictures: {stories: [
-            'mrk_1:1-11', 'mrk_1:16-20', 'mrk_2:1-12', 'mrk_4:35-41', 'mrk_6:30-44',
-            'mrk_6:45-52', 'mrk_10:13-16', 'mrk_11:1-11', 'mrk_15:33-41', 'mrk_16:1-8',
-        ]},
-        diff: {service_id: 'lulu', size_id: 'executive', ink_type: 'color'},
-    },
-    {
-        id: 'matthew_illustrated', pages: 220, books: ['mat'], cover: 'full_front',
-        pictures: {style: 'wildbible'},
-        diff: {service_id: 'lulu', size_id: 'digest', ink_type: 'color'},
-    },
 ]
+
+
+// Whether an example is printed at home (folded as a booklet), having no printing service of its own
+export function example_at_home(example:ExampleDesign):boolean{
+    return (example.diff.service_id ?? 'home') === 'home'
+}
 
 
 // The Noto family of the same style standing in for each decorative font the examples' covers
@@ -177,12 +184,22 @@ export function example_cover_overrides(example:ExampleDesign, locale:string)
 }
 
 
-// Display text per example, translated — hoisted out the same way new_design.ts's
-// wizard_type_label() is, so the display component and the blueprint builder below (which needs
-// the title/subtitle to seed the cover) share one source
-export function example_label(id:string, t:Translate):
-        {title:string, subtitle:string, blurb:string}{
-    const labels:Record<string, {title:string, subtitle:string, blurb:string}> = {
+// An example's display text, translated. A null subtitle is the wizard's own (a picture story's
+// reference, see wizard_auto_subtitle), so it's never translated. `title_lead` is a small line
+// set above the title, which is then its big line (see apply_title_lines)
+export interface ExampleLabel {
+    title:string
+    title_lead?:string
+    subtitle:string|null
+    blurb:string
+}
+
+
+// Display text per example — hoisted out the same way new_design.ts's wizard_type_label() is, so
+// the display component and the blueprint builder (which needs the title/subtitle to seed the
+// cover) share one source
+export function example_label(id:string, t:Translate):ExampleLabel{
+    const labels:Record<string, ExampleLabel> = {
         study: {
             title: t("svc.examples.study_title"),
             subtitle: t("svc.examples.study_subtitle"),
@@ -216,7 +233,8 @@ export function example_label(id:string, t:Translate):
         },
         paralytic: {
             title: t("svc.examples.paralytic_title"),
-            subtitle: t("svc.examples.paralytic_subtitle"),
+            title_lead: t("svc.examples.paralytic_title_lead"),
+            subtitle: null,
             blurb: t("svc.examples.paralytic_blurb"),
         },
         mark_stories: {
