@@ -912,7 +912,9 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 - **Interior pages bleed only for borderless images.** `resolve_interior_bleed()` (`trim.ts`)
   takes the printing service's interior bleed (printing-services' `interior_bleed`; KDP's is
   outer edges only), or the custom service's one `custom_bleed` (shared with the cover), when
-  `image_style` is borderless and some content has an image; booklets never bleed. `PageConfig`
+  `image_style` is borderless and some content has an image; booklets never bleed. A new design
+  (wizard or example) starts borderless when printed professionally, else painted for a picture
+  design and padded otherwise (`default_image_style()` in `blueprints.ts`). `PageConfig`
   stays the trim (`width`, margins) plus `bleed`/`bleed_inside`, and `page_bleed.ts` adds the bleed where a page is
   emitted: the page and each margin grow by it, so text lands exactly where it would unbled, and
   only borderless images reach into it. They place from the page's physical left edge,

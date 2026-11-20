@@ -311,6 +311,20 @@ describe('illustrated Bibles', () => {
 
 describe('build_new_blueprint', () => {
 
+    it('borders images by where the design is printed and whether it\'s a picture design',
+            async () => {
+        const style = async (overrides:Partial<NewDesignDraft>) =>
+            (await build_new_blueprint(draft(overrides))).image_style
+        expect(await style({type: 'regular', books: ['rom']})).toBe('padded')
+        expect(await style({type: 'picture_story', stories: ['mrk_1:1-8']})).toBe('painted')
+        expect(await style({type: 'illustrated', books: ['mrk'], illustration_style: 'wildbible'}))
+            .toBe('painted')
+        expect(await style({type: 'illustrated', books: ['mrk'], illustration_style: 'wildbible',
+            service_id: 'lulu', size_id: 'digest'})).toBe('borderless')
+        expect(await style({type: 'regular', books: ['rom'], service_id: 'lulu',
+            size_id: 'digest'})).toBe('borderless')
+    })
+
     it('gives a picture story\'s covers its first story\'s image, but minimal ink', async () => {
         const stories = {type: 'picture_story' as const, book_mode: 'books' as const,
             stories: ['mrk_4:1-9', 'mrk_1:1-8'], service_id: 'home'}

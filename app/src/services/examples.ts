@@ -5,8 +5,8 @@
 // the default blueprint are listed.
 
 import {content} from '@/services/content'
-import {get_default_blueprint, font_default_for_bibles, guess_paper_size, default_bible}
-    from '@/services/blueprints'
+import {get_default_blueprint, font_default_for_bibles, guess_paper_size, default_bible,
+    default_image_style} from '@/services/blueprints'
 import {seed_cover_preset} from '@/services/cover'
 import {generate_token} from '@/services/utils'
 import {locale} from '@/services/i18n'
@@ -73,6 +73,7 @@ export function build_example_blueprint(example:ExampleDesign, title:string, sub
     // Only home printing folds a booklet, as in the wizard. Settled before the cover is seeded
     // below, whose defaults are sized from the reading page — which a booklet halves
     blueprint.booklet = blueprint.service_id === 'home'
+    blueprint.image_style = default_image_style(blueprint.service_id, false)
 
     // The user's translation leads, so the printed copyright page and headings are in their
     // language; the example's own translation(s) follow (unless `trans_first`), leaving out the

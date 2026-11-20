@@ -525,6 +525,17 @@ const LETTER_COUNTRIES = new Set([
 ])
 
 
+// The image border a new design starts with: borderless when printed professionally, where the
+// page bleeds and is trimmed (see resolve_interior_bleed); at home, where nothing bleeds,
+// painted edges for a picture design (a picture per verse or per section), else padded
+export function default_image_style(service_id:string, pictured:boolean):Blueprint['image_style']{
+    if (service_id !== 'home'){
+        return 'borderless'
+    }
+    return pictured ? 'painted' : 'padded'
+}
+
+
 // Best guess at the user's home printer paper size: the size they last chose, then the region
 // their browser language names, then A4 (the world default)
 export function guess_paper_size():'a4'|'us_letter'{

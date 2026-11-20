@@ -8,7 +8,8 @@ import {COVER_TITLE_KEY} from 'paper-bible-typst'
 
 import {content} from '@/services/content'
 import {get_default_blueprint, default_title, default_subtitle, title_capitals,
-    font_default_for_bibles, replace_missing_bibles, default_bible} from '@/services/blueprints'
+    font_default_for_bibles, replace_missing_bibles, default_bible, default_image_style}
+    from '@/services/blueprints'
 import {auto_binding} from '@/services/binding_advice'
 import {seed_cover_preset, apply_title_lines} from '@/services/cover'
 import {story_title_lines} from '@/services/story_titles'
@@ -466,8 +467,8 @@ export function wizard_size_label(size_id:string, t:Translate):string|null{
 }
 
 
-// The wizard never offers booklet / binding / ink / paper as choices — they all follow from
-// the chosen service and design type (see build_new_blueprint).
+// The wizard never offers booklet / image border / binding / ink / paper as choices — they all
+// follow from the chosen service and design type (see build_new_blueprint).
 // The binding also depends on how long the document turns out to be (auto_binding), so `pages`
 // passes the open design's current page estimate when the wizard is re-run for an existing
 // design — null for a brand new one, which has never been compiled. Either way the simple-mode
@@ -475,6 +476,8 @@ export function wizard_size_label(size_id:string, t:Translate):string|null{
 function apply_wizard_print_defaults(blueprint:Blueprint, draft:NewDesignDraft,
         pages:number|null):void{
     blueprint.booklet = draft.service_id === 'home'
+    blueprint.image_style = default_image_style(blueprint.service_id,
+        wizard_type_pictured(draft.type))
     blueprint.ink_type = 'bw'
     blueprint.paper_type = 'white'
     // Last, since the suitable bindings depend on the ink/paper/size set above

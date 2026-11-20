@@ -15,7 +15,7 @@ import {get_default_blueprint, clean_blueprint, collect_passage_books, content_p
     unit_label, format_dims, format_paper_size, format_service_label, format_pages_label,
     get_passages, default_title, default_subtitle, title_capitals, followed_cover_title,
     font_default_for_bibles, default_bible, set_last_used_bible,
-    picture_story_cover_font}
+    picture_story_cover_font, default_image_style}
     from '@/services/blueprints'
 
 import {content, reset_content, set_translations, set_books} from './stubs/content'
@@ -170,6 +170,21 @@ describe('clean_blueprint', () => {
         const cleaned = clean_blueprint(make_blueprint(
             {content: [make_passage('p1'), {type: 'nonsense'} as never, make_title('t1')]}))
         expect(cleaned.content.map(item => item.id)).toEqual(['p1', 't1'])
+    })
+})
+
+
+describe('default_image_style', () => {
+
+    it('bleeds images off the page whenever a design is printed professionally', () => {
+        expect(default_image_style('lulu', false)).toBe('borderless')
+        expect(default_image_style('lulu', true)).toBe('borderless')
+        expect(default_image_style('custom', true)).toBe('borderless')
+    })
+
+    it('paints a picture design\'s images at home, and pads any other\'s', () => {
+        expect(default_image_style('home', true)).toBe('painted')
+        expect(default_image_style('home', false)).toBe('padded')
     })
 })
 
