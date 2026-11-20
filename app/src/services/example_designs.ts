@@ -125,10 +125,10 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         id: 'paralytic', pages: 16, books: [], cover: 'two_thirds',
         pictures: {stories: ['mrk_2:1-12']},
         // The picture cut straight across with no lines along its top, under centred text on a
-        // gradient of dark red
+        // gradient of dark navy
         cover_overrides: {
             bg_image_edge: 'straight', bg_image_edge_lines: false, title_alignment: 'center',
-            subtitle_alignment: 'center', author_alignment: 'center', bg_color: '#8b1a1a',
+            subtitle_alignment: 'center', author_alignment: 'center', bg_color: '#1b2a4a',
             bg_color_gradient: true,
         },
         diff: {},
