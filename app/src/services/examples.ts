@@ -8,7 +8,7 @@ import {content} from '@/services/content'
 import {get_default_blueprint, font_default_for_bibles, guess_paper_size, default_bible,
     default_image_style} from '@/services/blueprints'
 import {seed_cover_preset} from '@/services/cover'
-import {build_new_blueprint, get_default_draft} from '@/services/new_design'
+import {build_new_blueprint, get_default_draft, wizard_title_case} from '@/services/new_design'
 import {generate_token} from '@/services/utils'
 import {locale} from '@/services/i18n'
 import {create_design} from '@/services/designs'
@@ -104,17 +104,18 @@ function text_example_blueprint(example:ExampleDesign, title:string, message:Con
 
 // A picture example's blueprint, built by the wizard from the draft that would make it (its
 // stories, or its books in its picture style, read in `bible`, printed where it says and titled
-// in its own words), then given the rest of its diff (e.g. colour ink, which the wizard doesn't
-// ask about)
+// in its own words, cased as the wizard cases its automatic titles), then given the rest of its
+// diff (e.g. colour ink, which the wizard doesn't ask about)
 async function picture_example_blueprint(example:ExampleDesign,
         pictures:NonNullable<ExampleDesign['pictures']>, title:string, subtitle:string,
         message:ContentCustom|null, bible:string):Promise<Blueprint>{
+    const content:Partial<NewDesignDraft> & Pick<NewDesignDraft, 'type'> = 'stories' in pictures
+        ? {type: 'picture_story', stories: [...pictures.stories]}
+        : {type: 'illustrated', books: [...example.books], illustration_style: pictures.style}
     const draft:NewDesignDraft = {
         ...get_default_draft(),
-        ...'stories' in pictures
-            ? {type: 'picture_story', stories: [...pictures.stories]}
-            : {type: 'illustrated', books: [...example.books], illustration_style: pictures.style},
-        title,
+        ...content,
+        title: wizard_title_case(content, title, bible),
         subtitle,
         bibles: [bible],
         ...example_print(example),

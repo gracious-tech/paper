@@ -125,12 +125,14 @@ describe('build_example_blueprint', () => {
         expect(blueprint.cover!.title_custom).toBe(true)
     })
 
+    // Its title in capitals, as the wizard prints an illustrated Bible's automatic one (a picture
+    // story's stays as written, see above)
     it('has the wizard illustrate a picture-per-section example\'s books', async () => {
         await build_example_blueprint(example({books: ['jhn'], cover: 'full_front',
             pictures: {style: 'wildbible'}}), 'John', 'Illustrated', null, 'eng_bsb', 'en')
         expect(mocks.build_new_blueprint).toHaveBeenCalledWith(expect.objectContaining({
             type: 'illustrated', books: ['jhn'], illustration_style: 'wildbible',
-            service_id: 'home'}))
+            service_id: 'home', title: 'JOHN'}))
     })
 
 })

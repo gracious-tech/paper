@@ -538,7 +538,8 @@ export function wizard_auto_title(draft:NewDesignDraft, first_story:Story|null =
 
 // An automatic title as the wizard's styles print it: in capitals (see title_capitals), except
 // a picture story's, which reads more easily for children as written
-function wizard_title_case(draft:NewDesignDraft, title:string, bible:string|undefined):string{
+export function wizard_title_case(draft:Pick<NewDesignDraft, 'type'>, title:string,
+        bible:string|undefined):string{
     return draft.type === 'picture_story' ? title : title_capitals(title, bible)
 }
 

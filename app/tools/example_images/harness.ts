@@ -106,11 +106,14 @@ export async function describe_examples(locale:string):Promise<ExampleInfo[]>{
         const bg_image = JSON.parse(JSON.stringify(cover.bg_image ?? null)
             .replaceAll(image_endpoint, '/')) as unknown
         const inputs = {form, bg_image, RENDER_VERSION, GENERATOR_VERSION}
+        // The title and subtitle as the catalog words them, which i18n_check compares against
+        // (the cover may print them otherwise, e.g. an illustrated Bible's title in capitals)
+        const {title, subtitle} = example_label(example.id, translate)
         infos.push({
             id: example.id,
             hash: (await sha256(JSON.stringify(inputs))).slice(0, 16),
-            title: String(form['title1']),
-            subtitle: String(form['subtitle']),
+            title,
+            subtitle,
         })
     }
     return infos
