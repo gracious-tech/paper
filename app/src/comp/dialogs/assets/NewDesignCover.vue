@@ -22,14 +22,14 @@ div
 
 <script lang='ts' setup>
 
-import {computed, onBeforeUnmount, reactive, ref, watch} from 'vue'
+import {computed, onBeforeUnmount, reactive, ref, toRaw, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 import {debounce} from 'lodash-es'
 
 import NewDesignCard from '@/comp/dialogs/assets/NewDesignCard.vue'
-import {wizard_auto_title, wizard_title, wizard_auto_subtitle, wizard_subtitle, wizard_cover_label,
-    wizard_first_story, wizard_preview_blueprint, wizard_cover_photo, wizard_subtitle_lines,
-    fit_subtitle_lines, wizard_title_lines, wizard_cover_ids} from '@/services/new_design'
+import {wizard_auto_title, wizard_auto_subtitle, wizard_cover_label, wizard_first_story,
+    wizard_subtitle_lines, fit_subtitle_lines, wizard_cover_ids, build_new_blueprint}
+    from '@/services/new_design'
 import {render_wizard_cover_preview} from '@/services/cover'
 
 import type {NewDesignDraft, NewDesignCover} from '@/services/new_design'
@@ -94,30 +94,22 @@ function svg_ratio(svg:string):number|null {
     return width && height ? Number(width) / Number(height) : null
 }
 
-// Render live SVG previews for every style, reflecting the draft's current book/translation/
-// print selections — each goes through the same cover builder real design creation uses (see
-// render_wizard_cover_preview). Each card's previous blob URL is revoked once its replacement
-// is ready, so re-renders don't leak
+// Render live SVG previews for every style, reflecting the draft's current choices. Each card
+// is the cover of the very design Create would make with that style (build_new_blueprint), so
+// the cards can never show something other than what's made. Each card's previous blob URL is
+// revoked once its replacement is ready, so re-renders don't leak
 async function render_previews(){
-    // The first story's data (and an illustrated Bible's sections) are cached once the earlier
-    // steps have loaded them; without them the previews still render, untitled and with a stock
-    // photo
-    const log_null = (error:unknown) => {
+    // The first story (for the title and subtitle fields) and an illustrated Bible's sections
+    // are cached once the earlier steps have loaded them
+    first_story.value = await wizard_first_story(draft).catch((error:unknown) => {
         console.error(error)
         return null
-    }
-    const [story, photo] = await Promise.all([wizard_first_story(draft).catch(log_null),
-        wizard_cover_photo(draft).catch(log_null)])
-    first_story.value = story
-    const blueprint = wizard_preview_blueprint(draft, null, story?.story ?? null)
-    // A picture story's automatic title laid out in lines, as the real cover will be
-    const lines = await wizard_title_lines(draft, story?.story ?? null).catch(log_null)
+    })
     // Only the styles currently on offer (see wizard_cover_ids)
     await Promise.all(wizard_cover_ids(draft).map(async kind => {
         try {
-            const svg = await render_wizard_cover_preview(kind, blueprint, photo,
-                draft.type === 'picture_story', {title: wizard_title(draft, story?.story ?? null),
-                subtitle: wizard_subtitle(draft, story?.story ?? null), lines})
+            const svg = await render_wizard_cover_preview(
+                await build_new_blueprint({...toRaw(draft), cover: kind}))
             const url = URL.createObjectURL(new Blob([svg], {type: 'image/svg+xml'}))
             const previous = preview_images[kind]
             preview_images[kind] = url

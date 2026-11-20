@@ -1,8 +1,8 @@
 
 import {PassageReference, books_ordered} from '@gracious.tech/fetch-client'
 import {cloneDeep} from 'lodash-es'
-import {make_blueprint_schema, prose_to_text, get_cover_title_from_form, COVER_TITLE_KEY}
-    from 'paper-bible-typst'
+import {make_blueprint_schema, prose_to_text, get_cover_title_from_form, COVER_TITLE_KEY,
+    books_title, doc_language} from 'paper-bible-typst'
 import {get_service, get_common_sizes} from 'printing-services'
 
 import {content} from '@/services/content'
@@ -557,8 +557,9 @@ export function get_passages(blueprint:Blueprint):ContentPassage[]{
 
 // The printed title a design starts out with: its name, falling back to its first passage's
 // reference ("Titus" etc) or first picture story's own title (a predefined story's section
-// heading), whichever comes first. Seeded, not owned — the cover that displays it keeps its own
-// copy from then on
+// heading), whichever comes first — but passages from several books are titled for those books
+// together (a part of the Bible's name, "Ruth and Esther", "Scripture", see books_title). Seeded,
+// not owned — the cover that displays it keeps its own copy from then on
 export function default_title(blueprint:Blueprint):string{
     const name = blueprint.name.trim()
     const first = blueprint.content.find((item):item is ContentPassage|ContentPictureStory => {
@@ -569,6 +570,12 @@ export function default_title(blueprint:Blueprint):string{
     }
     if (first.type === 'picture_story'){
         return first.title ?? ''
+    }
+    const books = new Set(get_passages(blueprint).map(passage => passage.book))
+    if (books.size > 1){
+        return books_title(books, doc_language(blueprint, content.translations),
+            book => content.collection.reference_to_string(new PassageReference({book}),
+                blueprint.bibles[0]))
     }
     // A passage the user has titled is named by that title, as gen_name_auto() names the design
     // (an illustrated Bible's first section is titled by its book, its reference being only the

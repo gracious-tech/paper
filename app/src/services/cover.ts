@@ -17,7 +17,7 @@ import {make_blank_form_values, asset_path, BACKGROUNDS_DIR, BG_PREVIEW_DIR,
 import {cover_bg_key, cover_form_for_render, cover_render_key, doc_has_copyright,
     cover_typst_substitutions, COPYRIGHT_MARKER, resolve_reading_trim, convert_unit,
     COVER_TITLE_KEY, design_assets_prefix, to_version_asset, to_design_asset, asset_basename,
-    sniff_image_mime, cover_prints_split} from 'paper-bible-typst'
+    sniff_image_mime, cover_prints_split, book_group, canonical_books} from 'paper-bible-typst'
 
 import {firebase_storage} from '@/services/firebase'
 import {ASSETS_PREFIX} from '@/services/typst'
@@ -26,10 +26,12 @@ import {page_count_guess} from '@/services/state'
 import {content} from '@/services/content'
 import {custom_fonts} from '@/services/custom_fonts'
 import {default_cover_icon} from '@/services/icons'
+import {PICTURE_TEXT_AT_BOTTOM} from '@/services/picture_text'
 import {get_passages, default_title, picture_story_cover_font, followed_cover_fields,
     COVER_TITLE_SIZE} from '@/services/blueprints'
 
 import type {BorderId, EmbedFormState} from 'bookcover-core'
+import type {BookGroupId} from 'paper-bible-typst'
 import type {CustomFont} from 'typst-fonts'
 import type {PmDoc} from 'paper-bible-typst'
 import type {AssetCopy} from '@/services/design_assets'
@@ -134,6 +136,10 @@ const ILLUSTRATED_BAND_TITLE_MARGIN_TOP = 3
 const STORY_TITLE_BIG = 1.6
 const STORY_TITLE_SMALL = 0.6
 
+// A picture story's two thirds and painted styles: the pattern over their background colour,
+// wherever the picture leaves it showing (bookcover's heropattern id)
+const STORY_BG_PATTERN = 'diagonal-lines'
+
 // The gap under each line of a laid-out title, per unit of that line's size (bookcover's one
 // title_spacing serves every gap, so it's the widest any line needs): room for descenders under
 // a line that has them, less under one that hasn't, and never less than the minimum per unit of
@@ -161,6 +167,21 @@ export const PICTURE_PRESET_STAND_IN:Record<PicturePreset, Exclude<RegularPreset
 }
 
 
+// A collection picture's `{collection}/{image id}`, from its URL (`.../{collection}/{image
+// id}/<file>`), or null for any other background
+export function picture_key(photo:CoverBgImage):string|null{
+    if (photo.kind !== 'url'){
+        return null
+    }
+    try {
+        const [collection, image_id] = new URL(photo.url).pathname.split('/').slice(-3, -1)
+        return collection && image_id ? `${collection}/${image_id}` : null
+    } catch {
+        return null
+    }
+}
+
+
 // Whether a cover style is one of the picture styles
 export function is_picture_preset(kind:CoverPreset):kind is PicturePreset{
     return kind in PICTURE_COVERAGE
@@ -180,13 +201,52 @@ const TITLE_SHADE_WARM_HUE = 28
 const TITLE_SHADE_COOL_HUE = 120
 
 
-// Fallback background for the wizard's "photo" preset when the first passage's book has no
-// thematic default (or there's no passage yet) — a fixed choice rather than a random stock photo
+// Fallback background for the wizard's "photo" preset when the design's book has no thematic
+// default, or its passages span several books (or there's no passage yet) — a fixed choice
+// rather than a random stock photo
 const DEFAULT_BG_PHOTO = 'cross_sun.jpg'
+
+// Each named part of the Bible's own cover design, for a design of exactly its books (see
+// book_group): the photo preset's background, the pattern preset's vector and the icon and
+// minimal presets' icon. The pattern and icon presets' tint is the part's first book's (see
+// BOOK_COLOR_GROUPS), but for the whole Bible's and the testaments' own
+export const GROUP_THEMES:Record<BookGroupId, {photo:string, vector:string, icon:string, color?:string}>
+        = {
+    bible: {photo: 'bible.jpg', vector: 'cross-v3', icon: 'game-icons:white-book',
+        color: '#bbdefb'},  // Blue
+    ot: {photo: 'israel.jpg', vector: 'constellation-v2', icon: 'game-icons:scroll-unfurled',
+        color: '#ffecb3'},  // Abraham's stars; yellow-orange
+    nt: {photo: 'opening.jpg', vector: 'calvary-hill-v2', icon: 'builtin:cross',
+        color: '#bbdefb'},  // The empty tomb; blue
+    pentateuch: {photo: 'mountains.jpg', vector: 'mountain-ridge-v2',
+        icon: 'game-icons:wax-tablet'},  // Sinai, the tablets of the Law
+    history: {photo: 'crown.jpg', vector: 'pebble-stack-v2', icon: 'game-icons:crown'},
+        // The kings, the stones of remembrance
+    wisdom: {photo: 'lake_tree.jpg', vector: 'falling-leaves', icon: 'game-icons:harp'},
+        // A tree planted by streams of water (Psalm 1)
+    prophets: {photo: 'wilderness.jpg', vector: 'lighthouse', icon: 'game-icons:watchtower'},
+        // A voice in the wilderness, the watchman
+    major_prophets: {photo: 'israel_lake.jpg', vector: 'shining-stars',
+        icon: 'game-icons:throne-king'},  // Isaiah's vision of the throne
+    minor_prophets: {photo: 'desert.jpg', vector: 'mountain-valley-v2',
+        icon: 'game-icons:stump-regrowth'},  // The faithful remnant
+    gospels: {photo: 'cross_sun.jpg', vector: 'bethlehem-star-v2', icon: 'game-icons:dove'},
+    gospels_acts: {photo: 'awe.jpg', vector: 'church-v2', icon: 'game-icons:fishing-net'},
+        // Fishers of men, the early church
+    paul: {photo: 'growing.jpg', vector: 'doorway', icon: 'game-icons:scroll-quill'},
+        // "I planted, Apollos watered", a door opened for the word
+    general_letters: {photo: 'sheep.jpg', vector: 'crown-of-thorns-v2',
+        icon: 'game-icons:tied-scroll'},  // Shepherd the flock, suffering
+    letters: {photo: 'hills.jpg', vector: 'cross-v3', icon: 'game-icons:envelope'},
+}
+
+// The icon and minimal presets' icon for a design whose passages span several books (a single
+// book's is its own, see default_cover_icon)
+const MULTI_BOOK_ICON = 'mdi:cross'
 
 
 // Thematic default background per Bible book (fetch.bible book id -> backgrounds/ filename),
-// used to seed the wizard's "photo" preset with an image matching the design's first passage
+// used to seed the wizard's "photo" preset with an image matching a design of that one book
 // rather than the default background
 const BOOK_BG_PHOTO:Record<string, string> = {
     'gen': 'earth_whole.jpg',
@@ -262,6 +322,10 @@ const BOOK_BG_PHOTO:Record<string, string> = {
 const FRONT_ONLY_BG_PHOTOS = new Set(['earth_whole.jpg', 'sword.jpg', 'crown.jpg', 'church.jpg',
     'tomb.jpg'])
 
+// Default photos whose subject fills the top of the front, so the title and subtitle sit at the
+// bottom instead
+const BOTTOM_TITLE_BG_PHOTOS = new Set(['sword.jpg'])
+
 // Light background tint per Bible book grouping, used to tint the wizard's "pattern" preset
 // (Material Design's "100" pastel shades — light but distinct enough to tell groups apart)
 const BOOK_COLOR_GROUPS:{books:string[], color:string}[] = [
@@ -284,7 +348,7 @@ const BOOK_BG_COLOR:Record<string, string> = Object.fromEntries(
 
 
 // The wizard's "pattern" preset's vector background for a book without one of its own in
-// BOOK_BG_VECTOR, and for a design whose passages span more than one book
+// BOOK_BG_VECTOR, and for a design whose passages span more than one book (see single_book)
 const DEFAULT_BG_VECTOR = 'cross-v3'
 
 // Vector background per Bible book for the wizard's "pattern" preset, only where the connection
@@ -849,21 +913,23 @@ export function apply_title_lines(form:Record<string, unknown>, lines:readonly S
 }
 
 
-// The pattern preset's vector background: the book's own design when every passage is from that
-// one book, else the default, so a whole Bible or a Gospels set doesn't take its first book's
-function pattern_bg_vector(blueprint:Blueprint):string {
+// The book every passage of a design is from, or null for passages from several books (or none):
+// the presets theme a cover to a book only when it's the design's one book, so a whole Bible or a
+// Gospels set gets the generic photo, pattern and icon rather than its first book's
+function single_book(blueprint:Blueprint):string|null {
     const [book, ...others] = new Set(get_passages(blueprint).map(passage => passage.book))
-    return (book && !others.length && BOOK_BG_VECTOR[book]) || DEFAULT_BG_VECTOR
+    return book && !others.length ? book : null
 }
 
 
 // Build the form for the new-design wizard's Photo / Pattern / Icon / Minimal presets, plus the
-// photo preset's background — shared by seed_cover_preset() and render_wizard_cover_preview().
+// photo preset's background (see seed_cover_preset).
 // No I/O: the photo preset only picks a reference here, bytes (a small copy for preview, the
 // original for a real render) are fetched by the caller. `photo` (a picture story's or
 // illustrated Bible's own section image) is the background of the picture styles (see
 // PICTURE_COVERAGE), which without one are drawn as the regular style they stand in for; the
-// photo preset's background is a builtin themed to the book. `picture_story` sets the title,
+// photo, pattern and icon are themed to the design's book when it has just one (see
+// single_book). `picture_story` sets the title,
 // subtitle and author fonts to a picture story's own (see picture_story_cover_font) and the
 // icon and minimal styles' icon to a picture story's
 function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
@@ -877,6 +943,11 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     // blurb (icon preset uses this as-is)
     const form = default_cover_preset(blueprint)
     const passage = get_passages(blueprint)[0]
+    const book = single_book(blueprint)
+    // A named part of the Bible's own design (see GROUP_THEMES)
+    const books = canonical_books(get_passages(blueprint).map(item => item.book))
+    const group = book_group(books)
+    const theme = group && GROUP_THEMES[group]
 
     // Common to all designs: a bigger front title than bookcover's default (see COVER_TITLE_SIZE)
     form['title1_size'] = COVER_TITLE_SIZE
@@ -914,11 +985,25 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     // A picture story's or illustrated Bible's own picture is the background of the picture
     // styles, each placing it its own way (see PICTURE_COVERAGE), with the title set higher above
     // it where it starts a third of the way down (see STORY_BAND_MARGINS and
-    // ILLUSTRATED_BAND_TITLE_MARGIN_TOP)
+    // ILLUSTRATED_BAND_TITLE_MARGIN_TOP). Over the whole front, the text of a picture whose top
+    // it would hide or be lost in sits at the bottom instead (see PICTURE_TEXT_AT_BOTTOM)
     if (photo && is_picture_preset(kind)){
         form['bg_image_coverage'] = PICTURE_COVERAGE[kind]
+        const at_bottom = kind === 'full_front' && PICTURE_TEXT_AT_BOTTOM[picture_key(photo) ?? '']
+        if (at_bottom){
+            form['subtitle_position'] = 'bottom'
+            if (at_bottom === 'both'){
+                form['title_position'] = 'bottom'
+            }
+        }
+        // A picture story's two thirds and painted styles: the title higher above the picture,
+        // on a gradient of the background colour under diagonal lines (see STORY_BG_PATTERN),
+        // with the back's blurb straight on that rather than on a box of its own
         if (picture_story && kind !== 'full_front'){
             Object.assign(form, STORY_BAND_MARGINS)
+            form['bg_color_gradient'] = true
+            form['pattern_id'] = STORY_BG_PATTERN
+            form['blurb_bg_color'] = null
         } else if (kind === 'two_thirds'){
             form['title_margin_top'] = ILLUSTRATED_BAND_TITLE_MARGIN_TOP
         }
@@ -926,18 +1011,22 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     }
 
     // The pattern and icon styles' background is tinted per the first included passage's book
-    // grouping, with the title in a dark shade of that tint
-    const bg_color = passage && BOOK_BG_COLOR[passage.book]
+    // grouping (a named part of the Bible's first book's, but for those with their own tint),
+    // with the title in a dark shade of that tint
+    const tint_book = group ? books[0] : passage?.book
+    const bg_color = theme?.color ?? (tint_book && BOOK_BG_COLOR[tint_book])
     if (bg_color && (regular === 'pattern' || regular === 'icon')){
         form['bg_color'] = bg_color
         form['title1_color'] = dark_shade(bg_color)
     }
 
     if (regular === 'pattern'){
-        // Full-cover vector background suited to the book (no icon overlay — the background
-        // carries the motif itself) over a gradient of the background colour, with a single line
-        // framing the front in the title's colour (else bookcover's automatic colour)
-        form['bg_vector_id'] = pattern_bg_vector(blueprint)
+        // Full-cover vector background suited to the part of the Bible or the book (no icon
+        // overlay — the background carries the motif itself) over a gradient of the background
+        // colour, with a single line framing the front in the title's colour (else bookcover's
+        // automatic colour)
+        form['bg_vector_id'] = theme?.vector
+            ?? ((book && BOOK_BG_VECTOR[book]) || DEFAULT_BG_VECTOR)
         form['bg_color_gradient'] = true
         form['pattern_id'] = BORDER_PATTERN_PREFIX + PATTERN_FRAME
         if (bg_color){
@@ -946,10 +1035,14 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         return {form, bg_image: null}
     }
     if (regular === 'icon' || regular === 'minimal'){
-        // The same layout for both: the book's icon at 0.8x bookcover's size, its top margin
-        // setting it below the middle of the front, inside a fret frame (a picture story's minimal
-        // ink has its own frame, see STORY_MINIMAL_FRAME)
-        form['icon_id'] = default_cover_icon(passage?.book, picture_story)
+        // The same layout for both: the icon of a picture story, a part of the Bible or the
+        // book (a cross for other sets of books) at 0.8x bookcover's size, its top margin setting
+        // it below the middle of the front, inside a fret frame (a picture story's minimal ink has
+        // its own frame, see STORY_MINIMAL_FRAME)
+        form['icon_id'] = picture_story ? default_cover_icon(undefined, true)
+            : theme ? theme.icon
+            : passage && !book ? MULTI_BOOK_ICON
+            : default_cover_icon(book ?? undefined, false)
         form['icon_size'] = 0.8
         form['icon_margin_top'] = 10
         const frame = picture_story && regular === 'minimal' ? STORY_MINIMAL_FRAME : ICON_FRAME
@@ -971,11 +1064,15 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         return {form, bg_image: null}
     }
     if (regular === 'photo'){
-        // A background themed to the first included passage's book, falling back to a fixed
-        // default when there isn't one, across the whole spread unless its subject would then
-        // miss the front
-        const filename = (passage && BOOK_BG_PHOTO[passage.book]) || DEFAULT_BG_PHOTO
+        // A background themed to the part of the Bible or the design's one book, falling back
+        // to a fixed default for other sets of books or none, across the whole spread unless its subject would then miss the
+        // front, with the text at the bottom where the subject fills the top
+        const filename = theme?.photo ?? ((book && BOOK_BG_PHOTO[book]) || DEFAULT_BG_PHOTO)
         form['bg_image_coverage'] = FRONT_ONLY_BG_PHOTOS.has(filename) ? 'front' : 'full'
+        if (BOTTOM_TITLE_BG_PHOTOS.has(filename)){
+            form['title_position'] = 'bottom'
+            form['subtitle_position'] = 'bottom'
+        }
         return {form, bg_image: {kind: 'builtin', id: filename}}
     }
     return {form, bg_image: null}
@@ -1008,35 +1105,20 @@ export function apply_name_to_cover(blueprint:Blueprint):void{
 }
 
 
-// Render one of the wizard's cover styles straight to an SVG string (front
-// panel only, no Storage upload — this is a disposable preview, not a saved cover) for the
-// wizard's cover-selection cards. Goes through the exact same build_cover_preset_form() +
-// render_cover() as real creation/compiling; only the image copy (bookcover's 800px one) and
-// output format (svg) differ. Its colours still come from bookcover's baked table by the
-// builtin's id (render_cover passes it), so they match what the real cover will get
-export async function render_wizard_cover_preview(kind:CoverPreset, blueprint:Blueprint,
-        photo:CoverBgImage|null = null, picture_story = false,
-        text:{title:string, subtitle:string, lines?:readonly StoryTitleLine[]|null}|null = null)
-        :Promise<string> {
-    const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
-    // The wizard's own title and subtitle fields rather than anything on the blueprint, set on
-    // the seeded cover the same way (see build_new_blueprint), the title laid out in lines when
-    // it's a picture story's heading
-    if (text){
-        form[COVER_TITLE_KEY] = text.title
-        form['subtitle'] = text.subtitle
-        if (text.lines){
-            apply_title_lines(form, text.lines)
-        }
-    }
-    const cover:CoverConfig = {form, bg_image, font_families: [], title_custom: false}
-    // A builtin previews from bookcover's 800px copy; a collection image has only the one
+// Render a wizard cover-selection card straight to an SVG string (front panel only, no Storage
+// upload — this is a disposable preview, not a saved cover). The caller passes the design the
+// wizard would create (build_new_blueprint, as Create builds it), so the card shows exactly that
+// design's cover; only the image copy (bookcover's 800px one for a builtin, the smaller one of a
+// collection image) and output format (svg) differ. A builtin's colours still come from
+// bookcover's baked table by its id (render_cover passes it), so they match the real cover's
+export async function render_wizard_cover_preview(blueprint:Blueprint):Promise<string> {
+    const bg_image = blueprint.cover?.bg_image
     let image_override:{data:Uint8Array, type:string}|undefined
     if (bg_image?.kind === 'builtin'){
         image_override = {data: await fetch_bytes_from(builtin_bg_800_url(bg_image.id)),
             type: bg_mime_for(bg_image.id)}
     }
-    const result = await render_cover({...blueprint, cover}, page_count_guess(), undefined,
+    const result = await render_cover(blueprint, page_count_guess(), undefined,
         {format: 'svg', quality: 'preview', ...image_override && {image_override}})
     return result.front as string
 }

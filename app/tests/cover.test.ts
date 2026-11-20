@@ -6,6 +6,7 @@
 
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest'
 import {make_blank_form_values, list_vector_backgrounds} from 'bookcover-core'
+import {books_ordered} from '@gracious.tech/fetch-client'
 import {COPYRIGHT_MARKER, COVER_TITLE_KEY} from 'paper-bible-typst'
 
 import {make_blueprint} from './helpers/blueprint'
@@ -581,6 +582,38 @@ describe('presets', () => {
         }
     })
 
+    // A listed picture's text moves to the bottom on the full front style only: both the title
+    // and subtitle, or the subtitle alone
+    it('moves a listed picture\'s text to the bottom of a full front cover', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({content: []})
+        const picture = (id:string) => ({kind: 'url',
+            url: `https://collection.images.freely.giving/wildbible/${id}/full.jpg`} as const)
+        const positions = (kind:'full_front'|'two_thirds', id:string) => {
+            const form = cover.seed_cover_preset(kind, blueprint, picture(id), true).form
+            return [form['title_position'], form['subtitle_position']]
+        }
+        expect(positions('full_front', 'luk_2:16')).toEqual(['bottom', 'bottom'])
+        expect(positions('full_front', 'mrk_8:38')).toEqual(['top', 'bottom'])
+        expect(positions('full_front', 'mrk_4:39')).toEqual(['top', 'top'])
+        expect(positions('two_thirds', 'luk_2:16')).toEqual(['top', 'top'])
+        expect(cover.picture_key(picture('luk_2:16'))).toBe('wildbible/luk_2:16')
+        expect(cover.picture_key({kind: 'builtin', id: 'sword.jpg'})).toBe(null)
+    })
+
+    // Every picture listed is one the collection still has, so none is a typo
+    it('lists only pictures the collection has', async () => {
+        const {PICTURE_TEXT_AT_BOTTOM} = await import('@/services/picture_text')
+        const {existsSync} = await import('node:fs')
+        const dir = new URL('../../../paper_images/collection/', import.meta.url).pathname
+        if (!existsSync(dir)){
+            return  // The collection is built locally only
+        }
+        for (const key of Object.keys(PICTURE_TEXT_AT_BOTTOM)){
+            expect(existsSync(dir + key)).toBe(true)
+        }
+    })
+
     // The pattern style's vector suits its book only when all its passages share that book
     it('picks the pattern style\'s vector by book', async () => {
         const cover = await load_cached()
@@ -604,6 +637,9 @@ describe('presets', () => {
         const current = list_vector_backgrounds().map(design => design.id)
         for (const id of Object.values(cover.BOOK_BG_VECTOR)){
             expect(current).toContain(id)
+        }
+        for (const theme of Object.values(cover.GROUP_THEMES)){
+            expect(current).toContain(theme.vector)
         }
     })
 
@@ -765,10 +801,15 @@ describe('presets', () => {
         }
     })
 
-    // A wizard card renders the front panel as SVG from bookcover's small copy
+    // A wizard card renders the given design's front panel as SVG from bookcover's small copy
     it('renders a wizard card\'s front panel from the small copy of its photo', async () => {
         const cover = await load_cached()
-        const svg = await cover.render_wizard_cover_preview('photo', make_blueprint({content: []}))
+        // The design as the wizard would create it with a style
+        const designed = (kind:'photo'|'pattern') => {
+            const blueprint = make_blueprint({content: []})
+            return {...blueprint, cover: cover.seed_cover_preset(kind, blueprint)}
+        }
+        const svg = await cover.render_wizard_cover_preview(designed('photo'))
         expect(svg).toBe('front#1')
         expect(fetched).toEqual(['https://assets.test/backgrounds/previews_800/cross_sun.jpg'])
         expect(posted[1]).toMatchObject({format: 'svg',
@@ -776,8 +817,44 @@ describe('presets', () => {
 
         // A pattern card has nothing to fetch
         fetched.length = 0
-        await cover.render_wizard_cover_preview('pattern', make_blueprint({content: []}))
+        await cover.render_wizard_cover_preview(designed('pattern'))
         expect(fetched).toEqual([])
+    })
+
+    // A design of several books gets the generic photo, pattern and icon rather than its first
+    // book's; one book's passages keep that book's
+    it('gives a design of several books the generic photo, pattern and icon', async () => {
+        const cover = await load_cached()
+        // A blueprint of whole-chapter passages from the given books
+        const of_books = (...books:string[]) => make_blueprint({content: books.map((book, i) =>
+            ({type: 'passage', id: `p${i}`, book, start_chapter: 1, start_verse: null,
+                end_chapter: 1, end_verse: null}) as never)})
+        const themes = (blueprint:Blueprint) => [
+            cover.seed_cover_preset('photo', blueprint).bg_image,
+            cover.seed_cover_preset('pattern', blueprint).form['bg_vector_id'],
+            cover.seed_cover_preset('icon', blueprint).form['icon_id'],
+            cover.seed_cover_preset('minimal', blueprint).form['icon_id'],
+        ]
+        expect(themes(of_books('gen', 'exo'))).toEqual([{kind: 'builtin', id: 'cross_sun.jpg'},
+            'cross-v3', 'mdi:cross', 'mdi:cross'])
+        expect(themes(of_books('gen', 'gen'))).toEqual([{kind: 'builtin', id: 'earth_whole.jpg'},
+            'big-leaves', 'game-icons:world', 'game-icons:world'])
+        // No passages at all keep the open book
+        expect(themes(make_blueprint({content: []}))[2]).toBe('game-icons:open-book')
+
+        // Exactly the books of a named part of the Bible get its own design and tint
+        const gospels = of_books('jhn', 'mat', 'luk', 'mrk')
+        expect(themes(gospels)).toEqual([{kind: 'builtin', id: 'cross_sun.jpg'},
+            'bethlehem-star-v2', 'game-icons:dove', 'game-icons:dove'])
+        expect(cover.seed_cover_preset('pattern', gospels).form['bg_color']).toBe('#bbdefb')
+        // A part's tint is its first book's, but for the testaments' and whole Bible's own
+        const tint = (blueprint:Blueprint) => cover.seed_cover_preset('icon', blueprint)
+            .form['bg_color']
+        expect(tint(of_books('deu', 'gen', 'lev', 'exo', 'num'))).toBe('#c8e6c9')
+        expect(tint(of_books(...books_ordered.slice(0, 39)))).toBe('#ffecb3')
+        // A picture story keeps its own icon whatever its books
+        expect(cover.seed_cover_preset('icon', gospels, null, true).form['icon_id'])
+            .toBe('game-icons:bookmarklet')
     })
 
     // The design's name flows to the cover's title until the user writes their own

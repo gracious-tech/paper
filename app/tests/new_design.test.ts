@@ -350,13 +350,11 @@ describe('build_new_blueprint', () => {
     it('titles a picture story\'s cover by its first story\'s heading and reference', async () => {
         const stories = draft({type: 'picture_story', book_mode: 'books', cover: 'full_front',
             stories: ['mrk_4:1-9', 'mrk_1:1-8']})
-        vi.mocked(seed_cover_preset).mockImplementationOnce(
-            (kind:string) => ({preset: kind, title_custom: false, form: {title1: 'Heading'}}) as never)
         vi.mocked(story_reference_label).mockImplementation(story => `ref ${story.id}`)
         try {
             const form = (await build_new_blueprint(stories)).cover!.form
-            // As written, not in capitals (see wizard_title_case)
-            expect(form['title1']).toBe('Heading')
+            // The first story's heading as written, not in capitals (see wizard_title_case)
+            expect(form['title1']).toBe('John the Baptist')
             expect(form['subtitle']).toBe('ref mrk_1:1-8')
             // The user's own still wins
             expect(wizard_subtitle({...stories, subtitle: 'Mine'})).toBe('Mine')
@@ -444,15 +442,13 @@ describe('build_new_blueprint', () => {
         const cleared = await build_new_blueprint(draft({...passages, cover: 'photo', title: '  '}))
         expect(cleared.cover!.title_custom).toBe(true)
         expect(cleared.cover!.form['title1']).toBe('')
-        // Never edited follows the content: the preset's own title, in capitals but for a
-        // picture story's
-        const preset = (title:string) => vi.mocked(seed_cover_preset).mockImplementationOnce(
-            (kind:string) => ({preset: kind, title_custom: false, form: {title1: title}}) as never)
-        preset('John 1')
-        const auto = await build_new_blueprint(draft({...passages, cover: 'photo', title: null}))
+        // Never edited follows the content, exactly as the wizard's title field shows it: in
+        // capitals but for a picture story's
+        const auto_draft = draft({...passages, cover: 'photo', title: null})
+        const auto = await build_new_blueprint(auto_draft)
         expect(auto.cover!.title_custom).toBe(false)
-        expect(auto.cover!.form['title1']).toBe('JOHN 1')
-        preset('The Sower')
+        expect(auto.cover!.form['title1']).toBe('ENG_BSB:JHN 1')
+        expect(auto.cover!.form['title1']).toBe(wizard_auto_title(auto_draft))
         const story = await build_new_blueprint(draft({type: 'picture_story', cover: 'full_front',
             stories: ['mrk_4:1-9']}))
         expect(story.cover!.form['title1']).toBe('The Sower')
