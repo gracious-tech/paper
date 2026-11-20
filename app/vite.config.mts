@@ -56,11 +56,18 @@ export default defineConfig(({command}) => {
     const fetch_endpoint = command === 'build' ? prod_fetch : process.env['FETCH_ENDPOINT']
         || (use_prod_services ? prod_fetch : 'http://localhost:8430/')
 
+    // The image collection's endpoint (picture stories, illustrated Bibles), which dev may also
+    // pick alone with IMAGES_ENDPOINT, as with FETCH_ENDPOINT. Never for a build
+    const prod_images = 'https://collection.images.freely.giving/'
+    const images_endpoint = command === 'build' ? prod_images : process.env['IMAGES_ENDPOINT']
+        || (use_prod_services ? prod_images : 'http://localhost:3009/')
+
     return {
         clearScreen: false,
         define: {
             'import.meta.env.USE_PROD_SERVICES': JSON.stringify(use_prod_services),
             'import.meta.env.FETCH_ENDPOINT': JSON.stringify(fetch_endpoint),
+            'import.meta.env.IMAGES_ENDPOINT': JSON.stringify(images_endpoint),
             'import.meta.env.BUILD_COMMIT': JSON.stringify(
                 command === 'build' ? build_commit() : 'dev'),
             'import.meta.env.EMULATOR_PORTS': JSON.stringify(emulator_ports()),

@@ -10,6 +10,10 @@
 // in the manifest beside them, so only what changed is re-rendered. A locale whose picture would
 // be identical to English's gets none of its own (the app falls back to English's).
 //
+// The picture examples read the image collection, which IMAGES_ENDPOINT can point at a local one
+// (e.g. `IMAGES_ENDPOINT=http://localhost:3009/`, served by `.bin/serve collection` from the
+// workspace root) while everything else stays production's.
+//
 // Usage: .bin/gen_example_images [--force] [locale ...]
 
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync} from 'node:fs'
@@ -69,8 +73,9 @@ for (const loc of only){
     }
 }
 
-// Covers render with the production assets and Bible content, so no other dev server is needed
-// (read by vite.config.mts when the server starts)
+// Covers render with the production assets, Bible content and image collection (unless
+// IMAGES_ENDPOINT names another), so no other dev server is needed (read by vite.config.mts when
+// the server starts)
 process.env['USE_PROD_SERVICES'] = 'true'
 process.env['PLAYWRIGHT_BROWSERS_PATH'] ??= join(REPO_DIR, 'e2e', 'browsers')
 
@@ -84,8 +89,10 @@ const server = await createServer({
     server: {port: 5390, strictPort: false},
 })
 await server.listen()
-// WebGL in headless Chromium runs on SwiftShader, which Chromium only allows when asked to
-const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']})
+// WebGL in headless Chromium runs on SwiftShader, which Chromium only allows when asked to. A
+// local image collection on another port is otherwise refused (local network access)
+const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests']})
 
 try {
     await generate(server_url(server))

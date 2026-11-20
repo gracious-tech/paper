@@ -15,9 +15,8 @@ import type {Blueprint, ContentPassage, ContentPassageImage, CoverBgImage, Image
 export const STORY_COLLECTION = 'wildbible'
 
 
-// Where the predefined story list + images are served from
-export const image_endpoint = import.meta.env.USE_PROD_SERVICES
-    ? 'https://collection.images.freely.giving/' : 'http://localhost:3009/'
+// Where the predefined story list + images are served from (see vite.config.mts)
+export const image_endpoint = import.meta.env.IMAGES_ENDPOINT
 
 
 // One verse of a predefined story, with any illustrating images keyed by collection

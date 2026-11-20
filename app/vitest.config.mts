@@ -17,6 +17,11 @@ const here = fileURLToPath(new URL('.', import.meta.url))
 // singleton. Almost every service touches one of them, and a shared double keeps each suite to
 // what it is actually testing. Anything else is imported for real.
 export default defineConfig({
+    // The image collection's endpoint, as the dev server gives it (see vite.config.mts), which
+    // collection URLs are recognised by
+    define: {
+        'import.meta.env.IMAGES_ENDPOINT': JSON.stringify('http://localhost:3009/'),
+    },
     resolve: {
         alias: [
             // Most specific first — Vite takes the first alias that matches

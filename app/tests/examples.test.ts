@@ -1,17 +1,21 @@
 
 // Building an example design (examples.ts): which translations it's read in and in what order
 // (the user's own leading, or an original-language edition's), its books in canonical order,
-// home printing folding a booklet on the user's likely paper, its optional message page, and the
-// cover carrying the example's own title. The cover preset and design creation are stand-ins
+// home printing folding a booklet on the user's likely paper, its optional message page, the
+// cover carrying the example's own title, and a picture example handed to the wizard as the
+// draft that would make it. The cover preset, the wizard's build and design creation are
+// stand-ins
 
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest'
 
 import {content, reset_content, set_translations} from './stubs/content'
 
 
-// The cover preset and the design it's saved as
+// The cover preset, the wizard's build and the design it's saved as
 const mocks = vi.hoisted(() => ({
     create_design: vi.fn(async () => 'design_new'),
+    build_new_blueprint: vi.fn(async () => ({content: [{type: 'picture_story'}],
+        cover: {preset: 'painted', title_custom: false, form: {}, bg_image: null}})),
 }))
 
 vi.mock('@/services/cover', () => ({
@@ -19,6 +23,10 @@ vi.mock('@/services/cover', () => ({
         bg_image: null})),
 }))
 vi.mock('@/services/designs', () => ({create_design: mocks.create_design}))
+vi.mock('@/services/new_design', async importOriginal => ({
+    ...await importOriginal<typeof import('@/services/new_design')>(),
+    build_new_blueprint: mocks.build_new_blueprint,
+}))
 
 
 import {build_example_blueprint, create_example_design} from '@/services/examples'
@@ -59,48 +67,70 @@ afterEach(() => {
 
 describe('build_example_blueprint', () => {
 
-    it('lays its books out in canonical order, as whole books', () => {
-        const blueprint = build_example_blueprint(example(), 'T', 'S', null, 'eng_bsb', 'en')
+    it('lays its books out in canonical order, as whole books', async () => {
+        const blueprint = await build_example_blueprint(example(), 'T', 'S', null, 'eng_bsb', 'en')
         expect(blueprint.content.map(item => item.type === 'passage'
             && [item.book, item.start_chapter])).toEqual([['gen', null], ['jhn', null]])
     })
 
-    it('leads with the user\'s translation, then the example\'s own, never twice', () => {
-        const blueprint = build_example_blueprint(example({trans: ['cmn_bibs', 'eng_bsb']}),
+    it('leads with the user\'s translation, then the example\'s own, never twice', async () => {
+        const blueprint = await build_example_blueprint(example({trans: ['cmn_bibs', 'eng_bsb']}),
             'T', 'S', null, 'eng_bsb', 'en')
         expect(blueprint.bibles).toEqual(['eng_bsb', 'cmn_bibs'])
     })
 
-    it('leads with the example\'s translation for an original-language edition', () => {
-        const blueprint = build_example_blueprint(example({trans: ['grc_sr'], trans_first: true}),
+    it('leads with the example\'s translation for an original-language edition', async () => {
+        const blueprint = await build_example_blueprint(example({trans: ['grc_sr'], trans_first: true}),
             'T', 'S', null, 'eng_bsb', 'en')
         expect(blueprint.bibles).toEqual(['grc_sr', 'eng_bsb'])
     })
 
-    it('folds a home-printed example into a booklet, and nothing printed elsewhere', () => {
-        expect(build_example_blueprint(example(), 'T', 'S', null, 'eng_bsb', 'en').booklet)
+    it('folds a home-printed example into a booklet, and nothing printed elsewhere', async () => {
+        expect((await build_example_blueprint(example(), 'T', 'S', null, 'eng_bsb', 'en')).booklet)
             .toBe(true)
-        const pro = build_example_blueprint(example({diff: {service_id: 'lulu', size_id: 'a5'}}),
+        const pro = await build_example_blueprint(example({diff: {service_id: 'lulu', size_id: 'a5'}}),
             'T', 'S', null, 'eng_bsb', 'en')
         expect(pro.booklet).toBe(false)
         // A professional trim the example names is kept as is
         expect(pro.size_id).toBe('a5')
     })
 
-    it('opens with the message page when it has one', () => {
-        const blueprint = build_example_blueprint(example({message: true}), 'T', 'S', MESSAGE,
+    it('opens with the message page when it has one', async () => {
+        const blueprint = await build_example_blueprint(example({message: true}), 'T', 'S', MESSAGE,
             'eng_bsb', 'en')
         expect(blueprint.content[0]).toBe(MESSAGE)
         expect(blueprint.content).toHaveLength(3)
     })
 
-    it('titles its cover with the example\'s own words, the design itself left unnamed', () => {
-        const blueprint = build_example_blueprint(example({cover_bg_image: 'lion.jpg'}),
+    it('titles its cover with the example\'s own words, the design itself left unnamed', async () => {
+        const blueprint = await build_example_blueprint(example({cover_bg_image: 'lion.jpg'}),
             'The Gospel', 'of John', null, 'eng_bsb', 'en')
         expect(blueprint.cover!.title_custom).toBe(true)
         expect(blueprint.cover!.form['subtitle']).toBe('of John')
         expect(blueprint.cover!.bg_image).toEqual({kind: 'builtin', id: 'lion.jpg'})
         expect(blueprint.name).toBe('')
+    })
+
+    it('has the wizard make a picture story from the draft that would make it', async () => {
+        const blueprint = await build_example_blueprint(example({books: [], cover: 'painted',
+            pictures: {stories: ['mrk_4:35-41']}, diff: {service_id: 'lulu', size_id: 'executive',
+                ink_type: 'color'}}), 'Stories', 'from Mark', null, 'eng_bsb', 'en')
+        expect(mocks.build_new_blueprint).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'picture_story', stories: ['mrk_4:35-41'], title: 'Stories',
+            subtitle: 'from Mark', bibles: ['eng_bsb'], service_id: 'lulu',
+            size_id: 'executive', cover: 'painted'}))
+        // The rest of its diff is what the wizard doesn't ask about
+        expect(blueprint.ink_type).toBe('color')
+        expect(blueprint.cover!.form['subtitle']).toBe('from Mark')
+        expect(blueprint.cover!.title_custom).toBe(true)
+    })
+
+    it('has the wizard illustrate a picture-per-section example\'s books', async () => {
+        await build_example_blueprint(example({books: ['jhn'], cover: 'full_front',
+            pictures: {style: 'wildbible'}}), 'John', 'Illustrated', null, 'eng_bsb', 'en')
+        expect(mocks.build_new_blueprint).toHaveBeenCalledWith(expect.objectContaining({
+            type: 'illustrated', books: ['jhn'], illustration_style: 'wildbible',
+            service_id: 'home'}))
     })
 
 })

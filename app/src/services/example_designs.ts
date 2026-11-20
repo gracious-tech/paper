@@ -20,7 +20,14 @@ import type {Translate} from '@/services/i18n'
 export interface ExampleDesign {
     id:string
     pages:number
-    books:string[]  // Whole-book passages; canonical order is applied at build regardless of order here
+    // Whole-book passages, or the books an illustrated example pictures section by section (empty
+    // for a picture story); canonical order is applied at build regardless of order here
+    books:string[]
+    // A picture example, made as the wizard makes its picture types (see build_new_blueprint),
+    // whose `cover` must then be one of the picture presets: predefined picture stories with a
+    // picture for every verse, or `books` illustrated with a picture for every section, in a
+    // picture style (an image collection)
+    pictures?:{stories:string[]}|{style:string}
     // Extra translation(s) following the user's own, by fetch.bible resource id
     trans?:[string, ...string[]]
     // Lead with `trans` instead, for an original-language study edition (whose front matter
@@ -113,6 +120,19 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
             show_footnotes: false, service_id: 'lulu', size_id: 'us_trade',
         },
     },
+    {
+        id: 'mark_stories', pages: 103, books: [], cover: 'two_thirds',
+        pictures: {stories: [
+            'mrk_1:1-11', 'mrk_1:16-20', 'mrk_2:1-12', 'mrk_4:35-41', 'mrk_6:30-44',
+            'mrk_6:45-52', 'mrk_10:13-16', 'mrk_11:1-11', 'mrk_15:33-41', 'mrk_16:1-8',
+        ]},
+        diff: {service_id: 'lulu', size_id: 'executive', ink_type: 'color'},
+    },
+    {
+        id: 'john_illustrated', pages: 146, books: ['jhn'], cover: 'full_front',
+        pictures: {style: 'wildbible'},
+        diff: {service_id: 'lulu', size_id: 'digest', ink_type: 'color'},
+    },
 ]
 
 
@@ -180,6 +200,16 @@ export function example_label(id:string, t:Translate):
             title: t("svc.examples.nt_reading_title"),
             subtitle: t("svc.examples.nt_reading_subtitle"),
             blurb: t("svc.examples.nt_reading_blurb"),
+        },
+        mark_stories: {
+            title: t("svc.examples.mark_stories_title"),
+            subtitle: t("svc.examples.mark_stories_subtitle"),
+            blurb: t("svc.examples.mark_stories_blurb"),
+        },
+        john_illustrated: {
+            title: t("svc.examples.john_illustrated_title"),
+            subtitle: t("svc.examples.john_illustrated_subtitle"),
+            blurb: t("svc.examples.john_illustrated_blurb"),
         },
     }
     return labels[id]!

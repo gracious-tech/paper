@@ -1279,7 +1279,12 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 - **Example pictures are rendered locally and committed, one set per UI locale**
   (`app/src/assets/images/examples/<locale>/<id>.webp`), since each cover carries its example's
   translated title. `.bin/gen_example_images` serves the app through Vite with
-  `USE_PROD_SERVICES`, and drives Chromium from `e2e/browsers/` with WebGL on SwiftShader. Its
+  `USE_PROD_SERVICES`, and drives Chromium from `e2e/browsers/` with WebGL on SwiftShader. The
+  picture examples (`pictures` in `example_designs.ts`, built by the wizard's own
+  `build_new_blueprint()` from the draft that would make them) also read the image collection,
+  which `IMAGES_ENDPOINT=http://localhost:3009/` points at a local one while production's isn't
+  up (the dev server takes `IMAGES_ENDPOINT` as it takes `FETCH_ENDPOINT`; their hashes leave the
+  collection's host out). Its
   harness builds each example the way a click does (`build_example_blueprint`), renders the cover
   through the app's own worker (`render_cover_panels()`), and photographs it with
   bookcover-3d-web at the bookcover widget's default 3D view (azimuth -30°, elevation 20°, zoom

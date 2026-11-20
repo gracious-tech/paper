@@ -1,13 +1,14 @@
-
 // Building and creating the example designs (defined in example_designs.ts) — each is a real,
 // ready-to-print Blueprint a new user can create with one click rather than stepping through the
 // wizard. Diffs mirror new_design.ts's TYPE_PRESETS convention: only the fields that differ from
-// the default blueprint are listed.
+// the default blueprint are listed. Picture examples are built by the wizard itself, from the
+// draft that would make them, since their content comes from the image collection
 
 import {content} from '@/services/content'
 import {get_default_blueprint, font_default_for_bibles, guess_paper_size, default_bible,
     default_image_style} from '@/services/blueprints'
 import {seed_cover_preset} from '@/services/cover'
+import {build_new_blueprint, get_default_draft} from '@/services/new_design'
 import {generate_token} from '@/services/utils'
 import {locale} from '@/services/i18n'
 import {create_design} from '@/services/designs'
@@ -17,6 +18,7 @@ import {EXAMPLE_DESIGNS, example_cover_overrides, example_label}
 import type {Blueprint, ContentCustom, ContentPassage} from '@/services/types'
 import type {Translate} from '@/services/i18n'
 import type {ExampleDesign} from '@/services/example_designs'
+import type {NewDesignDraft} from '@/services/new_design'
 
 
 // One whole-book ContentPassage per given book id, in the Bible's own canonical order regardless
@@ -53,23 +55,24 @@ function personal_message_item(t:Translate):ContentCustom{
 }
 
 
-// Build a real Blueprint for an example: defaults, its diff, its content, then a cover carrying
-// the example's own title/subtitle (there's no wizard title field involved here, so it's staged
-// directly rather than through blueprint.name). `message` is the example's translated opening
-// message page, if it has one. `bible` is the translation the example is read in (beside any
-// of its own, see `trans`). `ui_locale` is the language the cover is written in, which decides
-// its fonts (see example_cover_overrides)
-export function build_example_blueprint(example:ExampleDesign, title:string, subtitle:string,
-        message:ContentCustom|null, bible:string, ui_locale:string):Blueprint{
+// Where an example is printed: the service and size its diff names, else at home on the user's
+// likely printer paper size rather than always A4
+function example_print(example:ExampleDesign):{service_id:string, size_id:string}{
+    const service_id = example.diff.service_id ?? 'home'
+    const size_id = example.diff.size_id
+        ?? (service_id === 'home' ? guess_paper_size() : get_default_blueprint().size_id)
+    return {service_id, size_id}
+}
+
+
+// A text example's blueprint: defaults, its diff, its books, then a cover seeded from its preset
+// with the example's own title (there's no wizard title field involved here, so it's staged
+// directly rather than through blueprint.name)
+function text_example_blueprint(example:ExampleDesign, title:string, message:ContentCustom|null,
+        bible:string):Blueprint{
     const blueprint = get_default_blueprint()
     blueprint.bibles = [bible]
-    Object.assign(blueprint, example.diff)
-    // Examples printed at home don't pin a size themselves — default to the user's likely
-    // printer paper size rather than always A4 (professional trims are unaffected, since those
-    // examples set size_id explicitly in their diff)
-    if (blueprint.service_id === 'home' && !('size_id' in example.diff)){
-        blueprint.size_id = guess_paper_size()
-    }
+    Object.assign(blueprint, example.diff, example_print(example))
     // Only home printing folds a booklet, as in the wizard. Settled before the cover is seeded
     // below, whose defaults are sized from the reading page — which a booklet halves
     blueprint.booklet = blueprint.service_id === 'home'
@@ -93,16 +96,61 @@ export function build_example_blueprint(example:ExampleDesign, title:string, sub
     // Staged on `name` since that's what seed_cover_preset() reads the title from (see
     // build_new_blueprint() for the same pattern)
     blueprint.name = title
-    const cover = seed_cover_preset(example.cover, blueprint)
+    blueprint.cover = seed_cover_preset(example.cover, blueprint)
+    blueprint.name = ''
+    return blueprint
+}
+
+
+// A picture example's blueprint, built by the wizard from the draft that would make it (its
+// stories, or its books in its picture style, read in `bible`, printed where it says and titled
+// in its own words), then given the rest of its diff (e.g. colour ink, which the wizard doesn't
+// ask about)
+async function picture_example_blueprint(example:ExampleDesign,
+        pictures:NonNullable<ExampleDesign['pictures']>, title:string, subtitle:string,
+        message:ContentCustom|null, bible:string):Promise<Blueprint>{
+    const draft:NewDesignDraft = {
+        ...get_default_draft(),
+        ...'stories' in pictures
+            ? {type: 'picture_story', stories: [...pictures.stories]}
+            : {type: 'illustrated', books: [...example.books], illustration_style: pictures.style},
+        title,
+        subtitle,
+        bibles: [bible],
+        ...example_print(example),
+        cover: example.cover,
+    }
+    const blueprint = await build_new_blueprint(draft)
+    Object.assign(blueprint, example.diff)
+    if (message){
+        blueprint.content.unshift(message)
+    }
+    return blueprint
+}
+
+
+// Build a real Blueprint for an example, with a cover carrying the example's own title/subtitle.
+// `message` is the example's translated opening message page, if it has one. `bible` is the
+// translation the example is read in (beside any of its own, see `trans`). `ui_locale` is the
+// language the cover is written in, which decides its fonts (see example_cover_overrides).
+// Async since a picture example's stories or sections come from the image collection
+export async function build_example_blueprint(example:ExampleDesign, title:string,
+        subtitle:string, message:ContentCustom|null, bible:string, ui_locale:string)
+        :Promise<Blueprint>{
+    const blueprint = example.pictures
+        ? await picture_example_blueprint(example, example.pictures, title, subtitle, message,
+            bible)
+        : text_example_blueprint(example, title, message, bible)
+
+    // The example's own refinements of its cover, which keeps its title whatever the design is
+    // renamed to
+    const cover = blueprint.cover!
     Object.assign(cover.form, example_cover_overrides(example, ui_locale))
     if (example.cover_bg_image){
         cover.bg_image = {kind: 'builtin', id: example.cover_bg_image}
     }
     cover.form['subtitle'] = subtitle
     cover.title_custom = true
-    blueprint.cover = cover
-    blueprint.name = ''
-
     return blueprint
 }
 
@@ -112,11 +160,11 @@ export function build_example_blueprint(example:ExampleDesign, title:string, sub
 // that language too, rather than the browser's preferred one (the two differ once a language is
 // picked by hand) — else its printed copyright page and chapter headings, which follow the
 // Bible, wouldn't match its own cover
-export function create_example_design(id:string, t:Translate):Promise<string>{
+export async function create_example_design(id:string, t:Translate):Promise<string>{
     const example = EXAMPLE_DESIGNS.find(item => item.id === id)!
     const {title, subtitle} = example_label(id, t)
     const message = example.message ? personal_message_item(t) : null
     const bible = content.collection.get_preferred_resource([locale.value]).id
     return create_design(
-        build_example_blueprint(example, title, subtitle, message, bible, locale.value))
+        await build_example_blueprint(example, title, subtitle, message, bible, locale.value))
 }

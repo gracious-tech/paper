@@ -14,6 +14,7 @@ import {build_example_blueprint} from '@/services/examples'
 import {EXAMPLE_DESIGNS, example_label} from '@/services/example_designs'
 import {render_cover_panels} from '@/services/cover'
 import {clean_blueprint} from '@/services/blueprints'
+import {image_endpoint} from '@/services/stories'
 
 import type {CoverType} from 'bookcover-3d-web'
 import type {DimensionInputs} from 'bookcover-core'
@@ -61,11 +62,12 @@ const ready = (async () => {
 // Build an example's blueprint in a locale, as create_example_design() does when it's clicked,
 // cleaned as create_design() stores it (minus the personal message page, which is interior
 // content the cover never shows)
-function example_blueprint(id:string, locale:string):Blueprint{
+async function example_blueprint(id:string, locale:string):Promise<Blueprint>{
     const example = EXAMPLE_DESIGNS.find(item => item.id === id)!
     const {title, subtitle} = example_label(id, translate)
     const bible = content.collection.get_preferred_resource([locale]).id
-    return clean_blueprint(build_example_blueprint(example, title, subtitle, null, bible, locale))
+    return clean_blueprint(
+        await build_example_blueprint(example, title, subtitle, null, bible, locale))
 }
 
 
@@ -96,10 +98,14 @@ export async function describe_examples(locale:string):Promise<ExampleInfo[]>{
     await load_locale(locale)
     const infos:ExampleInfo[] = []
     for (const example of EXAMPLE_DESIGNS){
-        const blueprint = example_blueprint(example.id, locale)
+        const blueprint = await example_blueprint(example.id, locale)
         const cover = blueprint.cover!
         const form = cover_form_for_render(cover, blueprint, example.pages)
-        const inputs = {form, bg_image: cover.bg_image, RENDER_VERSION, GENERATOR_VERSION}
+        // A picture example's background is hashed without the image collection's host, which
+        // serves the same image whether it's production's or a local one (see IMAGES_ENDPOINT)
+        const bg_image = JSON.parse(JSON.stringify(cover.bg_image ?? null)
+            .replaceAll(image_endpoint, '/')) as unknown
+        const inputs = {form, bg_image, RENDER_VERSION, GENERATOR_VERSION}
         infos.push({
             id: example.id,
             hash: (await sha256(JSON.stringify(inputs))).slice(0, 16),
@@ -116,7 +122,7 @@ export async function render_example(id:string, locale:string):Promise<string>{
     await ready
     await load_locale(locale)
     const example = EXAMPLE_DESIGNS.find(item => item.id === id)!
-    const blueprint = example_blueprint(id, locale)
+    const blueprint = await example_blueprint(id, locale)
 
     // Photograph the cover as the widget's 3D view first shows it, with the canvas shaped to
     // the book's projected outline like the widget's is
