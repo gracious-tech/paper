@@ -29,7 +29,7 @@ import {plan_version_fonts, fonts_for_blueprint, load_font_from_meta}
     from '@/services/custom_fonts'
 import {apply_asset_copies} from '@/services/design_assets'
 import {plan_version_cover, render_cover_pdf} from '@/services/cover'
-import {plan_version_images} from '@/services/content_images'
+import {plan_version_images, has_interior_images} from '@/services/content_images'
 import {read_wizard_state} from '@/services/new_design'
 import {version_missing_bibles, version_retryable, compiling_on_server, STUCK_MS}
     from '@/services/versions'
@@ -461,9 +461,12 @@ export async function compile_and_upload(job:VersionCompileJob,
 
     try {
         try {
-            // A phone that can't cope compiles nothing itself (see compile_mode.ts), so the
-            // version goes straight to the server, by the same path a failed compile falls back on
-            if (compiles_on_server()){
+            // A device that can't cope compiles nothing itself (see compile_mode.ts), and no
+            // device compiles a book with interior images, whose originals can run a browser out
+            // of memory even on a powerful computer (and lose its tab with no error to catch), so
+            // the version goes straight to the server, by the same path a failed compile falls
+            // back on
+            if (compiles_on_server() || has_interior_images(blueprint.content)){
                 throw new ServerModeHandover()
             }
 

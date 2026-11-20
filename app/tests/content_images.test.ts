@@ -34,8 +34,8 @@ vi.mock('@/services/image_frame', () => ({
     apply_image_frame: apply_frame,
 }))
 
-const {plan_image_into_design, plan_version_images, resolve_content_for_style,
-    upload_passage_image} = await import('@/services/content_images')
+const {has_interior_images, plan_image_into_design, plan_version_images,
+    resolve_content_for_style, upload_passage_image} = await import('@/services/content_images')
 
 
 // An uploaded image at a path, as the content item stores it (hashed by its basename's stem)
@@ -332,4 +332,17 @@ describe('resolve_content_for_style', () => {
         await expect(resolve('r5', content, 'painted')).resolves.toBeDefined()
     })
 
+})
+
+
+describe('has_interior_images', () => {
+
+    it('finds a passage\'s image or a story slide\'s, and nothing in text alone', () => {
+        expect(has_interior_images([make_passage('p1')])).toBe(false)
+        expect(has_interior_images([make_story('s1', [null, null])])).toBe(false)
+        expect(has_interior_images([make_passage('p1',
+            {image: uploaded('design_assets/d1/a.jpg')})])).toBe(true)
+        expect(has_interior_images([make_passage('p1'),
+            make_story('s1', [null, external('https://images/b.jpg')])])).toBe(true)
+    })
 })

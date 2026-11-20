@@ -68,7 +68,12 @@ Live at [paper.bible](https://paper.bible). MIT No Attribution license.
    (`version_compile.ts: compile_and_upload`). A tab compiles one build at a time
    (`claim_compile_turn()`), and a lost connection is waited out rather than costing the work
    done (`network_retry.ts`)
-5. If the in-browser (WASM) compile fails, the client calls `POST /api/compile`, which answers
+5. A book with any interior image (a passage's or a story slide's, `has_interior_images()`) is
+   never compiled in the browser: its full-size originals can run even a powerful computer's
+   WASM heap out of memory, which often kills the tab with no error to catch. It goes straight
+   to the server, as does every build on a device in server mode (`compile_mode.ts`).
+   Its painted/torn variants are still made in the browser beforehand (the server can't mask)
+6. If the in-browser (WASM) compile fails, the client calls `POST /api/compile`, which answers
    `202` once it has accepted the job; the compile Lambda then compiles the same frozen
    blueprint with the Typst CLI and records the outcome on the version doc (see the
    async-compile gotcha). A cover that fails in the browser alone goes the same way with
@@ -78,10 +83,10 @@ Live at [paper.bible](https://paper.bible). MIT No Attribution license.
    (`resume_abandoned_versions()`), and a stuck version's Retry always goes to the server —
    unless its `doc.pdf` already landed and only the status write was lost, which Retry adopts
    in place (`adopt_pending_pdf()`; create-once means it couldn't be re-uploaded anyway)
-6. PDFs live in Storage for 1 year (GCS lifecycle rule); *only the PDFs expire* — the
+7. PDFs live in Storage for 1 year (GCS lifecycle rule); *only the PDFs expire* — the
    metadata and the design's frozen `version_assets/` snapshots stay, so the PDF can be
    regenerated (same hybrid path) afterwards
-7. Designs can be shared via a secret invite link (adds the recipient as an editor); versions
+8. Designs can be shared via a secret invite link (adds the recipient as an editor); versions
    are public by id alone — sharing them is just sharing the `/designs/{id}/{version}` URL, no
    token involved. Viewing someone else's version (without edit access) records a
    `users/{uid}/viewed/{design_id}` entry, surfaced as "Read access" on `/designs`

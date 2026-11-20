@@ -163,6 +163,13 @@ async function process_styled_passage_image(
         ...credit_of(image)}
 }
 
+// Whether any item carries an interior image: a passage's, or a picture-story slide's (the only
+// places one can go)
+export function has_interior_images(content:ContentItem[]):boolean {
+    return content.some(item => (item.type === 'passage' && !!item.image)
+        || (item.type === 'picture_story' && item.slides.some(slide => !!slide.image)))
+}
+
 // Resolve every passage/picture-story image in a blueprint's content to the variant appropriate
 // for its image_style, each painted/torn one cropped to the space it'll fill on pages laid out for
 // `page_count` pages (which sizes the binding gutter) — used both to build the live preview's compile input and to bake the correct

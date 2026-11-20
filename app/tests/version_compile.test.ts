@@ -18,7 +18,7 @@ import {STUCK_MS} from '@/services/versions'
 import {create_pending_version, compile_and_upload, regenerate_version, regenerate_cover,
     retry_version, resume_abandoned_versions} from '@/services/version_compile'
 
-import type {Blueprint, Version} from '@/services/types'
+import type {Blueprint, ContentItem, Version} from '@/services/types'
 import type {VersionCompileJob} from '@/services/version_compile'
 
 
@@ -75,7 +75,8 @@ vi.mock('@/services/cover', () => ({
     plan_version_cover: (_id:string, blueprint:Blueprint) => ({copies: [], frozen: blueprint.cover}),
     render_cover_pdf: mocks.render_cover,
 }))
-vi.mock('@/services/content_images', () => ({
+vi.mock('@/services/content_images', async importOriginal => ({
+    ...await importOriginal<typeof import('@/services/content_images')>(),
     plan_version_images: (_id:string, blueprint:Blueprint) =>
         ({copies: [], frozen: blueprint.content}),
 }))
@@ -258,6 +259,20 @@ describe('compile_and_upload', () => {
         // Not a failure, so nothing is reported or logged
         expect(mocks.report_error).not.toHaveBeenCalled()
         expect(fake_db.added.get('compile_stats')).toBeUndefined()
+    })
+
+    it('builds a book with interior images on the server, compiling nothing here', async () => {
+        const blueprint = make_blueprint()
+        blueprint.content = [{...blueprint.content[0]!, type: 'passage', image: {source: 'upload',
+            url: 'https://files/a.jpg', path: 'a.jpg', hash: 'a', original: null}} as ContentItem]
+        const version = make_version({blueprint})
+        seed(version)
+        await compile_and_upload(make_job(version))
+        expect(generator.compile_pdf).not.toHaveBeenCalled()
+        expect(api_calls()).toEqual([['/api/compile', {version_id: 'v1', page_count: 40}]])
+        // Not a failure, so nothing is reported and the device isn't switched to the server
+        expect(mocks.report_error).not.toHaveBeenCalled()
+        expect(mocks.switch_to_server).not.toHaveBeenCalled()
     })
 
     it('retries only what failed for want of a connection', async () => {
