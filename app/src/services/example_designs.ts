@@ -121,6 +121,18 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         },
     },
     {
+        // Printed at home, so a booklet (see example_print)
+        id: 'paralytic', pages: 16, books: [], cover: 'two_thirds',
+        pictures: {stories: ['mrk_2:1-12']},
+        // A slant's deep side is on the right, so the text is aligned there, as the cover editor
+        // aligns it when a slant is picked
+        cover_overrides: {
+            bg_image_edge: 'slant', title_alignment: 'right', subtitle_alignment: 'right',
+            author_alignment: 'right',
+        },
+        diff: {},
+    },
+    {
         id: 'mark_stories', pages: 103, books: [], cover: 'two_thirds',
         pictures: {stories: [
             'mrk_1:1-11', 'mrk_1:16-20', 'mrk_2:1-12', 'mrk_4:35-41', 'mrk_6:30-44',
@@ -200,6 +212,11 @@ export function example_label(id:string, t:Translate):
             title: t("svc.examples.nt_reading_title"),
             subtitle: t("svc.examples.nt_reading_subtitle"),
             blurb: t("svc.examples.nt_reading_blurb"),
+        },
+        paralytic: {
+            title: t("svc.examples.paralytic_title"),
+            subtitle: t("svc.examples.mark_stories_subtitle"),
+            blurb: t("svc.examples.paralytic_blurb"),
         },
         mark_stories: {
             title: t("svc.examples.mark_stories_title"),

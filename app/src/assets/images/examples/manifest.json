@@ -36,6 +36,12 @@
             "subtitle": "Reading Edition",
             "file": true
         },
+        "paralytic": {
+            "hash": "162f077807240aad",
+            "title": "Jesus Heals a Paralytic",
+            "subtitle": "from the Gospel of Mark",
+            "file": true
+        },
         "mark_stories": {
             "hash": "ab34110a9b44d994",
             "title": "Stories of Jesus",

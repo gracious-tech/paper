@@ -1,4 +1,5 @@
 {
+  "svc.examples.paralytic_title": "The title printed on the cover of an example picture-story booklet of Mark 2:1-12, where Jesus heals a paralyzed man let down through a roof. Use the heading Bibles in this language give that passage, if there's a usual one.",
   "svc.wizard.cover_full_front": "Names a cover design for a picture-story book or illustrated Bible, in which one of the book's illustrations fills the whole front cover.",
   "svc.wizard.cover_two_thirds": "Names a cover design for a picture-story book or illustrated Bible, in which one of the book's illustrations fills the lower two thirds of the front cover, with the title on a plain band above it.",
   "svc.wizard.cover_painted": "Names a cover design for a picture-story book or illustrated Bible, in which one of the book's illustrations sits in the middle of the front cover with rough, hand-painted edges (as if brushed onto the paper).",
