@@ -1052,15 +1052,16 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     }
     if (regular === 'icon' || regular === 'minimal'){
         // The same layout for both: the icon of a picture story, a part of the Bible or the
-        // book (a cross for other sets of books) at 0.8x bookcover's size, its top margin setting
-        // it below the middle of the front, inside a fret frame (a picture story's minimal ink has
-        // its own frame, see STORY_MINIMAL_FRAME)
+        // book (a cross for other sets of books) at bookcover's full size, its top margin setting
+        // it a little below the middle of the front (bookcover fits the icon into the space under
+        // the margin, so a bigger margin also shrinks it), inside a fret frame (a picture story's
+        // minimal ink has its own frame, see STORY_MINIMAL_FRAME)
         form['icon_id'] = picture_story ? default_cover_icon(undefined, true)
             : theme ? theme.icon
             : passage && !book ? MULTI_BOOK_ICON
             : default_cover_icon(book ?? undefined, false)
-        form['icon_size'] = 0.8
-        form['icon_margin_top'] = 10
+        form['icon_size'] = 1
+        form['icon_margin_top'] = 20
         const frame = picture_story && regular === 'minimal' ? STORY_MINIMAL_FRAME : ICON_FRAME
         form['pattern_id'] = BORDER_PATTERN_PREFIX + frame
         if (regular === 'icon'){
