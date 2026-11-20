@@ -222,6 +222,8 @@ paper_bible/
                             #   "Example pictures" in Gotchas) — local only, results committed
     gen_type_images        # Render the new-design wizard's type pictures in each UI locale's
                             #   Bible (see "Type pictures" in Gotchas) — results committed
+    gen_wizard_covers      # Render every cover the wizard makes into a local review page (see
+                            #   "Wizard cover gallery" in Gotchas) — never committed or deployed
     refresh_lulu_prices    # gen_lulu_prices + commit a re-price, if the checked/lulu_prices
                             #   tag is over 30 days old. --due/--commit are the halves CI runs
                             #   in separate jobs
@@ -318,8 +320,10 @@ paper_bible/
                             #   jobs/ is transient (gitignored)
     tools/                 # Other node tooling (own tsconfig): gen_lulu_prices.ts,
                             #   gen_type_images.ts + type_images_manifest.ts,
-                            #   gen_example_images.ts + example_images_manifest.ts; the
-                            #   browser half, example_images/harness.ts, is app code (app tsconfig)
+                            #   gen_example_images.ts + example_images_manifest.ts,
+                            #   gen_wizard_covers.ts + wizard_covers_page.ts; the browser halves,
+                            #   example_images/ and wizard_covers/harness.ts, are app code (app
+                            #   tsconfig)
     tests/                 # Vitest suites for the service logic (vitest.config.mts aliases
                             #   services/content + services/state to stubs/); no component tests
   server/                  # API server (workspace) — one Hono app, three entry points onto it
@@ -1285,6 +1289,18 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   or after a bookcover-3d-web upgrade worth showing, since neither is in the hash. Each example's
   `pages` is fixed (from a real compile in English) rather than measured per run, so the
   spine width never churns every picture when fetch.bible's content shifts
+- **Wizard cover gallery** (`.bin/gen_wizard_covers`): a local page for reviewing and
+  redesigning every cover the wizard makes automatically — each book, part of the Bible and other
+  set of books, picture story and illustrated book, in each style, as trimmed fronts — written to
+  the gitignored `app/tools/.cache/wizard_covers/index.html`. Like the example pictures, the
+  page's harness builds each design as Create does (`build_new_blueprint()`) and renders through
+  the app's own worker; combinations that render the same are one card, keyed by a hash of the
+  cover form, background, `RENDER_VERSION` and `GENERATOR_VERSION`, so a run renders only what
+  changed (`--force` for all). Home printing shows only minimal ink, the regular type stands for
+  reading/notes/study, and printing is left out of a card's description, since none of them
+  change the cover's design. It needs the local widget and images collection (`.bin/serve widget
+  collection` from the workspace root) and launches Chromium with web security off to reach them.
+  Clicking cards and "Copy ids" copies each one's id and what makes it up, for asking for changes
 - **Type pictures are rendered, not translated** (`app/src/assets/images/design_types/`). The
   wizard's first step shows each type as a crop of a printed page: English's are hand-cropped
   screenshots (`type_<name>.webp`), and every other UI locale gets `<tag>/type_<name>.webp`,

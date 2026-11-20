@@ -1,0 +1,5 @@
+#!/bin/bash
+# Render every cover the new-design wizard makes into a local review page — see
+# app/tools/gen_wizard_covers.ts
+cd "$(dirname "$(dirname "$0")")"
+node "app/tools/gen_wizard_covers.ts" "$@"
