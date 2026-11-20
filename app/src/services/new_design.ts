@@ -16,8 +16,8 @@ import {story_title_lines} from '@/services/story_titles'
 import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_reference_label, story_canonical_cmp,
-    fetch_collection_sections, illustrated_book_passages, illustrated_cover_image}
-    from '@/services/stories'
+    fetch_collection_sections, fetch_book_images, illustrated_book_passages,
+    illustrated_cover_image} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
     from '@/services/types'
@@ -422,9 +422,10 @@ export async function wizard_cover_photo(draft:NewDesignDraft):Promise<CoverBgIm
         if (!draft.illustration_style){
             return null
         }
-        const [sections, credits] = await Promise.all(
-            [fetch_collection_sections(), fetch_image_credits()])
-        return illustrated_cover_image(draft.books, draft.illustration_style, sections, credits)
+        const [sections, book_images, credits] = await Promise.all(
+            [fetch_collection_sections(), fetch_book_images(), fetch_image_credits()])
+        return illustrated_cover_image(draft.books, draft.illustration_style, sections,
+            book_images, credits)
     }
     return (await wizard_first_story(draft))?.photo ?? null
 }

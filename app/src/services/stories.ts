@@ -106,7 +106,8 @@ function collection_json<T>(file:string):() => Promise<T> {
 // The collection's published files, each fetched once
 const fetch_stories_file = collection_json<{stories:Story[]}>('stories.json')
 const fetch_manifest_file = collection_json<{orgs:Record<string, CollectionMeta>}>('manifest.json')
-const fetch_sections_file = collection_json<{sections:CollectionSection[]}>('sections.json')
+const fetch_sections_file = collection_json<{sections:CollectionSection[],
+    books?:BookImages}>('sections.json')
 
 
 // fetch.bible's section significance data, fetched once (see fetch_story_sections)
@@ -122,6 +123,16 @@ export async function fetch_stories():Promise<Story[]> {
 // Every book section the collection publishes, with each collection's chosen image
 export async function fetch_collection_sections():Promise<CollectionSection[]> {
     return (await fetch_sections_file()).sections
+}
+
+
+// The image representing each book of the Bible, per collection that illustrates it
+export type BookImages = Record<string, Record<string, {image_id:string, auto:boolean}>>
+
+
+// Every book's representative image (empty from a collection published before it had them)
+export async function fetch_book_images():Promise<BookImages> {
+    return (await fetch_sections_file()).books ?? {}
 }
 
 
@@ -218,14 +229,17 @@ export function story_cover_image(story_id:string, collection:string,
 }
 
 
-// An illustrated Bible's cover background: the style's picture for the first illustrated section
-// of the first of `books` (canonical order) it has one in, or null if it has none for any
+// An illustrated Bible's cover background: the style's picture representing the first of `books`
+// (canonical order) it illustrates, else that book's first illustrated section's picture, or null
+// if it illustrates none of them
 export function illustrated_cover_image(books:string[], style:string,
-        sections:CollectionSection[], credits:Record<string, ImageCredit>):CoverBgImage|null {
+        sections:CollectionSection[], book_images:BookImages,
+        credits:Record<string, ImageCredit>):CoverBgImage|null {
     const first = sections
         .filter(section => books.includes(section.book) && section.chosen[style])
         .sort(section_canonical_cmp)[0]
-    const image_id = first?.chosen[style]?.image_id
+    const image_id = first && (book_images[first.book]?.[style]?.image_id
+        ?? first.chosen[style]?.image_id)
     return image_id ? collection_cover_image(style, image_id, credits) : null
 }
 

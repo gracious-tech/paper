@@ -371,10 +371,21 @@ describe('illustrated_book_passages', () => {
 describe('illustrated_cover_image', () => {
 
     it('takes the style\'s first picture across the chosen books, in canonical order', () => {
-        expect(illustrated_cover_image(['mrk', 'exo'], 'sweetpub', SECTIONS, {})).toEqual({
+        expect(illustrated_cover_image(['mrk', 'exo'], 'sweetpub', SECTIONS, {}, {})).toEqual({
             kind: 'url', url: `${image_endpoint}sweetpub/exo_1:1/full.jpg`,
             preview_url: `${image_endpoint}sweetpub/exo_1:1/decent.jpg`})
-        expect(illustrated_cover_image(['exo'], 'wildbible', SECTIONS, {})).toBe(null)
+        expect(illustrated_cover_image(['exo'], 'wildbible', SECTIONS, {}, {})).toBe(null)
+    })
+
+    // The collection's image representing a book, for its style, wins over its first section's;
+    // a later book's is never used, nor a book the style doesn't illustrate
+    it('prefers the picture representing the first illustrated book', () => {
+        const book_images = {exo: {sweetpub: {image_id: 'exo_3:2', auto: false}},
+            mrk: {sweetpub: {image_id: 'mrk_4:39', auto: false}},
+            gen: {wildbible: {image_id: 'gen_1:1', auto: false}}}
+        expect(illustrated_cover_image(['mrk', 'exo'], 'sweetpub', SECTIONS, book_images, {}))
+            .toMatchObject({url: `${image_endpoint}sweetpub/exo_3:2/full.jpg`})
+        expect(illustrated_cover_image(['exo'], 'wildbible', SECTIONS, book_images, {})).toBe(null)
     })
 
 })

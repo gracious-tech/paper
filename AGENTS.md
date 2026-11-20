@@ -947,7 +947,9 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   `backgrounds/previews_800/`, final output the original `backgrounds/<id>`
 - **A picture story's or illustrated Bible's cover is a collection image by url** (`{kind:
   'url'}` in `CoverBgImage`): its first story's section image from the collection's
-  `sections.json` (`story_cover_image()` in `stories.ts`) or its style's first picture, with the
+  `sections.json` (`story_cover_image()` in `stories.ts`) or, for an illustrated Bible, the
+  picture its style's collection gives to represent its first illustrated book (`sections.json`'s
+  `books`, else that book's first section's picture; `illustrated_cover_image()`), with the
   collection's credit for the copyright statement. These designs have cover styles of their own
   (`PicturePreset` in `cover.ts`, offered by `wizard_cover_ids()`), apart from a regular design's
   photo/pattern/icon, differing only in bookcover's `bg_image_coverage` (`PICTURE_COVERAGE`):

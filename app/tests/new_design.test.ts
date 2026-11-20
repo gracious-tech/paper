@@ -35,6 +35,7 @@ vi.mock('@/services/stories', () => ({
     // An illustrated Bible's sections are the collection's; what's under test here is which books
     // are asked for, in what order, titled how, and in which style
     fetch_collection_sections: vi.fn(async () => []),
+    fetch_book_images: vi.fn(async () => ({})),
     illustrated_book_passages: vi.fn((book:string, title:string, style:string) => [
         {type: 'passage', id: `${book}-1`, book, title, style},
         {type: 'passage', id: `${book}-2`, book, title: '', style},
