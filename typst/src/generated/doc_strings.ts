@@ -5,6 +5,22 @@
 
 // The English source strings, which define every key
 export const DOC_SOURCE = {
+    "doc.books.bible": "Holy Bible",
+    "doc.books.general_letters": "The General Letters",
+    "doc.books.gospels": "The Gospels",
+    "doc.books.gospels_acts": "The Gospels and Acts",
+    "doc.books.history": "The History Books",
+    "doc.books.letters": "The Letters",
+    "doc.books.major_prophets": "The Major Prophets",
+    "doc.books.many": "Scripture",
+    "doc.books.minor_prophets": "The Minor Prophets",
+    "doc.books.nt": "New Testament",
+    "doc.books.ot": "Old Testament",
+    "doc.books.paul": "Paul's Letters",
+    "doc.books.pentateuch": "The Pentateuch",
+    "doc.books.prophets": "The Prophets",
+    "doc.books.two": "{first} and {second}",
+    "doc.books.wisdom": "The Wisdom Books",
     "doc.chapter": "Chapter {n}",
     "doc.copyright.created_with": "Created with {link}",
     "doc.copyright.customize": "Customize and print this yourself",

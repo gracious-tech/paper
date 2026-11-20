@@ -82,8 +82,12 @@ export type {PmDoc} from 'pm-to-typst'
 // Copyright/attribution statement builder — shared by the interior compile (bible_content) and
 // the cover blurb (the default cover seeds the AUTO-COPYRIGHT marker into its rear text)
 export {gen_copyright_typst, cover_typst_substitutions} from './copyright.js'
-export {doc_translator, doc_language} from './doc_strings.js'
+export {doc_translator, doc_language, doc_has} from './doc_strings.js'
 export type {DocKey, DocTranslate} from './doc_strings.js'
+
+// The named parts of the Bible, and the title a book of several Bible books is given
+export {book_group, books_title, canonical_books} from './book_groups.js'
+export type {BookGroupId} from './book_groups.js'
 
 // All types
 export type {

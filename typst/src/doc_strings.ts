@@ -35,6 +35,22 @@ export function doc_translator(language:string|undefined):DocTranslate {
 }
 
 
+// The language the document strings are written in, which needs no translation of its own
+const SOURCE_LANGUAGE = 'eng'
+
+
+// Whether a document language has a key in its own words, rather than in English standing in for
+// it (see doc_translator) — for wording that would be out of place in English on, say, a cover
+export function doc_has(language:string|undefined, key:DocKey):boolean {
+    const bare = language?.split('-')[0]
+    if (bare === SOURCE_LANGUAGE){
+        return true
+    }
+    return !!((language && DOC_TRANSLATIONS[language]?.[key])
+        || (bare && DOC_TRANSLATIONS[bare]?.[key]))
+}
+
+
 // Classical languages a Bible is read in for study or liturgy, never as its readers' own — a
 // Greek/English study edition leads with the Greek but its readers want English front matter.
 // Not derivable from fetch.bible's data: its null `pop` also covers living languages (nob, ory)
