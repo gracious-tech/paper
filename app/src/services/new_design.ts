@@ -232,6 +232,7 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
     {id: 'illustrated', image: null, diff: {
         passage_title: 'titlepage',
         titlepage_frame: 'logic_squares',
+        show_footnotes: false,
     }},
 ]
 
