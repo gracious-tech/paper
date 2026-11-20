@@ -98,3 +98,4 @@ export function set_books(bible:string,
 // Unused by the suites but exported by the real module, so imports of it still resolve
 export async function load_fonts():Promise<void>{}
 export async function load_translations():Promise<void>{}
+export async function ensure_bible_books_loaded():Promise<void>{}

@@ -6,7 +6,7 @@ import {z} from 'zod'
 import {PassageReference} from '@gracious.tech/fetch-client'
 import {COVER_TITLE_KEY, doc_translator, doc_language} from 'paper-bible-typst'
 
-import {content} from '@/services/content'
+import {content, ensure_bible_books_loaded} from '@/services/content'
 import {get_default_blueprint, default_title, default_subtitle, title_capitals,
     font_default_for_bibles, replace_missing_bibles, default_bible, default_image_style}
     from '@/services/blueprints'
@@ -563,13 +563,14 @@ export function wizard_title(draft:NewDesignDraft, first_story:Story|null = null
 
 
 // The subtitle the cover gets while the wizard's subtitle field hasn't been edited: a picture
-// story's first story's reference (as its title is that story's heading, see wizard_auto_title),
-// empty before a story is chosen; else the names of the translations the design will print
+// story's first story's reference in the design's first translation (as its title is that story's
+// heading, see wizard_auto_title), empty before a story is chosen; else the names of the translations the design will print
 // (the default one until some are chosen), one per line, each in capitals by its own language's
 // rules (see title_capitals), as the wizard's styles print an automatic title
 export function wizard_auto_subtitle(draft:NewDesignDraft, first_story:Story|null = null):string{
     if (draft.type === 'picture_story'){
-        return first_story ? story_reference_label(first_story) : ''
+        return first_story
+            ? story_reference_label(first_story, preset_blueprint(draft).bibles[0]) : ''
     }
     const bibles = preset_blueprint(draft).bibles.filter(id => id)
     return default_subtitle(bibles).split('\n')
@@ -645,8 +646,12 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
     // A picture story's first story, whose reference subtitles its cover (see wizard_auto_subtitle)
     let first_story:Story|null = null
     if (draft.type === 'picture_story'){
-        // Predefined stories, in canonical order, each already illustrated (see story_to_slides)
-        const [stories, credits] = await Promise.all([fetch_stories(), fetch_image_credits()])
+        // Predefined stories, in canonical order, each already illustrated (see story_to_slides),
+        // and referenced by the book names of the design's first translation, which only load
+        // with it (until then they're English)
+        const bible = blueprint.bibles[0]
+        const [stories, credits] = await Promise.all([fetch_stories(), fetch_image_credits(),
+            ensure_bible_books_loaded(bible)])
         const selected = new Set(draft.stories)
         const chosen = stories.filter(story => selected.has(story.id)).sort(story_canonical_cmp)
         first_story = chosen[0] ?? null
@@ -654,7 +659,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
             type: 'picture_story',
             id: generate_token(),
             title: story.heading,
-            title_subtitle: story_reference_label(story),
+            title_subtitle: story_reference_label(story, bible),
             title_icon: null,
             slides: story_to_slides(story, STORY_COLLECTION, credits),
         } as ContentPictureStory))

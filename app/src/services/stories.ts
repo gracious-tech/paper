@@ -399,10 +399,9 @@ function section_canonical_cmp(a:Pick<Story, 'book'|'start_chapter'|'start_verse
 }
 
 
-// Human-readable reference label for a story, e.g. "Luke 2:8-20"
-export function story_reference_label(story:Story):string {
-    const books = content.collection.get_books(
-        default_bible(), {object: true, whole: true})
+// Human-readable reference label for a story, e.g. "Luke 2:8-20", its book named as `bible` names it
+export function story_reference_label(story:Story, bible=default_bible()):string {
+    const books = content.collection.get_books(bible, {object: true, whole: true})
     const book_name = books[story.book]?.name ?? story.book
     const verses = story.start_chapter === story.end_chapter
         ? `${story.start_chapter}:${story.start_verse}-${story.end_verse}`
