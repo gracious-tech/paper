@@ -135,14 +135,18 @@ export function half_blank_content_side(half_blank:'left'|'right'|null):'left'|'
 
 // The running-head values an item starts on. Passages take book/chapter from their own data,
 // while every other item type is inactive, since title/custom/lines/picture-story pages have no
-// book/chapter to show. Used both for the state resets below and as the state seed of a compile
-// opening on this item (see RunningSeed)
+// book/chapter to show; picture stories' pages are still numbered. Used both for the state
+// resets below and as the state seed of a compile opening on this item (see RunningSeed)
 function running_seed(item:TypstContentItem|undefined):RunningSeed {
+    if (item?.type === 'picture_story') {
+        return {...INERT_RUNNING_SEED, numbered: true}
+    }
     if (item?.type !== 'passage') {
         return INERT_RUNNING_SEED
     }
     return {
         active: true,
+        numbered: true,
         book: item.book_name,
         chapter: item.start_chapter,
         // half_blank passages always land on a fixed physical side regardless of the page — see
@@ -162,11 +166,13 @@ function gen_running_state_reset(
     item:TypstContentItem, states:ReturnType<typeof gen_running_states>,
 ):string {
     const seed = running_seed(item)
+    const numbered = `#${states.numbered}.update(${seed.numbered})`
     if (!seed.active) {
-        return `#${states.active}.update(false)`
+        return `#${states.active}.update(false)\n${numbered}`
     }
     const side = seed.side ? `"${seed.side}"` : 'none'
     return `#${states.active}.update(true)
+${numbered}
 #${states.book}.update("${escape_typst_str(seed.book)}")
 #${states.chapter}.update(${seed.chapter})
 #${states.side}.update(${side})`

@@ -27,6 +27,9 @@ const RUNNING_FURNITURE_SIZE = '0.9em'
 export interface RunningSeed {
     // Whether the compile opens on content with a running heading at all (i.e. a passage)
     active:boolean
+    // Whether the compile opens on content whose pages are numbered (passages and picture
+    // stories, unlike title/custom/lines pages)
+    numbered:boolean
     // Book name and chapter the compile opens on
     book:string
     chapter:number
@@ -37,16 +40,18 @@ export interface RunningSeed {
 
 // Seed for a compile opening on content that has no running heading of its own — the states'
 // plain inert defaults
-export const INERT_RUNNING_SEED:RunningSeed = {active: false, book: '', chapter: 0, side: null}
+export const INERT_RUNNING_SEED:RunningSeed =
+    {active: false, numbered: false, book: '', chapter: 0, side: null}
 
 
 // The running-head states, each with the compile's seed as its initial value. Every read and
 // write of these keys is built from here, so a key can never end up with two different initial
 // values in one document
 export function gen_running_states(seed:RunningSeed)
-        :{active:string, book:string, chapter:string, side:string} {
+        :{active:string, numbered:string, book:string, chapter:string, side:string} {
     return {
         active: `state("running-active", ${seed.active})`,
+        numbered: `state("running-numbered", ${seed.numbered})`,
         book: `state("running-book", "${escape_typst_str(seed.book)}")`,
         chapter: `state("running-chapter", ${seed.chapter})`,
         side: `state("running-side", ${seed.side ? `"${seed.side}"` : 'none'})`,
@@ -74,9 +79,9 @@ export const FURNITURE_RULES = `set par(justify: false)
 
 // One cell of a running-furniture row, at the shared size — 'none' when that piece of furniture
 // is switched off. No font: override, so it inherits the document-wide #set text(font: (...))
-// like any other text. `gate` is the running-active state accessor (see gen_running_states),
-// wrapping the cell in a check so title/custom/lines/picture-story pages carry no furniture at
-// all (the page counter still advances, so later passage pages keep the right numbers); the
+// like any other text. `gate` is a state accessor (see gen_running_states) wrapping the cell in
+// a check, so pages without that piece of furniture carry none of it (the page counter still
+// advances, so later pages keep the right numbers); the
 // facing layout passes null — such a compile is a single passage end to end, so every one of
 // its pages is a passage page
 export function gen_furniture_cell(enabled:boolean, expr:string, gate:string|null):string {
@@ -161,10 +166,11 @@ function gen_page_furniture_row(request:TypstRequest, seed:RunningSeed):string {
 
     const states = gen_running_states(seed)
 
-    // Both cells are gated on running-active, so they only show once a passage is the active
-    // content item — title/custom/lines/picture-story pages have no book/chapter to show
+    // The heading only shows while a passage is the active content item, since title/custom/
+    // lines/picture-story pages have no book/chapter to show; the number also shows on picture
+    // stories' pages (see running_seed in generate.ts)
     const number = gen_furniture_cell(request.running_pages, 'counter(page).display()',
-        states.active)
+        states.numbered)
     const heading = gen_furniture_cell(request.running_headings, gen_furniture_heading(seed),
         states.active)
     const {outer, center} = gen_furniture_slots(request, number, heading)

@@ -3,7 +3,7 @@ import {describe, it, expect} from 'vitest'
 
 import {generate_typst, generate_typst_facing, generate_typst_blank,
     generate_typst_lines} from '../src/generate.js'
-import {make_request, make_passage, make_title, make_custom, make_lines,
+import {make_request, make_passage, make_title, make_custom, make_lines, make_story,
     TEST_PAGE, TEST_PAGE_BLEED, TEST_TYPOGRAPHY} from './fixtures.js'
 
 
@@ -315,6 +315,18 @@ describe('running-head state', () => {
             content: [make_passage(), make_passage({book_name: 'Exodus'})],
         }))
         expect(result).toContain('.update("Exodus")')
+    })
+
+    it('numbers a picture story\'s pages without giving them a running heading', () => {
+        // The page number is gated on running-numbered, the heading on running-active
+        const opening = generate_typst(make_request({content: [make_story()]}))
+        expect(opening).toContain('state("running-numbered", true)')
+        expect(opening).toContain('state("running-active", false)')
+        expect(opening).toContain('if state("running-numbered", true).at(here())')
+        // A title page before it is unnumbered until the story's own reset
+        const titled = generate_typst(make_request({content: [make_title(), make_story()]}))
+        expect(titled).toContain('state("running-numbered", false)')
+        expect(titled).toContain('state("running-numbered", false).update(true)')
     })
 })
 
