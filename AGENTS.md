@@ -987,7 +987,9 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   translation prints them, which lists each covered book whole; a section the style can't
   illustrate is still printed, unpictured. Each book's first section is titled by the book's name
   (so `passage_title: 'titlepage'` gives it a title page and `default_title()` names the cover by
-  it), the rest `''`, since the translation's text has its own section headings. The books step
+  it), each later section that starts a chapter by the document string `doc.chapter` ("Chapter
+  2", in the book's language, so it gets a title page too, and the preset hides chapter numbers),
+  the rest `''`, since the translation's text has its own section headings. The books step
   offers only the books the style illustrates (`fetch_illustration_styles()`)
 - **Collection images are built from their best copy and previewed from a smaller one.** Story
   slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't

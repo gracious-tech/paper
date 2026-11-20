@@ -433,16 +433,21 @@ function collection_image_ref(collection:string, image_id:string, credit:ImageCr
 
 // An illustrated Bible's passages for one book: one per section of the book (in order, so the
 // whole book is printed), each with the style's picture for it where there is one. `title`
-// opens the book on its first section; the others have no title of their own, since the
+// opens the book on its first section, and every later section that starts a chapter is titled
+// `chapter_title(chapter)` (e.g. "Chapter 2"); the others have no title of their own, since the
 // translation's text carries its own section headings. Empty for a book the collection doesn't
 // cover. `credits` (from fetch_image_credits) credits the pictures in the copyright statement
-export function illustrated_book_passages(book:string, title:string, style:string,
+export function illustrated_book_passages(book:string, title:string,
+        chapter_title:(chapter:number) => string, style:string,
         sections:CollectionSection[], credits:Record<string, ImageCredit>):ContentPassage[] {
     return sections
         .filter(section => section.book === book)
         .sort(section_canonical_cmp)
         .map((section, index) => {
             const image_id = section.chosen[style]?.image_id
+            // The book's name, a chapter's title, or none
+            const section_title = index === 0 ? title
+                : section.start_verse === 1 ? chapter_title(section.start_chapter) : ''
             return {
                 type: 'passage',
                 id: generate_token(),
@@ -451,7 +456,7 @@ export function illustrated_book_passages(book:string, title:string, style:strin
                 start_verse: section.start_verse,
                 end_chapter: section.end_chapter,
                 end_verse: section.end_verse,
-                title: index === 0 ? title : '',
+                title: section_title,
                 title_subtitle: '',
                 title_icon: null,
                 image: image_id ? collection_image_ref(style, image_id, credits[style]) : null,

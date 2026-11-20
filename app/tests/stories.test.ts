@@ -342,27 +342,36 @@ describe('illustration_styles', () => {
 
 describe('illustrated_book_passages', () => {
 
+    // A chapter's title, as the wizard words it in English
+    const chapter_title = (chapter:number) => `Chapter ${chapter}`
+
     const credit:ImageCredit = {collection: 'wildbible', attribution: 'Wild Bible',
         license: 'custom-nc', license_name: 'Max7 non-commercial license'}
 
     it('makes every section of the book a passage, in order, pictured where it can be', () => {
-        const passages = illustrated_book_passages('mrk', 'Mark', 'wildbible', SECTIONS,
-            {wildbible: credit})
+        // Mark's sections run on into chapter 2 mid-section, then start chapter 3
+        const sections = [...SECTIONS, section('mrk', [3, 1], [3, 6]),
+            section('mrk', [1, 21], [2, 12])]
+        const passages = illustrated_book_passages('mrk', 'Mark', chapter_title, 'wildbible',
+            sections, {wildbible: credit})
         expect(passages.map(item => [item.start_chapter, item.start_verse, item.end_chapter,
-            item.end_verse])).toEqual([[1, 1, 1, 8], [1, 9, 1, 13], [1, 14, 1, 20]])
-        // Only the first is titled; the rest keep to the translation's own headings
-        expect(passages.map(item => item.title)).toEqual(['Mark', '', ''])
+            item.end_verse])).toEqual(
+            [[1, 1, 1, 8], [1, 9, 1, 13], [1, 14, 1, 20], [1, 21, 2, 12], [3, 1, 3, 6]])
+        // The book's name opens it and each later chapter's start is titled by its number; the
+        // rest keep to the translation's own headings (a chapter starting mid-section included)
+        expect(passages.map(item => item.title)).toEqual(['Mark', '', '', '', 'Chapter 3'])
         expect(passages[0]!.image).toEqual({source: 'url',
             url: `${image_endpoint}wildbible/mrk_1:4/full.jpg`,
             preview_url: `${image_endpoint}wildbible/mrk_1:4/decent.jpg`, path: null, hash: null,
             original: null, credit})
         // A section the style can't illustrate is still printed, without a picture
         expect(passages[2]!.image).toBe(null)
-        expect(new Set(passages.map(item => item.id)).size).toBe(3)
+        expect(new Set(passages.map(item => item.id)).size).toBe(5)
     })
 
     it('is empty for a book the collection doesn\'t cover', () => {
-        expect(illustrated_book_passages('gen', 'Genesis', 'sweetpub', SECTIONS, {})).toEqual([])
+        expect(illustrated_book_passages('gen', 'Genesis', chapter_title, 'sweetpub', SECTIONS,
+            {})).toEqual([])
     })
 
 })

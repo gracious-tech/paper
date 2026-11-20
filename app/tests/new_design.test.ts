@@ -36,9 +36,10 @@ vi.mock('@/services/stories', () => ({
     // are asked for, in what order, titled how, and in which style
     fetch_collection_sections: vi.fn(async () => []),
     fetch_book_images: vi.fn(async () => ({})),
-    illustrated_book_passages: vi.fn((book:string, title:string, style:string) => [
+    illustrated_book_passages: vi.fn((book:string, title:string,
+            chapter_title:(chapter:number) => string, style:string) => [
         {type: 'passage', id: `${book}-1`, book, title, style},
-        {type: 'passage', id: `${book}-2`, book, title: '', style},
+        {type: 'passage', id: `${book}-2`, book, title: chapter_title(2), style},
     ]),
     illustrated_cover_image: vi.fn((books:string[], style:string) => {
         return {kind: 'url', url: `img:${style}:${books.join(',')}`}
@@ -285,14 +286,14 @@ describe('illustrated Bibles', () => {
         const blueprint = await build_new_blueprint(draft({type: 'illustrated',
             illustration_style: 'sweetpub', books: ['luk', 'mat'], book_mode: 'passages',
             passages: [line('l1', 'rom')]}))
-        // Each book opens under its name in the first translation (the stub's reference format);
-        // the passage list is ignored
+        // Each book opens under its name in the first translation (the stub's reference format)
+        // and later chapters as "Chapter N" in the book's language; the passage list is ignored
         const named = (book:string) => expect.stringMatching(new RegExp(`^eng_bsb:${book}\\b`))
         expect(blueprint.content).toEqual([
             {type: 'passage', id: 'mat-1', book: 'mat', title: named('mat'), style: 'sweetpub'},
-            {type: 'passage', id: 'mat-2', book: 'mat', title: '', style: 'sweetpub'},
+            {type: 'passage', id: 'mat-2', book: 'mat', title: 'Chapter 2', style: 'sweetpub'},
             {type: 'passage', id: 'luk-1', book: 'luk', title: named('luk'), style: 'sweetpub'},
-            {type: 'passage', id: 'luk-2', book: 'luk', title: '', style: 'sweetpub'},
+            {type: 'passage', id: 'luk-2', book: 'luk', title: 'Chapter 2', style: 'sweetpub'},
         ])
         // Each book gets a title page of its own
         expect(blueprint.passage_title).toBe('titlepage')

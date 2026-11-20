@@ -4,7 +4,7 @@
 
 import {z} from 'zod'
 import {PassageReference} from '@gracious.tech/fetch-client'
-import {COVER_TITLE_KEY} from 'paper-bible-typst'
+import {COVER_TITLE_KEY, doc_translator, doc_language} from 'paper-bible-typst'
 
 import {content} from '@/services/content'
 import {get_default_blueprint, default_title, default_subtitle, title_capitals,
@@ -233,6 +233,9 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
         passage_title: 'titlepage',
         titlepage_frame: 'logic_squares',
         show_footnotes: false,
+        show_chapters: false,
+        running_headings: false,
+        running_position: 'footer',
     }},
 ]
 
@@ -652,14 +655,17 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         } as ContentPictureStory))
     } else if (draft.type === 'illustrated'){
         // Every section of each selected book (canonical order) as a passage of its own, with
-        // the style's picture for it. Each book opens under its name in the first translation
+        // the style's picture for it. Each book opens under its name in the first translation,
+        // and each later chapter under "Chapter N" in the language the book prints in
         const [sections, credits] = await Promise.all(
             [fetch_collection_sections(), fetch_image_credits()])
         const style = draft.illustration_style ?? ''
+        const doc_t = doc_translator(doc_language(blueprint, content.translations))
+        const chapter_title = (chapter:number) => doc_t('doc.chapter', {n: chapter})
         blueprint.content = canonical_books(draft.books).flatMap(book => {
             const title = content.collection.reference_to_string(
                 new PassageReference({book}), blueprint.bibles[0])
-            return illustrated_book_passages(book, title, style, sections, credits)
+            return illustrated_book_passages(book, title, chapter_title, style, sections, credits)
         })
     } else if (draft.book_mode === 'passages'){
         blueprint.content = draft.passages
