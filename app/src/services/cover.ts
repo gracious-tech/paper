@@ -370,7 +370,7 @@ export const BOOK_BG_VECTOR:Record<string, string> = {
     'jon': 'fish',  // The great fish
     'mat': 'bethlehem-star-v2',  // The nativity in Bethlehem
     'mrk': 'crown-of-thorns-v2',  // Its focus on the passion
-    'luk': 'bethlehem-star-v2',  // The nativity in Bethlehem
+    'luk': 'fish',  // The miraculous catch of fish when Jesus calls Simon
     'jhn': 'boat',  // The miraculous catch on the Sea of Galilee
     'act': 'church-v2',  // The early church
     '1co': 'church-v2',  // Church life and its problems

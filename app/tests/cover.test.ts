@@ -624,7 +624,7 @@ describe('presets', () => {
         const vector = (blueprint:Blueprint) =>
             cover.seed_cover_preset('pattern', blueprint).form['bg_vector_id']
         expect(vector(of_books('jon'))).toBe('fish')
-        expect(vector(of_books('luk', 'luk'))).toBe('bethlehem-star-v2')
+        expect(vector(of_books('luk', 'luk'))).toBe('fish')
         // A book without a design of its own, a mix of books and no passages all get the cross
         expect(vector(of_books('rom'))).toBe('cross-v3')
         expect(vector(of_books('jon', 'mat'))).toBe('cross-v3')
