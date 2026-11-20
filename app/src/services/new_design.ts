@@ -202,7 +202,8 @@ export function get_default_draft():NewDesignDraft{
 // picture_story's is an illustration with no text, so it has no per-locale renders, and
 // illustrated has none at all, since it shows its picture styles' own pictures instead. An
 // illustrated Bible opens each book on a title page, then gives each section a page of its own
-// headed by its picture (see illustrated_book_passages)
+// headed by its picture (see illustrated_book_passages). Both picture types frame their title
+// pages in logic squares
 export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blueprint>}[] = [
     {id: 'regular', image: 'standard', diff: {}},
     {id: 'reading', image: 'reading', diff: {
@@ -226,10 +227,11 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
         hyphenate: false,
         line_height: 2,
         passage_title: 'titlepage',
-        titlepage_frame: null,
+        titlepage_frame: 'logic_squares',
     }},
     {id: 'illustrated', image: null, diff: {
         passage_title: 'titlepage',
+        titlepage_frame: 'logic_squares',
     }},
 ]
 
