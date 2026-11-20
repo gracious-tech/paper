@@ -571,9 +571,12 @@ describe('presets', () => {
             expect(seeded.form['icon_id']).toBeFalsy()
             expect(seeded.form['pattern_id']).toBeFalsy()
         }
-        const minimal = cover.seed_cover_preset('minimal', blueprint, photo)
-        expect(minimal.bg_image).toBe(null)
-        expect(minimal.form['icon_color']).toBe('#000000')
+        // Minimal ink is the painted style on plain white paper
+        const painted = cover.seed_cover_preset('painted', blueprint, photo, true)
+        const minimal = cover.seed_cover_preset('minimal', blueprint, photo, true)
+        expect(minimal.bg_image).toEqual(photo)
+        expect(minimal.form).toEqual({...painted.form, bg_color: '#ffffff',
+            bg_color_gradient: false, pattern_id: null})
 
         // Until there's a picture, each is drawn as the regular style it stands in for
         for (const kind of Object.keys(expected) as (keyof typeof expected)[]){

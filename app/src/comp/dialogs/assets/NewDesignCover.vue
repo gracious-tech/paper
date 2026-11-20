@@ -39,7 +39,8 @@ import type {CoverBgImage} from '@/services/types'
 
 // Wizard step 5: pick a cover style (seeded as a starting point; refined later in the cover
 // editor). Home printing additionally offers "minimal ink" — a white cover with a black icon
-// and frame. A picture story's or illustrated Bible's other styles all show its own picture
+// and frame, or a picture story's or illustrated Bible's picture painted in on white. A picture
+// story's or illustrated Bible's other styles all show its own picture
 const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
 

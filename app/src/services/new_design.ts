@@ -388,15 +388,14 @@ export function wizard_cover_label(id:NewDesignCover, t:Translate):string{
 
 // The cover styles a draft is offered: a picture story's or illustrated Bible's own, which show
 // its picture (an illustrated Bible's third the regular pattern, its book's illustration, rather
-// than its picture painted in), or a regular design's, plus minimal ink when printing at home.
-// Pictured types never get minimal ink: a book already printing pictures may as well have one on
-// its cover too
+// than its picture painted in), or a regular design's, plus minimal ink when printing at home
+// (which for a pictured type still shows its picture, painted in on white; see cover.ts)
 export function wizard_cover_ids(draft:NewDesignDraft):NewDesignCover[]{
     const ids:NewDesignCover[] = draft.type === 'picture_story'
         ? ['full_front', 'two_thirds', 'painted']
         : draft.type === 'illustrated' ? ['full_front', 'two_thirds', 'pattern']
         : ['photo', 'pattern', 'icon']
-    if (draft.service_id === 'home' && !wizard_type_pictured(draft.type)){
+    if (draft.service_id === 'home'){
         ids.push('minimal')
     }
     return ids

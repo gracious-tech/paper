@@ -1319,8 +1319,7 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   page's harness builds each design as Create does (`build_new_blueprint()`) and renders through
   the app's own worker; combinations that render the same are one card, keyed by a hash of the
   cover form, background, `RENDER_VERSION` and `GENERATOR_VERSION`, so a run renders only what
-  changed (`--force` for all). Home printing shows only minimal ink (so no picture story or
-  illustrated book, which aren't offered it), the regular type stands for
+  changed (`--force` for all). Home printing shows only minimal ink, the regular type stands for
   reading/notes/study, and printing is left out of a card's description, since none of them
   change the cover's design. It needs the local widget and images collection (`.bin/serve widget
   collection` from the workspace root) and launches Chromium with web security off to reach them.

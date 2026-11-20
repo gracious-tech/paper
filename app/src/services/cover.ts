@@ -42,8 +42,8 @@ import type {CoverWorkerRequest, CoverWorkerResponse, CoverRenderResult, Distrib
 
 
 // The cover styles the new-design wizard seeds: a regular design's ('minimal' is offered for home
-// printing only, and never to a picture story or illustrated Bible), and a picture story's or
-// illustrated Bible's own, which show its picture
+// printing only, and for a picture story or illustrated Bible is its picture painted in on white),
+// and a picture story's or illustrated Bible's own, which show its picture
 export type CoverPreset = RegularPreset|PicturePreset
 export type RegularPreset = 'photo'|'pattern'|'icon'|'minimal'
 export type PicturePreset = 'full_front'|'two_thirds'|'painted'
@@ -101,8 +101,10 @@ function bg_mime_of(bytes:Uint8Array, label:string):string {
 }
 
 
-// The wizard's "minimal" preset: its one ink colour
+// The wizard's "minimal" preset: its one ink colour, and the paper a picture story's or
+// illustrated Bible's own picture sits on
 const MINIMAL_INK = '#000000'
+const MINIMAL_PAPER = '#ffffff'
 
 // The wizard's "icon" and "minimal" presets: the frame round their front
 const ICON_FRAME:BorderId = 'fret'
@@ -990,27 +992,38 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
     // styles, each placing it its own way (see PICTURE_COVERAGE), with the title set higher above
     // it where it starts a third of the way down (see STORY_BAND_MARGINS and
     // ILLUSTRATED_BAND_TITLE_MARGIN_TOP). Over the whole front, the text of a picture whose top
-    // it would hide or be lost in sits at the bottom instead (see PICTURE_TEXT_AT_BOTTOM)
-    if (photo && is_picture_preset(kind)){
-        form['bg_image_coverage'] = PICTURE_COVERAGE[kind]
-        const at_bottom = kind === 'full_front' && PICTURE_TEXT_AT_BOTTOM[picture_key(photo) ?? '']
+    // it would hide or be lost in sits at the bottom instead (see PICTURE_TEXT_AT_BOTTOM).
+    // Minimal ink places it as the painted style does, on plain white paper instead
+    if (photo && (is_picture_preset(kind) || kind === 'minimal')){
+        const placed = kind === 'minimal' ? 'painted' : kind
+        const minimal = kind === 'minimal'
+        form['bg_image_coverage'] = PICTURE_COVERAGE[placed]
+        const at_bottom = placed === 'full_front'
+            && PICTURE_TEXT_AT_BOTTOM[picture_key(photo) ?? '']
         if (at_bottom){
             form['subtitle_position'] = 'bottom'
             if (at_bottom === 'both'){
                 form['title_position'] = 'bottom'
             }
         }
+        // Minimal ink's paper: white, rather than bookcover's colour complementing the picture
+        if (minimal){
+            form['bg_color'] = MINIMAL_PAPER
+        }
         // A picture story's two thirds and painted styles: the title higher above the picture,
         // on a gradient of the background colour under diagonal lines (see STORY_BG_PATTERN),
-        // with the back's blurb straight on that rather than on a box of its own
-        if (picture_story && kind !== 'full_front'){
+        // with the back's blurb straight on that rather than on a box of its own. Minimal ink
+        // leaves the paper plain
+        if (picture_story && placed !== 'full_front'){
             Object.assign(form, STORY_BAND_MARGINS)
-            form['bg_color_gradient'] = true
-            form['pattern_id'] = STORY_BG_PATTERN
+            if (!minimal){
+                form['bg_color_gradient'] = true
+                form['pattern_id'] = STORY_BG_PATTERN
+            }
             form['blurb_bg_color'] = null
             // On two thirds, a wave across the picture's top with the text above it to one side
             // (see STORY_TWO_THIRDS_EDGE)
-            if (kind === 'two_thirds'){
+            if (placed === 'two_thirds'){
                 Object.assign(form, STORY_TWO_THIRDS_EDGE)
                 for (const field of ['title', 'subtitle', 'author']){
                     if (form[`${field}_position`] === 'top'){
@@ -1018,7 +1031,7 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
                     }
                 }
             }
-        } else if (kind === 'two_thirds'){
+        } else if (placed === 'two_thirds'){
             form['title_margin_top'] = ILLUSTRATED_BAND_TITLE_MARGIN_TOP
         }
         return {form, bg_image: photo}

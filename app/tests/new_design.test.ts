@@ -236,7 +236,7 @@ describe('is_wizard_step_valid', () => {
     })
 
     // A picture story or illustrated Bible is offered its own cover styles, a regular design
-    // its own, and minimal ink only when printing a regular design at home
+    // its own, and minimal ink only when printing at home
     it('accepts only a cover style the draft is offered', () => {
         const valid = (overrides:Partial<NewDesignDraft>) =>
             is_wizard_step_valid(draft(overrides), 'cover')
@@ -244,10 +244,14 @@ describe('is_wizard_step_valid', () => {
             .toEqual(['photo', 'pattern', 'icon'])
         expect(wizard_cover_ids(draft({type: 'regular', service_id: 'home'})))
             .toEqual(['photo', 'pattern', 'icon', 'minimal'])
-        expect(wizard_cover_ids(draft({type: 'picture_story', service_id: 'home'})))
+        expect(wizard_cover_ids(draft({type: 'picture_story', service_id: 'lulu'})))
             .toEqual(['full_front', 'two_thirds', 'painted'])
-        expect(wizard_cover_ids(draft({type: 'illustrated', service_id: 'home'})))
+        expect(wizard_cover_ids(draft({type: 'picture_story', service_id: 'home'})))
+            .toEqual(['full_front', 'two_thirds', 'painted', 'minimal'])
+        expect(wizard_cover_ids(draft({type: 'illustrated', service_id: 'lulu'})))
             .toEqual(['full_front', 'two_thirds', 'pattern'])
+        expect(wizard_cover_ids(draft({type: 'illustrated', service_id: 'home'})))
+            .toEqual(['full_front', 'two_thirds', 'pattern', 'minimal'])
         expect(valid({type: 'regular', cover: 'icon'})).toBe(true)
         expect(valid({type: 'regular', cover: 'painted'})).toBe(false)
         expect(valid({type: 'picture_story', cover: 'painted'})).toBe(true)
@@ -335,7 +339,7 @@ describe('build_new_blueprint', () => {
     it('gives a picture story\'s covers its first story\'s image', async () => {
         const stories = {type: 'picture_story' as const, book_mode: 'books' as const,
             stories: ['mrk_4:1-9', 'mrk_1:1-8'], service_id: 'home'}
-        for (const cover of ['full_front', 'two_thirds', 'painted'] as const){
+        for (const cover of ['full_front', 'two_thirds', 'painted', 'minimal'] as const){
             await build_new_blueprint(draft({...stories, cover}))
             expect(vi.mocked(seed_cover_preset)).toHaveBeenLastCalledWith(cover,
                 expect.anything(), {kind: 'url', url: 'img:mrk_1:1-8'}, true)
