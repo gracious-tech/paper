@@ -124,11 +124,12 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         // Printed at home, so a booklet (see example_print)
         id: 'paralytic', pages: 16, books: [], cover: 'two_thirds',
         pictures: {stories: ['mrk_2:1-12']},
-        // A slant's deep side is on the right, so the text is aligned there, as the cover editor
-        // aligns it when a slant is picked
+        // The picture cut straight across with no lines along its top, under centred text on a
+        // gradient of dark red
         cover_overrides: {
-            bg_image_edge: 'slant', title_alignment: 'right', subtitle_alignment: 'right',
-            author_alignment: 'right',
+            bg_image_edge: 'straight', bg_image_edge_lines: false, title_alignment: 'center',
+            subtitle_alignment: 'center', author_alignment: 'center', bg_color: '#8b1a1a',
+            bg_color_gradient: true,
         },
         diff: {},
     },
