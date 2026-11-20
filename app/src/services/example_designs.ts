@@ -215,7 +215,7 @@ export function example_label(id:string, t:Translate):
         },
         paralytic: {
             title: t("svc.examples.paralytic_title"),
-            subtitle: t("svc.examples.mark_stories_subtitle"),
+            subtitle: t("svc.examples.paralytic_subtitle"),
             blurb: t("svc.examples.paralytic_blurb"),
         },
         mark_stories: {
