@@ -140,6 +140,12 @@ const STORY_TITLE_SMALL = 0.6
 // wherever the picture leaves it showing (bookcover's heropattern id)
 const STORY_BG_PATTERN = 'diagonal-lines'
 
+// A picture story's two thirds style: its picture's top edge a wave with two lines along it.
+// The wave is deepest on the left, so the text above it is aligned there to sit in the room it
+// leaves, as the cover editor aligns it when a wave is picked (aligning it right mirrors the wave)
+const STORY_TWO_THIRDS_EDGE = {bg_image_edge: 'wave', bg_image_edge_lines: true}
+const STORY_WAVE_SIDE = 'left'
+
 // The gap under each line of a laid-out title, per unit of that line's size (bookcover's one
 // title_spacing serves every gap, so it's the widest any line needs): room for descenders under
 // a line that has them, less under one that hasn't, and never less than the minimum per unit of
@@ -1004,6 +1010,16 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
             form['bg_color_gradient'] = true
             form['pattern_id'] = STORY_BG_PATTERN
             form['blurb_bg_color'] = null
+            // On two thirds, a wave across the picture's top with the text above it to one side
+            // (see STORY_TWO_THIRDS_EDGE)
+            if (kind === 'two_thirds'){
+                Object.assign(form, STORY_TWO_THIRDS_EDGE)
+                for (const field of ['title', 'subtitle', 'author']){
+                    if (form[`${field}_position`] === 'top'){
+                        form[`${field}_alignment`] = STORY_WAVE_SIDE
+                    }
+                }
+            }
         } else if (kind === 'two_thirds'){
             form['title_margin_top'] = ILLUSTRATED_BAND_TITLE_MARGIN_TOP
         }

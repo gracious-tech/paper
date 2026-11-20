@@ -1,49 +1,49 @@
 {
     "en": {
         "study": {
-            "hash": "c79b961a82ffba00",
+            "hash": "5a62ae4cb39b26c4",
             "title": "Ephesians",
             "subtitle": "with study notes",
             "file": true
         },
         "bilingual": {
-            "hash": "4327f393ca5e2f10",
+            "hash": "7b87666488088f3b",
             "title": "Mark's Gospel",
             "subtitle": "马可福音",
             "file": true
         },
         "journal": {
-            "hash": "6c2ce407e4f6c9f6",
+            "hash": "842e623724860d35",
             "title": "Proverbs",
             "subtitle": "Reflection Journal",
             "file": true
         },
         "large_print": {
-            "hash": "61ae3da4730576b3",
+            "hash": "ae0b7f2fa8cf2e68",
             "title": "1 & 2 Kings",
             "subtitle": "Large Print",
             "file": true
         },
         "greek": {
-            "hash": "258458d2b1c8f728",
+            "hash": "252957a07cf75726",
             "title": "1 John",
             "subtitle": "in English and Biblical Greek",
             "file": true
         },
         "nt_reading": {
-            "hash": "edac80d2266ea349",
+            "hash": "6383d7b85f7ec6c0",
             "title": "The New Testament",
             "subtitle": "Reading Edition",
             "file": true
         },
         "mark_stories": {
-            "hash": "22f0cd912b0c6825",
+            "hash": "ab34110a9b44d994",
             "title": "Stories of Jesus",
             "subtitle": "from the Gospel of Mark",
             "file": true
         },
         "john_illustrated": {
-            "hash": "868935036acf361e",
+            "hash": "49fc428e5c8db4d2",
             "title": "John",
             "subtitle": "Illustrated Gospel",
             "file": true

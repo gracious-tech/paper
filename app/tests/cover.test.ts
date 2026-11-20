@@ -732,6 +732,26 @@ describe('presets', () => {
             .toEqual([3, 3, 3])
     })
 
+    // A picture story's two thirds picture has a wave along its top, lined, with the text above
+    // it aligned to the wave's deep side; nothing else's picture is given an edge
+    it('waves a picture story\'s two thirds picture, its text to the deep side', async () => {
+        const cover = await load_cached()
+        const blueprint = make_blueprint({content: []})
+        const photo = {kind: 'url', url: 'https://example.com/full.jpg'} as const
+        const edge = (form:Record<string, unknown>) => [form['bg_image_edge'],
+            form['bg_image_edge_lines'], form['title_alignment'], form['subtitle_alignment'],
+            form['author_alignment']]
+        expect(edge(cover.seed_cover_preset('two_thirds', blueprint, photo, true).form))
+            .toEqual(['wave', true, 'left', 'left', 'center'])
+        // Not an illustrated Bible's, another style, or before there's a picture: bookcover's
+        // blank form (straight, its lines on by default) and centred text
+        for (const form of [cover.seed_cover_preset('two_thirds', blueprint, photo).form,
+                cover.seed_cover_preset('painted', blueprint, photo, true).form,
+                cover.seed_cover_preset('two_thirds', blueprint, null, true).form]){
+            expect(edge(form)).toEqual(['straight', true, 'center', 'center', 'center'])
+        }
+    })
+
     // A picture story's heading in lines: big ones at one size, small ones at 0.6 of it, a gap
     // for the deepest line above any gap, shrunk together by bookcover
     it('lays a picture story\'s title out in lines', async () => {
