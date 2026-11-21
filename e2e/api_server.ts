@@ -16,7 +16,8 @@ process.env['FIRESTORE_EMULATOR_HOST'] = `localhost:${EMULATOR_PORTS.firestore}`
 process.env['FIREBASE_STORAGE_EMULATOR_HOST'] = `localhost:${EMULATOR_PORTS.storage}`
 process.env['PORT'] = String(API_PORT)
 process.env['FETCH_ENDPOINT'] = 'https://v1.fetch.bible/'
-// Only the compile role reads these, and no journey compiles on the server — the browser does
+// Only the compile role reads these, for the journeys that build on the server (a design with
+// images). assets/ links to the bookcover checkout (.bin/setup), or is fetched (e2e/fetch_assets.ts)
 process.env['TYPST_PATH'] = `${ROOT}.bin/typst`
 process.env['ASSETS_DIR'] = `${ROOT}assets`
 

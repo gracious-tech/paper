@@ -253,6 +253,11 @@ jobs:
       # The app imports the local Typst packages from their dist/ output
       - run: .bin/build_typst
 
+      # Journeys that build on the server (a design with images) need the Typst CLI, and the
+      # fonts and frames from the public assets host, as the job has no bucket access
+      - run: .bin/setup_typst
+      - run: node e2e/fetch_assets.ts
+
       # Chromium's system libraries, which the cached browser doesn't bring with it
       - run: npx playwright install-deps chromium
 

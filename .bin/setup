@@ -13,6 +13,7 @@ if [ ! -e assets ] && [ ! -L assets ]; then
         ln -s ../paper_cover/assets assets
         echo "Linked assets/ to ../paper_cover/assets"
     else
-        echo "No ../paper_cover/assets: symlink or copy the bookcover repo's assets/ to assets/"
+        echo "No ../paper_cover/assets: link the bookcover repo's assets/ to assets/, or run"
+        echo "node e2e/fetch_assets.ts (after .bin/build_typst) for the parts the server reads"
     fi
 fi

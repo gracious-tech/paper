@@ -414,7 +414,8 @@ paper_bible/
   typst-web/               # paper-bible-typst-web: WASM wrapper (browser)
   typst-node/              # paper-bible-typst-node: Typst CLI wrapper (server)
   assets/                  # Local copy/symlink of the bookcover repo's assets tree (untracked;
-                            #   fonts/ + docs/ used by serve_server for local compiles)
+                            #   fonts/ + docs/ used by serve_server for local compiles). Without
+                            #   a checkout (CI), e2e/fetch_assets.ts downloads fonts/ + frames/
 ```
 
 The `pm-to-typst`, `typst-utils` and `typst-fonts` packages (formerly the `generic/`
