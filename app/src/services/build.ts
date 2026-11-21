@@ -18,7 +18,6 @@ import {hold_page, build_requests, version_progress, claim_compile_turn, compili
 import {has_seen_print_service_warning, record_seen_print_service_warning}
     from '@/services/user_prefs'
 import {typst_generator} from '@/services/typst'
-import {resolve_content_for_style} from '@/services/content_images'
 import {fresh_estimate, estimate_pages_for, render_signature} from '@/services/page_estimate'
 import {auto_binding, auto_binding_applies} from '@/services/binding_advice'
 import {compiles_on_server} from '@/services/compile_mode'
@@ -127,12 +126,11 @@ export async function build_design(router:Router):Promise<void>{
         const save_token = render_signature() === render_signature(snapshot)
             ? null : generate_token()
 
-        // Freeze the snapshot into an immutable pending version. Painted/torn images are swapped
-        // for their processed variant here — before the version doc is written, since Firestore
-        // rules forbid ever patching `blueprint` afterwards (see content_images.ts)
-        const styled_content = await resolve_content_for_style(design_id, snapshot,
-            estimate ?? fallback_estimate)
-        const blueprint = {...snapshot, content: styled_content}
+        // Freeze the snapshot into an immutable pending version. Its painted/torn images stay as
+        // the user chose them: a book with images is built on the server, which frames them as
+        // it compiles (see has_interior_images and frame.ts in the server), so this browser never
+        // downloads their full-size originals
+        const blueprint = snapshot
         const page_estimate = estimate ?? (measure_first ? fallback_estimate
             : async () => await estimate_pages_for(snapshot, design_id) ?? fallback_estimate)
 

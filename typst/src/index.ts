@@ -69,8 +69,9 @@ export {resolve_trim, resolve_reading_trim, convert_unit, typst_unit, resolve_bi
 
 // The shape a painted/torn image is cropped to before its edge is painted on, and where the
 // processed copy lives (made in the browser, found by the server's previews)
-export {framed_image_crops, framed_image_path} from './framed_images.js'
-export type {FramedCrop} from './framed_images.js'
+export {framed_image_crops, framed_image_variants, crop_region,
+    frame_orientation, is_frame_style, FRAME_STYLES} from './framed_images.js'
+export type {FramedCrop, FrameImageFn, FrameStyle} from './framed_images.js'
 
 // Whether a passage image's url is one a server-side compile may fetch — the content list is
 // client-written, so the compile service checks every url before accepting a version. Plus the

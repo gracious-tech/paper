@@ -57,9 +57,6 @@ vi.mock('@/services/designs', () => ({
 vi.mock('@/services/content_images', () => ({
     resolve_content_for_style: mocks.resolve_content_for_style,
 }))
-vi.mock('@/services/image_frame', () => ({
-    is_masked_image_style: (style:string) => style === 'painted' || style === 'torn',
-}))
 vi.mock('@/services/page_estimate', () => ({
     render_signature: () => mocks.signature.value,
     set_page_estimate: mocks.set_page_estimate,
@@ -185,25 +182,17 @@ describe('request_server_preview', () => {
         expect(mocks.remember_previewed_cover).not.toHaveBeenCalled()
     })
 
-    it('makes the masked image variants first, for a painted or torn design', async () => {
+    // The server frames painted/torn images itself, so nothing is masked or uploaded first
+    it('leaves a painted design\'s images for the server to frame', async () => {
         set_blue({image_style: 'painted', content: [{id: 'c1'}], cover: null} as never)
         mocks.get_bytes.mockResolvedValue(await file_bytes())
         const pending = request_server_preview('phone', 'start')
         await until_listening()
         settle({status: 'available', path: 'p.json'})
         await pending
-        expect(mocks.resolve_content_for_style).toHaveBeenCalledWith('design_1',
-            expect.objectContaining({content: [{id: 'c1'}], image_style: 'painted'}),
-            expect.any(Number))
-    })
-
-    it('makes no variants for an unmasked design', async () => {
-        mocks.get_bytes.mockResolvedValue(await file_bytes())
-        const pending = request_server_preview('phone', 'start')
-        await until_listening()
-        settle({status: 'available', path: 'p.json'})
-        await pending
         expect(mocks.resolve_content_for_style).not.toHaveBeenCalled()
+        expect(mocks.api).toHaveBeenCalledWith('/api/preview',
+            expect.objectContaining({design_id: 'design_1'}))
     })
 
     it('ungzips a file served still gzipped', async () => {

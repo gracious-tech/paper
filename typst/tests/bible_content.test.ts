@@ -448,6 +448,46 @@ describe('BibleContent.resolve', () => {
         expect(request.assets['passage_img_p1.png']).toEqual(PNG)
     })
 
+    // The server's frame hook gets each painted/torn image's bytes, numbered in content order with
+    // its crop, and its framed JPEG is what's embedded
+    it('frames painted/torn images through the instance\'s frame hook', async () => {
+        const blue = make_blueprint({titlepage_frame: null, image_style: 'torn', content: [
+            make_passage({id: 'p1', image: {url: 'https://img.invalid/frame_passage.png'}
+                } as Partial<ContentPassage>),
+            make_story([make_slide('sl1', null, 'https://img.invalid/frame_slide.png')]),
+        ]})
+        const content = make_content()
+        const framed = new Uint8Array([0xff, 0xd8, 0xff, 1])
+        const frame_image = vi.fn(async () => framed)
+        content.frame_image = frame_image
+        const request = await content.resolve(blue)
+        expect(frame_image.mock.calls.map(([bytes, style, variant]) => [bytes, style, variant]))
+            .toEqual([[PNG, 'torn', 0], [PNG, 'torn', 1]])
+        expect(Object.keys(request.assets).sort())
+            .toEqual(['passage_img_p1.jpg', 'passage_img_s1_0.jpg'])
+        expect(request.assets['passage_img_p1.jpg']).toEqual(framed)
+    })
+
+    // An image that's already a framed copy (it names its original) isn't framed again, and no
+    // image is framed when the style isn't a framed one or the instance has no hook
+    it('frames nothing already framed, unframed by style, or without a hook', async () => {
+        const image = {url: 'https://img.invalid/frame_done.png',
+            original: {url: 'https://img.invalid/frame_source.png'}}
+        const frame_image = vi.fn(async () => new Uint8Array([0xff, 0xd8, 0xff]))
+        const content = make_content()
+        content.frame_image = frame_image
+        await content.resolve(make_blueprint({titlepage_frame: null, image_style: 'painted',
+            content: [make_passage({image} as Partial<ContentPassage>)]}))
+        await content.resolve(make_blueprint({titlepage_frame: null, image_style: 'borderless',
+            content: [make_passage({image: {url: 'https://img.invalid/frame_plain.png'}
+                } as Partial<ContentPassage>)]}))
+        expect(frame_image).not.toHaveBeenCalled()
+        const request = await make_content().resolve(make_blueprint({titlepage_frame: null,
+            image_style: 'painted', content: [make_passage({
+                image: {url: 'https://img.invalid/frame_nohook.png'}} as Partial<ContentPassage>)]}))
+        expect(Object.keys(request.assets)).toEqual(['passage_img_p1.png'])
+    })
+
     it('bundles the borders module with a title-page frame, and leaves it out without one', async () => {
         const framed = await make_content().resolve(make_blueprint({titlepage_frame: 'deco'}))
         expect(framed.titlepage.frame).toBe('deco')

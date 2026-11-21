@@ -6,6 +6,8 @@ import {BibleContent} from 'paper-bible-typst'
 import {get_fonts} from 'typst-fonts'
 import {load_fonts_prefix, register_preview_fonts} from 'typst-fonts/web'
 
+import {frame_preview_image} from '@/services/image_frame'
+
 import type {BibleCollection, DistDescription, GetResourcesItem, GetLanguagesItem, GetBooksItem}
     from '@gracious.tech/fetch-client'
 import type {BundledFont} from 'typst-fonts'
@@ -19,8 +21,10 @@ export const endpoint = import.meta.env.FETCH_ENDPOINT
 // Single shared Bible-content layer: owns the fetch-client, collection, and Typst book cache,
 // and resolves the open design's blueprint into a TypstRequest. The same instance backs both the UI
 // (which reads `.collection`) and the renderer. Title-page frames come bundled with the typst
-// package (from bookcover-core), so none need to be injected here.
+// package (from bookcover-core), so none need to be injected here; painted/torn images are framed
+// on a canvas as they're resolved (see image_frame.ts).
 export const bible_content = new BibleContent({endpoint})
+bible_content.frame_image = frame_preview_image
 
 
 // Reactive mirror of the data the UI renders from. The collection itself isn't reactive (set

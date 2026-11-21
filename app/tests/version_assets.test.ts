@@ -27,7 +27,6 @@ vi.mock('@/services/errors', () => ({report_error}))
 // What content_images.ts reaches for at import, none of it used by the planning
 vi.mock('firebase/storage', () => ({ref: () => null, uploadBytes: async () => undefined}))
 vi.mock('@/services/firebase', () => ({firebase_storage: {}}))
-vi.mock('@/services/image_frame', () => ({is_masked_image_style: () => false}))
 
 // The cover's own planning, as cover.ts does it (the module itself drags in the worker)
 vi.mock('@/services/cover', () => ({

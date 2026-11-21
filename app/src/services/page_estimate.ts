@@ -9,7 +9,6 @@ import {collect_passage_books, has_missing_books} from '@/services/blueprints'
 import {current_design_id} from '@/services/designs'
 import {typst_generator} from '@/services/typst'
 import {get_custom_font_styles} from '@/services/custom_fonts'
-import {resolve_content_for_style} from '@/services/content_images'
 import {report_error} from '@/services/errors'
 import {use_is_mobile} from '@/services/display'
 import {compiling_here} from '@/services/compile_progress'
@@ -85,15 +84,8 @@ export async function compile_preview_window(generator:TypstWorkerClient, sectio
     const signature = render_signature(blueprint)
 
     // Images at their smaller preview copies (a preview only has to look right on screen, and
-    // lays out exactly like the full-size ones), then painted/torn variants swapped in (a no-op
-    // for the plain styles) — see content_images.ts for why this can't just happen inside
-    // resolve() itself. Styled variants are cached under the design, so this only applies once
-    // one is open (the very first boot preview can run before that, and needs no masking anyway)
+    // lays out exactly like the full-size ones). Painted/torn ones are framed as they're resolved
     const preview_content = with_preview_images(blueprint.content)
-    const styled_content = design_id
-        ? await resolve_content_for_style(design_id, {...blueprint, content: preview_content},
-            page_count_guess())
-        : preview_content
 
     // The design's production URL, for the "customise this design" link + QR code in any
     // auto-copyright block (a created version uses its own version URL instead — see
@@ -103,7 +95,7 @@ export async function compile_preview_window(generator:TypstWorkerClient, sectio
     const share_url = design_id ? `https://paper.bible/designs/${design_id}` : undefined
 
     const request = await bible_content.resolve(
-        {...blueprint, content: styled_content}, get_custom_font_styles(), on_progress, share_url,
+        {...blueprint, content: preview_content}, get_custom_font_styles(), on_progress, share_url,
         page_count_guess())
 
     // Large documents are trimmed to a fast-compiling window (positioned by `section`) — whole

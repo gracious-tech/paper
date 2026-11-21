@@ -15,14 +15,14 @@ import {gzipSync} from 'node:zlib'
 import {Timestamp, FieldValue} from 'firebase-admin/firestore'
 import {design_assets_prefix, design_cache_prefix, truncate_for_preview, PREVIEW_LIMITS,
     svg_page_markup, cover_page_geometry, crop_cover_svg, COMPILE_STATS_LIFETIME_MS,
-    with_preview_images, framed_image_crops, framed_image_path} from 'paper-bible-typst'
+    with_preview_images} from 'paper-bible-typst'
 import {compile_svg_preview, load_fonts_dir} from 'paper-bible-typst-node'
 
 import {admin_db, admin_bucket} from './firebase.ts'
 import {config} from './config.ts'
 import {quota_allows, QUOTA_PREVIEW, DAILY_PREVIEW_LIMIT} from './quota.ts'
 import {check_assets, download_fonts, render_cover_svgs} from './compile.ts'
-import {storage_public_url, join_design_blueprint} from './assets.ts'
+import {join_design_blueprint} from './assets.ts'
 import {shared_content} from './content.ts'
 import {dispatch_job} from './dispatch.ts'
 import {new_id} from './designs.ts'
@@ -159,10 +159,10 @@ export async function run_preview(job:PreviewJob, prepare?:() => Promise<void>):
         }
         await prepare?.()
         const custom_fonts = await download_fonts(checked.design.fonts_meta)
-        // Images at their smaller preview copies, as the browser previews them
+        // Images at their smaller preview copies, as the browser previews them (painted/torn
+        // ones framed from those as they're resolved, see frame.ts)
         const design = checked.design.blueprint
-        const blueprint = await with_styled_images(job.design_id,
-            {...design, content: with_preview_images(design.content)}, job.page_count)
+        const blueprint = {...design, content: with_preview_images(design.content)}
 
         // Resolved as the browser resolves it (see compile_preview in the app), with the curated
         // font manifest loaded first so script detection can match fallback styles
@@ -224,48 +224,6 @@ export async function run_preview(job:PreviewJob, prepare?:() => Promise<void>):
         })
         await doc_ref.update({status: 'failed', error_id}).catch(() => undefined)
     }
-}
-
-
-async function with_styled_images(design_id:string, blueprint:Blueprint,
-        page_count:number|undefined):Promise<Blueprint>{
-    // The blueprint with each painted/torn image swapped for its masked variant, where the
-    // browser has made one. Masking needs a canvas, so the server can't make them itself; the
-    // client makes them before asking (see resolve_content_for_style in the app), under a path
-    // derived from the image's position, crop and hash, numbered in the same order as here, and
-    // cropped for the same page count the client sends. An image without a variant (or a hash
-    // to find one by) is shown unmasked
-    const style = blueprint.image_style
-    if (style !== 'painted' && style !== 'torn'){
-        return blueprint
-    }
-    const crops = framed_image_crops(blueprint, page_count)
-    let variant = 0
-    const swap = async <T extends {url?:string|null, path?:string|null, hash?:string|null}>(
-            image:T):Promise<T> => {
-        const index = variant++
-        if (!image.hash){
-            return image
-        }
-        const path = framed_image_path(design_id, style, index, image.hash, crops[index] ?? null)
-        const [exists] = await admin_bucket.file(path).exists()
-        return exists ? {...image, url: storage_public_url(path), path} : image
-    }
-    const content = []
-    for (const item of blueprint.content){
-        if (item.type === 'passage' && item.image){
-            content.push({...item, image: await swap(item.image)})
-        } else if (item.type === 'picture_story'){
-            const slides = []
-            for (const slide of item.slides){
-                slides.push(slide.image ? {...slide, image: await swap(slide.image)} : slide)
-            }
-            content.push({...item, slides})
-        } else {
-            content.push(item)
-        }
-    }
-    return {...blueprint, content}
 }
 
 

@@ -67,9 +67,6 @@ vi.mock('@/services/user_prefs', () => ({
     record_seen_print_service_warning: mocks.record_seen,
 }))
 vi.mock('@/services/typst', () => ({typst_generator: mocks.generator}))
-vi.mock('@/services/content_images', () => ({
-    resolve_content_for_style: async (_id:string, content:unknown[]) => content,
-}))
 vi.mock('@/services/page_estimate', () => ({
     fresh_estimate: mocks.fresh_estimate,
     estimate_pages_for: mocks.estimate_pages_for,

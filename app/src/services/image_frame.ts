@@ -1,20 +1,22 @@
 
-// Decorative painted/torn image borders via canvas masking — ported from gracious-tech/bookcover's
-// generator/src/frame.ts (same technique used for book cover photos). The frame PNG is opaque
-// (white) at its border and transparent in the centre; drawing it with 'destination-out' erases
-// the photo pixels beneath it, leaving an irregular edge, which is then filled with the page's
-// white and saved as an opaque JPEG. Printers flag any transparency left in a PDF (Lulu warns
-// about even fully clear pixels, and flattens a soft edge into a visibly different box)
+// Decorative painted/torn image borders via canvas masking, for the live preview — ported from
+// gracious-tech/bookcover's generator/src/frame.ts (same technique used for book cover photos).
+// BibleContent frames each image as it resolves it, through its frame_image hook: here on a canvas
+// (frame_preview_image, see content.ts), and on the server with sharp for builds and server
+// previews (frame.ts in the server), from the same crop and orientation (crop_region and
+// frame_orientation in paper-bible-typst).
+// The frame PNG is opaque (white) at its border and transparent in the centre; drawing it with
+// 'destination-out' erases the photo pixels beneath it, leaving an irregular edge, which is then
+// filled with the page's white and saved as an opaque JPEG. Printers flag any transparency left in
+// a PDF (Lulu warns about even fully clear pixels, and flattens a soft edge into a visibly
+// different box)
+
+import {crop_region, frame_orientation, is_frame_style} from 'paper-bible-typst'
 
 import {ASSETS_PREFIX} from '@/services/typst'
 
-import type {FramedCrop} from 'paper-bible-typst'
+import type {FramedCrop, FrameImageFn, FrameStyle} from 'paper-bible-typst'
 import type {ImageStyle} from '@/services/types'
-
-
-// Frame PNGs published by the bookcover repo alongside its other generator assets
-const FRAME_STYLES = ['painted', 'torn'] as const
-type FrameStyle = typeof FRAME_STYLES[number]
 
 // Cached frame Blob fetches — the same two ~small PNGs are reused for every masked image
 const frame_cache = new Map<FrameStyle, Promise<Blob>>()
@@ -34,12 +36,6 @@ function fetch_frame(style:FrameStyle):Promise<Blob> {
         promise.catch(() => frame_cache.delete(style))
     }
     return promise
-}
-
-
-// Whether a Blueprint image_style needs canvas masking (the other styles are plain Typst layout)
-export function is_masked_image_style(style:ImageStyle):style is FrameStyle {
-    return (FRAME_STYLES as readonly string[]).includes(style)
 }
 
 
@@ -77,55 +73,13 @@ function canvas_jpeg_blob(canvas:HTMLCanvasElement|OffscreenCanvas):Promise<Blob
 }
 
 
-// The centred part of a width x height image that a crop keeps (see FramedCrop): cut to exactly
-// its shape, or only shortened to it when taller. The whole image when there's no crop
-export function crop_region(width:number, height:number, crop:FramedCrop|null)
-        :{x:number, y:number, width:number, height:number} {
-    let keep_w = width
-    let keep_h = height
-    if (crop && width / height > crop.ratio) {
-        // Wider than the space: trimmed at the sides when it must fill it exactly
-        if (crop.exact) {
-            keep_w = Math.round(height * crop.ratio)
-        }
-    } else if (crop) {
-        keep_h = Math.round(width / crop.ratio)
-    }
-    keep_w = Math.max(1, keep_w)
-    keep_h = Math.max(1, keep_h)
-    return {x: Math.round((width - keep_w) / 2), y: Math.round((height - keep_h) / 2),
-        width: keep_w, height: keep_h}
-}
-
-
 // Apply a painted/torn frame to a photo: crop it to the shape of the space it'll fill (`crop`, see
-// framed_image_crops in paper-bible-typst) at its own resolution, paint the frame's edge on, and
-// flatten it onto white. Typst then shows it whole in that space (a "contain" fit), so the painted
-// edge is never cut away.
-//
-// The frame is rotated and/or flipped so repeated images in the same document don't all look
-// identical — the full symmetry group of a rectangle (4 rotations × 2 reflection axes) has 8
-// distinct elements, not 16, since rotating 180° always equals flipping both axes at once
-// (rotate(R + 180°) ≡ rotate(R) then flip both — a flip is a determinant -1 transform, and two of
-// them compose back to a determinant +1 rotation). To land on all 8 without that collision, the
-// two rotation choices used here are 90° apart rather than 180° apart: whichever step keeps the
-// frame's own portrait/landscape orientation aligned with the photo's (best proportions — see
-// below), and the next step around. Combined with an independent horizontal + vertical flip, that
-// gives 2 × 2 × 2 = 8 genuinely distinct variants (verified by hashing each one's alpha channel —
-// they don't collide). `variant` (its low 3 bits) picks which one deterministically — the caller
-// passes a stable per-image number (see content_images.ts's resolve_content_for_style) so the
-// same photo always renders the same way on repeat compiles, while different photos in the same
-// document usually differ.
-//
-// Trade-off: only the orientation-matched rotation keeps the frame's own aspect proportional to
-// the photo's — the other (90° off) stretches the brushstroke/torn texture's border thickness
-// unevenly when the photo's aspect ratio differs a lot from the frame PNG's own. Half of the 8
-// variants use it. Acceptable here since the frame textures are already irregular/organic (some
-// stretch isn't very noticeable) and more per-image variety was preferred over guaranteeing
-// identical proportions on every variant
-export async function apply_image_frame(image:Blob, style:ImageStyle, variant:number,
+// framed_image_crops in paper-bible-typst) at its own resolution, paint the frame's edge on in the
+// orientation `variant` picks (see frame_orientation), and flatten it onto white. Typst then shows
+// it whole in that space (a "contain" fit), so the painted edge is never cut away
+async function apply_image_frame(image:Blob, style:ImageStyle, variant:number,
         crop:FramedCrop|null):Promise<Blob> {
-    if (!is_masked_image_style(style)) {
+    if (!is_frame_style(style)) {
         return image
     }
 
@@ -141,17 +95,13 @@ export async function apply_image_frame(image:Blob, style:ImageStyle, variant:nu
     ctx.drawImage(img_bitmap, region.x, region.y, width, height, 0, 0, width, height)
     img_bitmap.close()
 
-    // Pick the rotation/flip combo for this variant (see function comment)
+    // The frame's orientation for this variant
     const frame_bitmap = await createImageBitmap(frame_blob)
-    const frame_portrait = frame_bitmap.height >= frame_bitmap.width
-    const canvas_portrait = height >= width
-    const preferred_rot = frame_portrait === canvas_portrait ? 0 : 1
-    const rot_steps = (preferred_rot + (variant & 1)) % 4
-    const flip_h = Boolean((variant >> 1) & 1)
-    const flip_v = Boolean((variant >> 2) & 1)
+    const {quarter_turns: rot_steps, mirror_h, mirror_v} = frame_orientation(variant,
+        frame_bitmap.height >= frame_bitmap.width, height >= width)
     const angle_rad = rot_steps * (Math.PI / 2)
-    const scale_x = flip_h ? -1 : 1
-    const scale_y = flip_v ? -1 : 1
+    const scale_x = mirror_h ? -1 : 1
+    const scale_y = mirror_v ? -1 : 1
 
     // When rotated 90°/270° the draw dimensions must be swapped so the frame fills the canvas in
     // screen space (the rotation exchanges width and height)
@@ -176,4 +126,30 @@ export async function apply_image_frame(image:Blob, style:ImageStyle, variant:nu
     ctx.fillRect(0, 0, width, height)
 
     return canvas_jpeg_blob(canvas)
+}
+
+
+// Framed copies, per fetched image (the passage-image cache hands back the same bytes for as long
+// as it keeps them, so these go when it lets them go) and then per style, variant and crop, so a
+// preview recompiled on every edit only frames each image once
+const framed_cache = new WeakMap<Uint8Array, Map<string, Promise<Uint8Array>>>()
+
+
+// Frame an image as BibleContent resolves it (its frame_image hook), for the live preview
+export const frame_preview_image:FrameImageFn = (bytes, style, variant, crop) => {
+    let framed = framed_cache.get(bytes)
+    if (!framed) {
+        framed = new Map()
+        framed_cache.set(bytes, framed)
+    }
+    const key = `${style}:${variant}:${crop ? `${crop.exact}:${crop.ratio}` : 'whole'}`
+    let promise = framed.get(key)
+    if (!promise) {
+        promise = apply_image_frame(new Blob([bytes as Uint8Array<ArrayBuffer>]), style, variant,
+            crop).then(async blob => new Uint8Array(await blob.arrayBuffer()))
+        framed.set(key, promise)
+        // Don't cache failures — a later resolve should retry
+        promise.catch(() => framed.delete(key))
+    }
+    return promise
 }

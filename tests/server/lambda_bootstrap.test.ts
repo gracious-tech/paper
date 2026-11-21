@@ -79,10 +79,10 @@ async function synced(key:string):Promise<string|null>{
     return existsSync(file) ? await readFile(file, 'utf8') : null
 }
 
-// How many syncs started: each lists both prefixes from their first page once
+// How many syncs started: each lists its three prefixes from their first page once
 function syncs():number{
     return s3.commands.filter(command => command.type === 'ListObjectsV2Command'
-        && command.input['ContinuationToken'] === undefined).length / 2
+        && command.input['ContinuationToken'] === undefined).length / 3
 }
 
 
@@ -95,6 +95,7 @@ beforeEach(async () => {
         ['backgrounds/sunrise.jpg', 'sunrise'],
         ['backgrounds/previews_2700/sunrise.jpg', 'preview'],
         ['backgrounds/thumbnails/sunrise.jpg', 'thumbnail'],
+        ['frames/torn.png', 'torn'],
         ['docs/widget.html', 'not the compile\'s'],
     ])
     s3.commands = []
@@ -110,7 +111,7 @@ afterEach(async () => {
 
 describe('ensure_assets_synced', () => {
 
-    it('copies all of fonts/ and only the top level of backgrounds/', async () => {
+    it('copies all of fonts/ and frames/, and only the top level of backgrounds/', async () => {
         const {ensure_assets_synced} = await load()
         await ensure_assets_synced()
 
@@ -122,7 +123,9 @@ describe('ensure_assets_synced', () => {
         expect(await synced('backgrounds/sunrise.jpg')).toBe('sunrise')
         expect(await synced('backgrounds/previews_2700/sunrise.jpg')).toBe(null)
         expect(await synced('backgrounds/thumbnails/sunrise.jpg')).toBe(null)
-        // Nor anything outside the two prefixes
+        // The frames painted/torn images are framed with
+        expect(await synced('frames/torn.png')).toBe('torn')
+        // Nor anything outside those prefixes
         expect(await synced('docs/widget.html')).toBe(null)
     })
 

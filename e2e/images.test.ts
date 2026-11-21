@@ -1,10 +1,12 @@
-// Passage images with a painted or torn border. The border is a canvas mask the browser applies
-// to the user's own image (image_frame.ts), so these are the journeys that run it: the masked
-// copy is made for the preview, stored beside the design as a regenerable variant, and baked
-// into a version at "Build it" — while the image the user supplied is never touched, so the
-// mask is always applied to the original rather than stacking on an already-masked copy
+// Passage images with a painted or torn border. The border is framed onto a copy of the image as
+// the content is resolved for each compile: on a canvas for the browser's live preview
+// (image_frame.ts), with sharp on the server for builds (server/src/frame.ts). Nothing framed is
+// ever stored, so the image the user supplied is all the design and its versions name, and each
+// style is always framed from it rather than stacked on an already-framed copy
 
 import {createHash} from 'node:crypto'
+
+import {PDFDocument, PDFName, PDFRawStream} from 'pdf-lib'
 
 import {test, expect, boot, click_button, design_data, build_version} from './fixtures'
 import {admin_bucket, admin_db, seed_own_design} from './helpers/admin'
@@ -27,31 +29,58 @@ async function red_png(page:Page):Promise<Buffer>{
 }
 
 
-// The alpha of a PNG's corner and centre pixels, decoded by the page
-async function corner_and_centre_alpha(page:Page, png:Buffer):Promise<[number, number]>{
-    return await page.evaluate(async (base64:string) => {
-        const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0))
-        const bitmap = await createImageBitmap(new Blob([bytes], {type: 'image/png'}))
+// Every image the preview's interior pages embed (not the cover's), as data URLs
+async function preview_images(page:Page):Promise<string[]>{
+    return await page.evaluate(async () => {
+        const images:string[] = []
+        for (const img of document.querySelectorAll<HTMLImageElement>(
+                '.preview .frame img.page:not(.cover)')){
+            const svg = await (await fetch(img.src)).text()
+            images.push(...svg.match(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g) ?? [])
+        }
+        return images
+    })
+}
+
+
+// The RGB of an image's corner and centre pixels, decoded by the page
+async function corner_and_centre(page:Page, data_url:string):Promise<number[][]>{
+    return await page.evaluate(async (url:string) => {
+        const bitmap = await createImageBitmap(await (await fetch(url)).blob())
         const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
         const context = canvas.getContext('2d')!
         context.drawImage(bitmap, 0, 0)
-        const alpha = (x:number, y:number) => context.getImageData(x, y, 1, 1).data[3]!
-        return [alpha(1, 1), alpha(Math.floor(bitmap.width / 2), Math.floor(bitmap.height / 2))]
-    }, png.toString('base64')) as [number, number]
+        const rgb = (x:number, y:number) => [...context.getImageData(x, y, 1, 1).data.slice(0, 3)]
+        return [rgb(1, 1), rgb(Math.floor(bitmap.width / 2), Math.floor(bitmap.height / 2))]
+    }, data_url)
 }
 
 
-// Wait for a Storage object to exist, then return its bytes
-async function stored_file(path:string):Promise<Buffer>{
-    const file = admin_bucket.file(path)
-    await expect.poll(async () => (await file.exists())[0],
-        {message: `${path} should be stored`, timeout: 2 * 60 * 1000}).toBe(true)
-    return (await file.download())[0]
+// Whether a colour is within JPEG noise of another
+function near(actual:number[], expected:number[]):boolean{
+    return actual.every((value, i) => Math.abs(value - expected[i]!) < 24)
 }
 
 
-test('a painted, then torn, border is masked from the original and built in', async ({page}) => {
-    // Two preview compiles and a build in the WASM engine
+// The one framed image a preview shows, once it's shown: an opaque JPEG (the original is a PNG),
+// white where its border was cut away and the photo untouched in the middle
+async function framed_preview(page:Page, not?:string):Promise<string>{
+    let image = ''
+    await expect.poll(async () => {
+        const images = await preview_images(page)
+        image = images[0] ?? ''
+        return images.length === 1 && image.startsWith('data:image/jpeg') && image !== not
+    }, {timeout: 2 * 60 * 1000}).toBe(true)
+    const [corner, centre] = await corner_and_centre(page, image)
+    expect(near(corner!, [255, 255, 255])).toBe(true)
+    expect(near(centre!, [255, 0, 0])).toBe(true)
+    return image
+}
+
+
+test('a painted, then torn, border is framed from the original wherever it compiles',
+        async ({page}) => {
+    // Two preview compiles in the WASM engine, and a build on the server
     test.setTimeout(5 * 60 * 1000)
     const uid = await boot(page)
 
@@ -69,43 +98,40 @@ test('a painted, then torn, border is masked from the original and built in', as
             url: storage_url(original_path), path: original_path, hash, original: null}},
     })
 
-    // The preview needs the masked copy, so opening the design makes one: the first image of the
-    // document takes variant 0, keyed by the original's hash
+    // The preview frames it as it compiles
     await page.goto(`/designs/${design_id}`)
-    const painted = await stored_file(`design_cache/${design_id}/painted_v0_${hash}.png`)
-    await expect(page.locator('.preview .frame img.page').first())
-        .toBeVisible({timeout: 2 * 60 * 1000})
+    const painted = await framed_preview(page)
 
-    // The mask erased the border and left the middle of the photo as it was
-    const [painted_corner, painted_centre] = await corner_and_centre_alpha(page, painted)
-    expect(painted_corner).toBe(0)
-    expect(painted_centre).toBe(255)
-
-    // Switching to torn masks the original again, not the painted copy
+    // Switching to torn frames the original again, not the painted copy
     await page.getByRole('button', {name: 'Advanced options', exact: true}).click()
     await click_button(page, 'Torn')
-    const torn = await stored_file(`design_cache/${design_id}/torn_v0_${hash}.png`)
-    expect(torn.equals(painted)).toBe(false)
-    const [torn_corner, torn_centre] = await corner_and_centre_alpha(page, torn)
-    expect(torn_corner).toBe(0)
-    expect(torn_centre).toBe(255)
+    await framed_preview(page, painted)
     await click_button(page, 'Done')
 
-    // The design itself still names only what the user supplied, which is still as supplied
+    // The design itself still names only what the user supplied, which is still as supplied, and
+    // no framed copy was stored anywhere
     await expect.poll(async () => ((await design_data(design_id))['blueprint'] as
         Record<string, unknown>)['image_style']).toBe('torn')
     const stored_items = (await design_data(design_id))['content_items'] as
         Record<string, {image:{path:string}}>
     expect(stored_items['passage_1']!.image.path).toBe(original_path)
     expect((await admin_bucket.file(original_path).download())[0].equals(original)).toBe(true)
+    expect((await admin_bucket.getFiles({prefix: `design_cache/${design_id}/`}))[0]).toEqual([])
 
-    // A build bakes the torn copy into the version, carrying the original beside it so the
-    // version can be turned back into a design without the mask baked in
+    // A build (on the server, as it has an image) freezes the original as it is, and the server
+    // frames it into the PDF: an opaque JPEG, with no transparency for a printer to flag
     const version = await build_version(page, design_id)
     expect(version.data['status']).toBe('available')
     const blueprint = version.data['blueprint'] as {content:{image:{path:string,
-        original:{path:string}}}[]}
-    expect(blueprint.content[0]!.image.path).toBe(`version_assets/${design_id}/torn_v0_${hash}.png`)
-    expect(blueprint.content[0]!.image.original.path)
-        .toBe(`version_assets/${design_id}/${hash}.png`)
+        original:unknown}}[]}
+    expect(blueprint.content[0]!.image.path).toBe(`version_assets/${design_id}/${hash}.png`)
+    expect(blueprint.content[0]!.image.original).toBe(null)
+    const pdf = await PDFDocument.load(
+        (await admin_bucket.file(`versions/${version.id}/doc.pdf`).download())[0])
+    const images = [...pdf.context.enumerateIndirectObjects()]
+        .map(([, object]) => object)
+        .filter((object):object is PDFRawStream => object instanceof PDFRawStream
+            && object.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'))
+    expect(images.map(image => [String(image.dict.get(PDFName.of('Filter'))),
+        image.dict.has(PDFName.of('SMask'))])).toEqual([['/DCTDecode', false]])
 })

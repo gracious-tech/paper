@@ -247,10 +247,11 @@ describe('compile_pdf', () => {
         // Two identical passages produce byte-identical subsets, so after optimize_pdf the
         // document must hold exactly one font program stream, shared by all descriptors
         const passage = make_request().content[0]!
+        // Typst's own fonts, as there are no font files here and text is what makes the subsets
         const result = await compile_pdf(make_request({
             arrangement: 'booklet',
             content: [passage, passage],
-        }))
+        }), {all_fonts: true})
         const doc = await PDFDocument.load(result)
 
         // Collect the font program streams referenced by every font descriptor
@@ -282,7 +283,7 @@ describe('compile_pdf', () => {
         // Markers set hard against the next word (as fetch.bible's Reina-Valera does) once made
         // the PDF export fail ("expected link ancestor in logical tree") wherever a justified
         // line hyphenated right after one. Which width breaks there depends on the font, so
-        // sweep a range rather than pin one
+        // sweep a range rather than pin one (in Typst's own fonts, as there are no font files here)
         const passage = make_request().content[0]!
         const content = '#vn(20)Y ella les respondiá: No me llaméis #footnote[Placentera.]Noemi,'
             + ' sino llamadme #footnote[Amarga.]Mara: porque en grande amargura me ha puesto el'
@@ -294,7 +295,7 @@ describe('compile_pdf', () => {
             page: {...TEST_PAGE, width},
             typography: {...TEST_TYPOGRAPHY, lang: 'es'},
             content: [{...passage, show_footnotes: true, bibles: [{content}]}],
-        }))))
+        }), {all_fonts: true})))
     }, 60000)
 })
 

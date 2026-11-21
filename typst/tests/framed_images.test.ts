@@ -5,7 +5,8 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {framed_image_crops, framed_image_path} from '../src/framed_images.js'
+import {framed_image_crops, framed_image_variants, crop_region,
+    frame_orientation} from '../src/framed_images.js'
 import {make_blueprint} from './fixtures.js'
 
 import type {Blueprint, ContentItem, ContentPassageImage, PictureStorySlide} from '../src/types.js'
@@ -91,14 +92,57 @@ describe('framed_image_crops', () => {
 })
 
 
-describe('framed_image_path', () => {
 
-    it('names the copy by style, position, crop and source hash', () => {
-        expect(framed_image_path('d1', 'painted', 2, 'abc', {ratio: 1.4008, exact: true}))
-            .toBe('design_cache/d1/painted_v2_e1.401_abc.jpg')
-        expect(framed_image_path('d1', 'torn', 0, 'abc', {ratio: 0.75, exact: false}))
-            .toBe('design_cache/d1/torn_v0_m0.750_abc.jpg')
-        expect(framed_image_path('d1', 'torn', 0, 'abc', null))
-            .toBe('design_cache/d1/torn_v0_whole_abc.jpg')
+describe('framed_image_variants', () => {
+
+    it('numbers each image in content order, skipping imageless passages and slides', () => {
+        const first = {...IMAGE, url: 'a'}
+        const second = {...IMAGE, url: 'b'}
+        const third = {...IMAGE, url: 'c'}
+        const variants = framed_image_variants(blueprint({content: [passage(first),
+            passage(null), story(slide(second), slide(null), slide(third))]}))
+        expect([...variants.entries()]).toEqual([[first, 0], [second, 1], [third, 2]])
+    })
+})
+
+
+describe('crop_region', () => {
+
+    it('trims a wider photo at the sides to fill exactly', () => {
+        expect(crop_region(2000, 1000, {ratio: 1.5, exact: true}))
+            .toEqual({x: 250, y: 0, width: 1500, height: 1000})
+    })
+
+    it('trims a taller photo top and bottom to fill exactly', () => {
+        expect(crop_region(1000, 1000, {ratio: 2, exact: true}))
+            .toEqual({x: 0, y: 250, width: 1000, height: 500})
+    })
+
+    it('only shortens a photo taller than a capped space', () => {
+        expect(crop_region(1000, 2000, {ratio: 1, exact: false}))
+            .toEqual({x: 0, y: 500, width: 1000, height: 1000})
+        expect(crop_region(2000, 1000, {ratio: 1, exact: false}))
+            .toEqual({x: 0, y: 0, width: 2000, height: 1000})
+    })
+
+    it('keeps the whole photo without a crop', () => {
+        expect(crop_region(640, 480, null)).toEqual({x: 0, y: 0, width: 640, height: 480})
+    })
+})
+
+
+describe('frame_orientation', () => {
+
+    // The 8 variants are 2 turns a quarter apart (starting from the one matching the image's
+    // orientation) times the 4 combinations of mirroring, all distinct
+    it('gives 8 distinct orientations, starting from the matching rotation', () => {
+        const all = Array.from({length: 8}, (_, variant) =>
+            JSON.stringify(frame_orientation(variant, true, true)))
+        expect(new Set(all).size).toBe(8)
+        expect(frame_orientation(0, true, true))
+            .toEqual({quarter_turns: 0, mirror_h: false, mirror_v: false})
+        expect(frame_orientation(0, true, false).quarter_turns).toBe(1)
+        expect(frame_orientation(7, true, false))
+            .toEqual({quarter_turns: 2, mirror_h: true, mirror_v: true})
     })
 })

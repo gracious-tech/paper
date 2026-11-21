@@ -19,6 +19,7 @@ import {generate as generate_cover} from 'bookcover-node'
 
 import {handle_preview, run_preview, parse_preview_body} from '../../server/src/preview.ts'
 import {shared_content} from '../../server/src/content.ts'
+import {frame_image} from '../../server/src/frame.ts'
 import {config} from '../../server/src/config.ts'
 import {QUOTA_PREVIEW, DAILY_PREVIEW_LIMIT} from '../../server/src/quota.ts'
 import {admin_db, admin_bucket, reset_firestore, reset_storage, design_doc, new_id,
@@ -343,64 +344,25 @@ describe('run_preview (phone)', () => {
         expect(cover_mock.mock.calls[0]![0]).toMatchObject({format: 'svg', split: true})
     })
 
-    it('swaps in the masked variant of a painted image, where the browser made one', async () => {
-        // Two uploads under the design's own prefix, hashed as the app hashes them
+    // Painted/torn images go to the resolver as the user chose them, which frames them itself
+    // (the shared instance carries the server's frame hook) rather than looking for copies the
+    // browser framed
+    it('leaves a painted design\'s images for the resolver to frame', async () => {
         const design_id = new_id()
-        const image = (hash:string) => ({...upload_image(`design_assets/${design_id}/${hash}.png`),
-            hash})
+        const image = {...upload_image(`design_assets/${design_id}/one.png`), hash: 'one'}
         await admin_db.doc(`designs/${design_id}`).set(design_doc({
             blueprint: {font_size: 10, cover: null, image_style: 'painted'},
-            content_items: {p1: passage_with_image('p1', image('one')),
-                p2: passage_with_image('p2', image('two'))},
-            content_order: ['p1', 'p2'],
+            content_items: {p1: passage_with_image('p1', image)},
+            content_order: ['p1'],
         }))
-        // Only the second image's variant exists, numbered by its position among the images
-        const variant = `design_cache/${design_id}/painted_v1_two.png`
-        await admin_bucket.file(variant).save(Buffer.from('png'), {contentType: 'image/png'})
-        const job = await make_job(design_id)
-
-        await run_preview(job)
-
-        const resolved = vi.mocked(shared_content.resolve).mock.calls[0]![0]
-        const images = resolved.content.map(item => item.type === 'passage' ? item.image : null)
-        expect(images[0]?.path).toBe(`design_assets/${design_id}/one.png`)
-        expect(images[1]?.path).toBe(variant)
-        expect(images[1]?.url).toContain(encodeURIComponent(variant))
-    })
-
-    it('numbers story slides after passage images, counting an image with no hash', async () => {
-        const design_id = new_id()
-        // An outside image with no hash to find a variant by, an imageless passage, then a
-        // story whose second slide is an upload
-        const external = {source: 'url', url: 'https://example.com/a.jpg', path: null,
-            hash: null, original: null}
-        const upload = {...upload_image(`design_assets/${design_id}/three.png`), hash: 'three'}
-        const slide = (id:string, image:unknown) => ({id, image, mode: 'text', book: '',
-            start_chapter: null, start_verse: null, end_chapter: null, end_verse: null,
-            doc: {type: 'doc', content: []}})
-        await admin_db.doc(`designs/${design_id}`).set(design_doc({
-            blueprint: {font_size: 10, cover: null, image_style: 'torn'},
-            content_items: {
-                p1: passage_with_image('p1', external),
-                p2: passage_with_image('p2', null),
-                s1: {type: 'picture_story', id: 's1', title: 'Story', title_subtitle: '',
-                    title_icon: null, slides: [slide('a', null), slide('b', upload)]},
-            },
-            content_order: ['p1', 'p2', 's1'],
-        }))
-        // The unhashed image still took v0, so the slide's upload is v1
-        const variant = `design_cache/${design_id}/torn_v1_three.png`
-        await admin_bucket.file(variant).save(Buffer.from('png'), {contentType: 'image/png'})
 
         await run_preview(await make_job(design_id))
 
         const resolved = vi.mocked(shared_content.resolve).mock.calls[0]![0]
-        const [first, second, story] = resolved.content
-        expect(first?.type === 'passage' && first.image).toEqual(external)
-        expect(second?.type === 'passage' && second.image).toBe(null)
-        const slides = story?.type === 'picture_story' ? story.slides : []
-        expect(slides[0]?.image).toBe(null)
-        expect(slides[1]?.image?.path).toBe(variant)
+        const [first] = resolved.content
+        expect(first?.type === 'passage' && first.image?.path)
+            .toBe(`design_assets/${design_id}/one.png`)
+        expect(shared_content.frame_image).toBe(frame_image)
     })
 
     it('records the failure and an error report when the compile fails', async () => {

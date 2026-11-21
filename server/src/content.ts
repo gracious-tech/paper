@@ -2,6 +2,7 @@
 import {BibleContent} from 'paper-bible-typst-node'
 
 import {config} from './config.ts'
+import {frame_image} from './frame.ts'
 
 
 // One BibleContent for the whole instance, so the collection manifest and fetched books stay
@@ -22,3 +23,7 @@ export const shared_content = new BibleContent({
     // Roughly a tenth of the compile service's 2GiB — plenty for the popular translations
     cache_max_bytes: Number(process.env['CONTENT_CACHE_MB'] ?? 256) * 1024 * 1024,
 })
+
+// Painted/torn images are framed as the server resolves them, for builds and previews alike (see
+// frame.ts), so the browser hands them over as the user chose them
+shared_content.frame_image = frame_image

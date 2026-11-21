@@ -10,11 +10,11 @@ import type {_Object} from '@aws-sdk/client-s3'
 
 
 // Populates ASSETS_DIR (/tmp/assets in Lambda) from the bookcover repo's assets bucket, since
-// Lambda has no equivalent of Cloud Run's GCS-FUSE bucket-as-filesystem mount. Only the two
-// prefixes compile.ts/typst-node actually read are synced (fonts/ for Typst's --font-path
-// directory enumeration, backgrounds/ — its top level only — for built-in cover backgrounds;
-// see wanted_key()) — not the whole bucket
-// (docs/frames/typst/ are for the bookcover widget and browser compile, irrelevant here).
+// Lambda has no equivalent of Cloud Run's GCS-FUSE bucket-as-filesystem mount. Only the prefixes
+// the compile actually reads are synced (fonts/ for Typst's --font-path directory enumeration,
+// backgrounds/ — its top level only — for built-in cover backgrounds, see wanted_key(), and
+// frames/ for framing painted/torn images, see frame.ts) — not the whole bucket
+// (docs/typst/ are for the bookcover widget and browser compile, irrelevant here).
 //
 // Must be triggered lazily on first invocation (see lambda.ts), never at module load: Lambda's
 // INIT phase has a fixed ~10s timeout that isn't extendable by the function's own configured
@@ -24,7 +24,7 @@ import type {_Object} from '@aws-sdk/client-s3'
 // Bible book data
 const ASSETS_BUCKET = process.env['ASSETS_BUCKET'] ?? 'paper-cover-assets-073034502699'
 const ASSETS_REGION = process.env['AWS_REGION'] ?? 'us-west-2'
-const SYNC_PREFIXES = ['fonts/', 'backgrounds/']
+const SYNC_PREFIXES = ['fonts/', 'backgrounds/', 'frames/']
 // How many objects to download at once — bounded so a cold start doesn't open hundreds of
 // concurrent S3 connections, but still well parallel enough to matter
 const DOWNLOAD_CONCURRENCY = 16

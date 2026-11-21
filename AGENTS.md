@@ -32,7 +32,7 @@ Live at [paper.bible](https://paper.bible). MIT No Attribution license.
   assets), and `typst/<npm version>/` (vendored typst.ts WASM, write-once since consumers pin
   version dirs with immutable caching). In dev the bookcover repo's dev server serves the same
   tree at `http://localhost:5301/generator_assets/` (see `ASSETS_PREFIX` in
-  `app/src/services/typst.ts`); the compile Lambda syncs `fonts/`/`backgrounds/` from the
+  `app/src/services/typst.ts`); the compile Lambda syncs `fonts/`/`backgrounds/`/`frames/` from the
   bucket directly (same-account IAM, not a public fetch) into its own `/tmp` on first
   invocation per execution environment, since Lambda has no bucket-as-filesystem mount the way
   Cloud Run's GCS FUSE volume did
@@ -72,7 +72,8 @@ Live at [paper.bible](https://paper.bible). MIT No Attribution license.
    never compiled in the browser: its full-size originals can run even a powerful computer's
    WASM heap out of memory, which often kills the tab with no error to catch. It goes straight
    to the server, as does every build on a device in server mode (`compile_mode.ts`).
-   Its painted/torn variants are still made in the browser beforehand (the server can't mask)
+   Its painted/torn images are frozen as chosen and framed by the server as it compiles (see the
+   framing gotcha), so the browser never downloads their full-size originals
 6. If the in-browser (WASM) compile fails, the client calls `POST /api/compile`, which answers
    `202` once it has accepted the job; the compile Lambda then compiles the same frozen
    blueprint with the Typst CLI and records the outcome on the version doc (see the
@@ -271,7 +272,7 @@ paper_bible/
                             #   any of them), step validation, build_new_blueprint()
         custom_fonts.ts    # Uploaded fonts: reactive set + online library + version snapshots
         content_images.ts  # Uploaded passage images: upload, styling, version snapshots
-        image_frame.ts     # Canvas masking for the painted/torn image styles
+        image_frame.ts     # Canvas masking for the painted/torn image styles (live preview)
         design_assets.ts   # Asset copy/existence plumbing + request_reconcile()
         asset_suggestions.ts  # Reusing a font / cover bg from the user's other designs
         version_assets.ts  # Client-side inverse of the freeze: snapshot → design's own prefix
@@ -348,8 +349,8 @@ paper_bible/
     src/lambda.ts           # Production entry point: light wraps `app` with hono/aws-lambda's
                             #   handle(); compile takes a CompileJob or PreviewJob (`kind:
                             #   'preview'`, async invocation from light) and syncs
-                            #   fonts/backgrounds from S3 before running it
-    src/lambda_bootstrap.ts # The S3 sync itself (fonts/, backgrounds/ into ASSETS_DIR/tmp),
+                            #   fonts/backgrounds/frames from S3 before running it
+    src/lambda_bootstrap.ts # The S3 sync itself (fonts/, backgrounds/, frames/ into ASSETS_DIR),
                             #   memoized per execution environment, retried on failure
     src/types.ts           # HandlerResult — what every handle_* returns
     src/compile.ts         # handle_compile (checks, lock, dispatch, 202) + run_compile
@@ -362,7 +363,9 @@ paper_bible/
     src/quota.ts           # per-uid daily caps on the expensive routes (compile, preview,
                             #   copy_version)
                             #   + the per-uid server compile lock
-    src/content.ts         # Shared BibleContent: collection TTL + LRU book cache
+    src/content.ts         # Shared BibleContent: collection TTL + LRU book cache, framing hook
+    src/frame.ts           # frame_image(): painted/torn image framing with sharp (builds and
+                            #   server previews), the canvas version's counterpart
     src/share.ts           # Share-token redemption, shared views, keep-own-copy
     src/assets.ts          # Asset path collection, copying, sweeping + reconcile/touch
     src/designs.ts         # Design lifecycle: delete design/version, duplicate design
@@ -492,7 +495,6 @@ design_assets/{design_id}/{hash}.{ext}    # what the live design references (ima
 version_assets/{design_id}/{hash}.{ext}   # frozen snapshots shared by every version of the
                                           #   design. Append-only by rule, so a design edit can
                                           #   never change what a published version renders
-design_cache/{design_id}/*.jpg            # regenerable painted/torn variants, swept at 90d
 design_cache/{design_id}/preview_{id}.json  # server previews (gzipped {pages, covers} of
                                           #   SVGs), by the server, swept at 90d
 versions/{version_id}/doc.pdf, cover.pdf  # rendered output only — swept at 365d, then
@@ -506,7 +508,7 @@ delete** — removal is Admin-SDK only (see `server/src/assets.ts`), which is wh
 editor destroying the inputs another's published version renders from.
 
 Uploads are also **type-pinned, not just size-capped**: the rules allowlist
-`image/jpeg|png|webp` + `font/ttf|otf` (and `design_cache/` only `image/png`), so these prefixes
+`image/jpeg|png|webp` + `font/ttf|otf`, so these prefixes
 can't be used as general file hosting on a Google domain and the compile service's image
 pipeline isn't fed arbitrary bytes. **Adding an upload format means editing the rules too.**
 Fonts are stored under a type-neutral `.bin` basename, so `font_mime()` in `custom_fonts.ts`
@@ -818,13 +820,17 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   it's shown), since the main thread's part can lose a phone's tab too, and it names the stages
   running, which the next boot reports (`The tab died during browser work`). The engine failing to start only shows the health banner once the
   server can't take over either
-- **The server can't mask images, so server previews need the client's variants.** Before
-  asking, `request_server_preview()` flushes the design (the server reads it from Firestore)
-  and runs `resolve_content_for_style()`, which uploads painted/torn variants at
-  `framed_image_path()` (style, number, crop and hash). The server finds them by the same
-  numbering and crops (`with_styled_images()` in `preview.ts`, every passage image then every
-  story slide image, in order, cropped for the page count the client sent) and shows an image
-  unmasked where none exists. Server previews are stored gzipped with
+- **Painted/torn images are framed wherever they're compiled.** Content always holds them as
+  chosen: `BibleContent` frames each as it resolves it, through its `frame_image` hook, which the
+  browser sets to a canvas version for its live preview (`frame_preview_image()` in
+  `image_frame.ts`, memoised per fetched image) and the server to a sharp one for builds and
+  server previews (`server/src/frame.ts`). Nothing is uploaded. Both take the crop and orientation
+  from the same functions (`framed_image_crops()`, `framed_image_variants()`, `crop_region()`,
+  `frame_orientation()` in `typst/src/framed_images.ts`), numbering each passage image then each
+  story slide image in content order. An image carrying its `original` is already a framed copy
+  (a version frozen before the server framed builds) and is never framed twice. Before asking for
+  a server preview, `request_server_preview()` flushes the design (the server reads it from
+  Firestore). Server previews are stored gzipped with
   `Content-Encoding: gzip`; the client also gunzips by magic number, in case whatever served the
   file didn't pass that header on
 - **`footnote.entry` rules only work from the preamble.** A page resolves its footnote area
@@ -881,6 +887,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   404, so it checks the engine's plumbing (fonts, errors, SVG, blob URLs), not how text looks.
   The CLI and the browser engine are the same Typst version by rule (`.typst-version`, mapped to
   the exact `@myriaddreamin/*` versions in `.bin/setup_typst`) — bump them together, never one
+  on its own. They also see the same fonts: the browser engine loads only the fonts it's given
+  (`{assets: false}`), so the CLI runs with `--ignore-system-fonts --ignore-embedded-fonts`
+  (`font_args()` in typst-node, and likewise bookcover-node for covers). Without those, the
+  machine's fonts and Typst's own (Libertinus, DejaVu) quietly draw glyphs the chosen fonts lack,
+  which the browser can't. Tests with no font files to hand pass `all_fonts` to get Typst's own
 - **clean_blueprint()** (`blueprints.ts`) validates untrusted blueprints (Firestore docs
   from co-editors) via the zod schemas in `typst/src/blueprint_schema.ts`, content items
   included. Those schemas are type-locked to the interfaces in `typst/src/types.ts` with
@@ -1003,17 +1014,16 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   beside text take `pb-image-height()`: half the page (`'page'`), or their own height at full
   width, cropped to half the page if taller (`'own'`), the text taking the rest. Image-only slides
   and grid cells take `pb-image()`: cropped to their box, or shown whole in it, kept toward the
-  page edges a borderless one bleeds off. Painted/torn images are cropped to their space in the
-  browser first (`framed_image_crops()`, from the same geometry) and flattened onto white, so
-  Typst always shows them whole
+  page edges a borderless one bleeds off. Painted/torn images are cropped to their space first
+  (`framed_image_crops()`, from the same geometry, see the framing gotcha) and flattened onto
+  white, so Typst always shows them whole
 - **Collection images are built from their best copy and previewed from a smaller one.** Story
   slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't
   known when it's picked, so nothing is capped) and `preview_url` = its `decent.jpg`. Every
   preview path (the live preview and page estimate in `compile_preview_window()`, server previews
-  in both the client's masking and `run_preview`) runs the content through
+  in `run_preview`) runs the content through
   `with_preview_images()` first; a build never does, so only it fetches the full copies. A
-  painted/torn image is masked from whichever copy that path uses, and the masked copy keeps the
-  credit but no `preview_url` (that would be the unmasked image). The server checks `preview_url`
+  painted/torn image is framed from whichever copy that path uses. The server checks `preview_url`
   against the image url rule too, since its previews fetch it Like a builtin it's public for good, so versions keep it as a reference; the
   editor sends it to the widget as bytes and keeps the reference when the same bytes come back,
   while any change becomes an upload. The server fetches it under the passage-image url rule

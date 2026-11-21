@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
     truncate: vi.fn(),
     compiles_on_server: vi.fn(() => false),
     has_missing_books: vi.fn(() => false),
-    resolve_content_for_style: vi.fn(async (_id:string, content:unknown[]) => content),
     report_error: vi.fn(),
     design_id: {value: 'design_1' as string|null},
     generator: {value: null as unknown},
@@ -36,9 +35,6 @@ vi.mock('@/services/blueprints', () => ({
 vi.mock('@/services/designs', () => ({current_design_id: mocks.design_id}))
 vi.mock('@/services/typst', () => ({typst_generator: mocks.generator}))
 vi.mock('@/services/custom_fonts', () => ({get_custom_font_styles: () => []}))
-vi.mock('@/services/content_images', () => ({
-    resolve_content_for_style: mocks.resolve_content_for_style,
-}))
 vi.mock('@/services/errors', () => ({report_error: mocks.report_error}))
 vi.mock('@/services/display', () => ({use_is_mobile: () => ({value: true})}))
 vi.mock('@/services/compile_progress', () => ({compiling_here: {value: false}}))
@@ -133,17 +129,16 @@ describe('compile_preview_window', () => {
             {source: {blueprint: snapshot, design_id: 'design_2'}})
         expect(result.signature).toBe(render_signature(snapshot))
         expect(result.share_url).toBe('https://paper.bible/designs/design_2')
-        expect(mocks.resolve_content_for_style).toHaveBeenCalledWith('design_2',
-            expect.objectContaining({content: DESIGN.content, image_style: 'plain'}),
-            expect.any(Number))
+        expect((bible_content as unknown as {resolve:unknown}).resolve).toHaveBeenCalledWith(
+            expect.objectContaining({content: DESIGN.content, bibles: ['eng_web']}),
+            [], undefined, 'https://paper.bible/designs/design_2', expect.any(Number))
     })
 
-    it('leaves images alone and has no share link before a design is open', async () => {
+    it('has no share link before a design is open', async () => {
         mocks.design_id.value = null
         next_window(2, 10, 10)
         const result = await compile_preview_window(generator, 'start', 1000)
         expect(result.share_url).toBeUndefined()
-        expect(mocks.resolve_content_for_style).not.toHaveBeenCalled()
     })
 
     it('tells the caller when the compile itself starts', async () => {

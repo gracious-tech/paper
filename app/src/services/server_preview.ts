@@ -16,15 +16,11 @@ import {blue, page_count_guess} from '@/services/state'
 import {firestore, firebase_storage} from '@/services/firebase'
 import {api, ApiOfflineError} from '@/services/api'
 import {current_design_id, flush_changes} from '@/services/designs'
-import {resolve_content_for_style} from '@/services/content_images'
-import {is_masked_image_style} from '@/services/image_frame'
 import {render_signature, set_page_estimate, fresh_estimate} from '@/services/page_estimate'
 import {retry_network} from '@/services/network_retry'
 import {settle_server_mode} from '@/services/compile_mode'
 import {remember_previewed_cover, cover_json} from '@/services/cover'
 import {report_error} from '@/services/errors'
-
-import {with_preview_images} from 'paper-bible-typst'
 
 import type {PreviewPages, PreviewSection, PreviewSize} from 'paper-bible-typst'
 import type {CompileProgress} from '@/services/compile_progress'
@@ -74,19 +70,13 @@ export async function request_server_preview(size:PreviewSize, section:PreviewSe
     const signature = render_signature()
     const rendered_from = cover_json(blue.cover)
 
-    // The server reads the design from Firestore, and can't mask images itself. Every write has to
-    // have landed, not just the latest edits: a new design shows in this tab (and can be opened)
-    // before its creation reaches Firestore, which on a slow connection took minutes, during
-    // which the server knew no such design
+    // The server reads the design from Firestore (and frames its painted/torn images itself, see
+    // frame.ts in the server). Every write has to have landed, not just the latest edits: a new
+    // design shows in this tab (and can be opened) before its creation reaches Firestore, which on
+    // a slow connection took minutes, during which the server knew no such design
     await flush_changes()
     await waitForPendingWrites(firestore)
-    // Masked from the images' preview copies, which the server previews from too. Both are laid
-    // out for the same page count, which the server crops by too when finding the masked copies
     const page_count = page_count_guess()
-    if (is_masked_image_style(blue.image_style)){
-        await resolve_content_for_style(design_id,
-            {...blue, content: with_preview_images(blue.content)}, page_count)
-    }
 
     // Accepted straight away, or refused (an ApiError) — a lost connection is waited out, since
     // there's nothing here to try again but this

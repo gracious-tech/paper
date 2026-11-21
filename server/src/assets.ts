@@ -5,7 +5,7 @@
 // the scheme). Three prefixes, all keyed by design id and content-addressed:
 //   design_assets/{did}/   what the live design references — swept here when it stops
 //   version_assets/{did}/  frozen snapshots, shared by every version, append-only
-//   design_cache/{did}/    regenerable derived images, swept by a lifecycle rule
+//   design_cache/{did}/    regenerable server previews, swept by a lifecycle rule
 //
 // Only the server can delete: clients have no delete rule on any of them, which is what stops
 // an editor removing the bytes a published version renders from. Everything below therefore

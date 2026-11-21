@@ -93,6 +93,14 @@ describe('compile_pdf options', () => {
         expect(paths.some(path => path.endsWith('/fonts/Uploaded Font'))).toBe(true)
     }, 30000)
 
+    it('uses no fonts but those it passes, as the browser can\'t either', async () => {
+        await writeFile(log_path, '')
+        await compile_pdf(make_request(), {typst_path, fonts_dir})
+        const args = (await readFile(log_path, 'utf8')).split('\n')
+        expect(args).toEqual(expect.arrayContaining(['--ignore-system-fonts',
+            '--ignore-embedded-fonts']))
+    }, 30000)
+
     it('lets a custom font replace a curated one of the same name', async () => {
         await writeFile(log_path, '')
         await compile_pdf(make_request(), {typst_path, fonts_dir,
@@ -117,7 +125,7 @@ describe('compile_svg_preview options', () => {
         // A stand-in CLI writing 1500 pages. Read all at once, they ran out of file descriptors
         // on Lambda (1024), though a dev machine's limit is usually far too high to show it
         const many_path = join(dir, 'typst-many-pages')
-        await writeFile(many_path, '#!/bin/sh\nout="$3"\n'
+        await writeFile(many_path, '#!/bin/sh\nfor arg; do case "$arg" in *.svg) out="$arg";; esac; done\n'
             + 'dir=$(dirname "$out")\n'
             + 'for i in $(seq -w 1 1500); do\n'
             + '  printf \'<svg viewBox="0 0 10 20"><g>%s</g></svg>\' "$i" > "$dir/page-$i.svg"\n'

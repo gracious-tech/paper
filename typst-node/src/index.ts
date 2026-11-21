@@ -31,6 +31,10 @@ export interface NodeCompileOptions {
     custom_fonts?:CustomFont[]
     // Coarse progress reporting (per-book rendering steps, content fetching)
     on_progress?:ProgressFn
+    // Also let Typst use the machine's fonts and its own embedded ones. Off by default, so only
+    // the fonts passed are used, as in the browser (see font_args); for tests, which have no font
+    // files of their own
+    all_fonts?:boolean
 }
 
 
@@ -145,6 +149,16 @@ export type {
 } from 'paper-bible-typst'
 
 
+// The CLI's font arguments: each font path, and only those, as in the browser (typst-web loads no
+// others). The machine's own fonts and Typst's embedded ones would otherwise quietly fill in for
+// missing glyphs, so a book could render here with characters the browser can't draw (and a dev
+// machine, with its many fonts, differently again from the server)
+function font_args(options:NodeCompileOptions|undefined, paths:string[]):string[] {
+    return [...options?.all_fonts ? [] : ['--ignore-system-fonts', '--ignore-embedded-fonts'],
+        ...paths.flatMap(path => ['--font-path', path])]
+}
+
+
 // Create a compile function that uses the Typst CLI
 function make_compile_fn(options:NodeCompileOptions | undefined, font_paths:string[]):CompileFn {
     const typst_path = options?.typst_path ?? 'typst'
@@ -173,10 +187,8 @@ function make_compile_fn(options:NodeCompileOptions | undefined, font_paths:stri
                 : []
 
             // Build CLI arguments
-            const args = ['compile', input_path, output_path]
-            for (const fp of [...font_paths, ...custom_font_paths]) {
-                args.push('--font-path', fp)
-            }
+            const args = ['compile', input_path, output_path,
+                ...font_args(options, [...font_paths, ...custom_font_paths])]
 
             // Run the typst CLI
             await run_typst(typst_path, args)
@@ -211,10 +223,8 @@ function make_svg_compile_fn(options:NodeCompileOptions|undefined, font_paths:st
                 : []
             const out_dir = join(tmp_dir, 'out')
             await mkdir(out_dir)
-            const args = ['compile', input_path, join(out_dir, 'page-{p}.svg')]
-            for (const fp of [...font_paths, ...custom_font_paths]) {
-                args.push('--font-path', fp)
-            }
+            const args = ['compile', input_path, join(out_dir, 'page-{p}.svg'),
+                ...font_args(options, [...font_paths, ...custom_font_paths])]
             await run_typst(typst_path, args)
             const files = (await readdir(out_dir))
                 .map(name => ({name, number: Number(/(\d+)\.svg$/.exec(name)?.[1] ?? NaN)}))

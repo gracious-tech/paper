@@ -12,6 +12,7 @@ import {prose_to_typst, replace_copyright_marker} from './prose.js'
 import {gen_copyright_typst} from './copyright.js'
 import {resolve_icon} from './icon_cache.js'
 import {resolve_passage_image} from './image_cache.js'
+import {framed_image_crops, framed_image_variants, is_frame_style} from './framed_images.js'
 import {is_border_id} from 'bookcover-core'
 import {BORDERS_TYPST_FILE, BORDERS_TYPST_BYTES} from './content_title.js'
 import {inject_study_notes} from './content_notes.js'
@@ -28,7 +29,8 @@ import type {BibleCollection, BibleBookTypst, BibleBookTxt, DistDescription, Get
 import type {Blueprint, ContentPassage, ContentCustom, ContentPictureStory, PictureStorySlide,
     TypstRequest, TypstContentItem, TypstPassage, TypstTitlePage, TypstCustomPage,
     TypstPictureStory, TypstPictureStorySlide, BiblePassageData, TypstNotesFile,
-    ProgressFn, TitlepageConfig, TextDir} from './types.js'
+    ProgressFn, TitlepageConfig, TextDir, ContentPassageImage, TypstPassageImage} from './types.js'
+import type {FrameImageFn, FrameStyle, FramedCrop} from './framed_images.js'
 
 
 // Default Bible content API endpoint (production fetch.bible)
@@ -138,6 +140,32 @@ export function describe_parse_failure(error:unknown, collection:BibleCollection
 
 
 // Resolves user Blueprints into TypstRequests, fetching + caching Bible content as needed
+// How one resolve frames its painted/torn images: the frame function, the style, and each image's
+// crop and variant number (see framed_images.ts)
+interface Framing {
+    frame:FrameImageFn
+    style:FrameStyle
+    crops:(FramedCrop|null)[]
+    variants:Map<object, number>
+}
+
+
+// An image's bytes for embedding, framed when `framing` says so. An image carrying its `original`
+// is already a processed copy (the browser framed it, e.g. for a version built before the server
+// framed builds), so it's never framed twice
+async function resolve_framed_image(image:ContentPassageImage, id:string, framing:Framing|null)
+        :Promise<TypstPassageImage|null> {
+    const resolved = await resolve_passage_image(image, id)
+    const variant = framing?.variants.get(image)
+    if (!resolved || !framing || variant === undefined || image.original) {
+        return resolved
+    }
+    const bytes = await framing.frame(resolved.bytes, framing.style, variant,
+        framing.crops[variant] ?? null)
+    return {filename: resolved.filename.replace(/\.\w+$/, '.jpg'), bytes}
+}
+
+
 export class BibleContent {
 
     private client:FetchClient|null
@@ -158,6 +186,10 @@ export class BibleContent {
     // Study-notes resources' metadata (language, direction), fetched with the collection — empty
     // when the collection was injected, leaving resolve_notes_locale to fall back on the id
     private notes_resources:Record<string, GetResourcesItem> = {}
+
+    // Frames a painted/torn image once its bytes are fetched (see FrameImageFn): a canvas version
+    // in the browser, sharp on the server. Left null, images are embedded as they are
+    frame_image:FrameImageFn|null = null
 
     constructor(opts:BibleContentOptions = {}) {
         this._collection = opts.collection ?? null
@@ -379,6 +411,12 @@ export class BibleContent {
         // recoloring happens once per icon below, ahead of the request-level config)
         const titlepage_color_icon = blue.titlepage_color_icon ?? '#000000'
 
+        // How painted/torn images are framed as they're resolved, when this instance frames them
+        const framing:Framing|null = this.frame_image && is_frame_style(blue.image_style)
+            ? {frame: this.frame_image, style: blue.image_style,
+                crops: framed_image_crops(blue, page_count), variants: framed_image_variants(blue)}
+            : null
+
         // Map supported content items (study notes/crossrefs are not yet supported, skipped)
         const items:TypstContentItem[] = []
         for (const item of blue.content) {
@@ -394,7 +432,8 @@ export class BibleContent {
                             title_icon: item.title_icon},
                         titlepage_color_icon))
                 }
-                items.push(await this.gen_passage_item(blue, item, resources, report_fetch))
+                items.push(await this.gen_passage_item(blue, item, resources, framing,
+                    report_fetch))
             } else if (item.type === 'title') {
                 items.push(await this.gen_title_page(item, titlepage_color_icon))
             } else if (item.type === 'custom') {
@@ -409,7 +448,7 @@ export class BibleContent {
                         titlepage_color_icon))
                 }
                 items.push(await this.gen_picture_story_item(
-                    blue, item, resources, report_fetch))
+                    blue, item, resources, framing, report_fetch))
             }
         }
 
@@ -566,7 +605,7 @@ export class BibleContent {
     // Convert a passage content item to its Typst equivalent
     private async gen_passage_item(
         blue:Blueprint, passage:ContentPassage, resources:Record<string, GetResourcesItem>,
-        report_fetch?:(label:string) => void,
+        framing:Framing|null, report_fetch?:(label:string) => void,
     ):Promise<TypstPassage> {
         // Computed once regardless of passage_title mode, since progress_label always needs it
         const reference = this.passage_reference(blue, passage)
@@ -576,7 +615,7 @@ export class BibleContent {
         // synthetic TypstTitlePage item before this one (see resolve())
         const show_heading = blue.passage_title === 'heading' && effective_title.trim() !== ''
         const image = passage.image
-            ? await resolve_passage_image(passage.image, passage.id)
+            ? await resolve_framed_image(passage.image, passage.id, framing)
             : null
 
         // Heading-mode icon — 'titlepage' mode renders its own via the synthetic title page, so
@@ -671,7 +710,7 @@ export class BibleContent {
     // not here — see gen_picture_story in content_picture_story.ts
     private async gen_picture_story_item(
         blue:Blueprint, story:ContentPictureStory, resources:Record<string, GetResourcesItem>,
-        report_fetch?:(label:string) => void,
+        framing:Framing|null, report_fetch?:(label:string) => void,
     ):Promise<TypstPictureStory> {
         const doc_dir = document_dir(blue, resources)
         const first_dir = own_dir(resources, blue.bibles[0])
@@ -684,7 +723,7 @@ export class BibleContent {
         for (const [i, slide] of story.slides.entries()) {
             // Image bytes, keyed per slide so virtual filenames never collide
             const image = slide.image
-                ? await resolve_passage_image(slide.image, `${story.id}_${i}`)
+                ? await resolve_framed_image(slide.image, `${story.id}_${i}`, framing)
                 : null
 
             let body:string|null = null
