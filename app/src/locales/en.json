@@ -524,6 +524,8 @@
   "options.style.justify_auto_note": "Auto will not justify when width is too narrow",
   "options.style.large_font_note": "A large font size may result in too many pages, depending on the amount of text.",
   "options.style.line_height": "Line height",
+  "options.style.story_min_font_size": "Minimum font size for picture stories",
+  "options.style.story_min_font_size_note": "Slides with lots of text may still go smaller to fit.",
   "options.style.text_font": "Font for text",
   "page_suggestions.align_paragraph": "Align the translations by paragraph rather than verse",
   "page_suggestions.apply": "Apply selected",

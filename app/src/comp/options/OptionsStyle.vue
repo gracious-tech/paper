@@ -9,6 +9,12 @@ v-slider(v-model='blue.font_size' :label='$t("common.font_size")' :min='6' :max=
     class='mt-4')
 p(v-if='blue.font_size > 15' class='hint text-error') {{ $t("options.style.large_font_note") }}
 
+//- Picture-story text is fitted to its slides, so font_size barely moves it; this floors it
+template(v-if='has_picture_story')
+    v-slider(v-model='blue.story_min_font_size' :label='$t("options.style.story_min_font_size")'
+        :min='6' :max='40' :step='1' thumb-label class='mt-4')
+    p(class='hint') {{ $t("options.style.story_min_font_size_note") }}
+
 v-slider(v-model='blue.line_height' :label='$t("options.style.line_height")' :min='1' :max='4' thumb-label
     class='my-4')
 
@@ -28,6 +34,10 @@ import {blue} from '@/services/state'
 
 
 const {t} = useI18n()
+
+
+// Whether the design has a picture story, whose fitted text the minimum size applies to
+const has_picture_story = computed(() => blue.content.some(item => item.type === 'picture_story'))
 
 
 // Justify options — string-valued so the toggle can carry the null ("auto") choice

@@ -30,9 +30,19 @@ const FIT_TARGET_RATIO_GRID = 0.8
 const FIT_MAX_SIZE_RATIO = 3
 const FIT_MIN_SIZE_RATIO = 0.35
 const FIT_ITERATIONS = 8
+// The share of its box a slide's text may fill when the story's minimum size pushes it past its
+// own fit (FIT_TARGET_RATIO_*): nearly all of it, short of the clip: true edge
+const FIT_HARD_RATIO = 0.95
 // Horizontal slack reserved on each side of the wrapped text (as a fraction of the fitted font
 // size) so glyph overhang doesn't reach the outer clip: true box's edge — see gen_fit_body
 const FIT_GUTTER_EM = 0.12
+
+
+// The story-wide fitted text size: its shared Typst state key, and the user's floor on it (pt)
+interface StoryFit {
+    key:string
+    min_size:number
+}
 
 
 // Generate Typst markup for a picture story. Each slide pairs an optional image with an optional
@@ -44,58 +54,30 @@ const FIT_GUTTER_EM = 0.12
 // (dynamically fit) font size rather than the normal (fixed) body font size — see gen_fit_body.
 // font_size/font_text2/font_size2/font_fallbacks2 are the normal-text baselines a slide's body is
 // scaled from/relative to — font_text2/font_size2 only matter when a slide has a second
-// translation, as does locale2 (its own language/direction, see gen_locale_args). Every slide in the story shares one Typst state key (story_key, see gen_fit_body)
-// so they all end up rendered at the same font size — a fresh random key per call keeps multiple
-// picture-story items in the same document from sharing state with each other
+// translation, as does locale2 (its own language/direction, see gen_locale_args). Every slide in
+// the story shares one Typst state key (see gen_fit_body) so they all end up rendered at the same
+// font size — a fresh random key per call keeps multiple picture-story items in the same document
+// from sharing state with each other. min_size (pt) is a floor on that shared size, short of
+// overflowing a slide (see Blueprint.story_min_font_size)
 export function gen_picture_story(
     story:TypstPictureStory, page:PageConfig, image_style:ImageStyle,
     story_layout:'single'|'grid', story_alternate:boolean, line_height:number, font_size:string,
     font_text2:string, font_size2:string, font_fallbacks2:string[], locale2:string,
+    min_size:number,
 ):string {
-    const story_key = `story-fit-${crypto.randomUUID()}`
+    const story_fit:StoryFit = {key: `story-fit-${crypto.randomUUID()}`, min_size}
     if (story_layout === 'grid') {
         return gen_grid_pages(
             story.slides, page, image_style, story_alternate, line_height, font_size, font_text2,
-            font_size2, font_fallbacks2, locale2, story_key)
+            font_size2, font_fallbacks2, locale2, story_fit)
     }
     // Each slide is its own page; separate them with hard page breaks. Not alternating always
     // places the image on top; alternating flips it per slide (even = top, odd = bottom)
     return story.slides
         .map((slide, i) => gen_slide(
             slide, page, image_style, story_alternate && i % 2 !== 0 ? 'bottom' : 'top',
-            line_height, font_size, font_text2, font_size2, font_fallbacks2, locale2, story_key))
+            line_height, font_size, font_text2, font_size2, font_fallbacks2, locale2, story_fit))
         .join('\n\n#pagebreak()\n\n')
-}
-
-
-// Merge a slide's two translation bodies into one fixed-size block, the second stacked below the
-// first (scoped to the second translation's font/size) with a spacer between. Used only where box
-// height isn't tightly constrained (the single-layout body-only slide, via gen_centered) — the
-// image+body cases use gen_fit_body instead, which sizes (rather than just stacks) both bodies
-// together. Returns null when the slide has no body at all. `em` is relative to whatever text
-// size is active at the use site, so leading scales correctly even though this fixed-size path
-// and gen_fit_body's dynamically-searched size never share a single concrete size value
-function gen_stack_body(
-    body:string|null, body2:string|null, line_height:number, font_text2:string,
-    font_size2:string, font_fallbacks2:string[], locale2:string,
-):string|null {
-    if (!body) {
-        return null
-    }
-    const leading = `${line_height}em`
-    if (!body2) {
-        return `#[\n#set par(leading: ${leading}, spacing: ${leading})\n${body}\n]`
-    }
-    const fonts2 = [font_text2, ...font_fallbacks2].map(f => `"${escape_typst_str(f)}"`).join(', ')
-    return `#[
-#set par(leading: ${leading}, spacing: ${leading})
-${body}
-#v(1em)
-#[
-#set text(font: (${fonts2}), size: ${font_size2}${locale2})
-${body2}
-]
-]`
 }
 
 
@@ -108,38 +90,51 @@ ${body2}
 // FIT_TARGET_RATIO_* constants. The search starts from FIT_MIN_SIZE_RATIO (well below the normal
 // body size, not the normal body size itself) so its result is always actually verified against
 // the box rather than just assumed — a normal-length verse can need to shrink below the normal
-// body size to hit the target in a tight box (a grid cell, say), and searching from an unverified
-// starting point would silently return an unsafe size instead of a genuinely smaller-but-safe
-// one. That locally-fitting size is then folded into story_key's shared state (the running
-// minimum across every slide in the story so far/still to come — see gen_picture_story), and the
-// slide actually renders at state(story_key).final(), the story-wide minimum: since every slide's
-// own fitted size is by definition big enough for that slide, and the shared minimum can only be
-// smaller-or-equal, it's guaranteed to still fit every slide even though they all end up sharing
-// one consistent size. When body2 is given it's scaled and stacked together with body (sharing
-// one search), scaled by the same ratio the user's font_size2/font_size settings already express,
-// so the two translations' relative sizing is preserved rather than fit independently. avail_w/
-// avail_h must be absolute Typst length expressions (not percentages) since #measure needs a
-// concrete width
+// body size to hit the target in a tight box (a grid cell, say).
+//
+// That locally-fitting size is folded into story_fit.key's shared state (the running minimum
+// across every slide in the story — see gen_picture_story), so every slide aims for the size of
+// the one with the most text. That shared size is raised to story_fit.min_size when below it,
+// but a slide never goes past what fits it: raised past its own fit, it's searched again for the
+// largest size within FIT_HARD_RATIO of its box (from its own fit, which is known to fit, up to
+// the raised size). So the slides with the most text can be smaller than the minimum, never
+// clipped.
+//
+// flow is for a single-layout text-only page, whose box is the whole page: its text is never
+// below the normal font_size (as before it was fitted), and when it doesn't fit at that size it
+// flows onto further pages at it, so its page count is the same as unfitted text's. Such a page
+// adds at least font_size to the shared size, so one long text page can't shrink the story.
+//
+// When body2 is given it's scaled and stacked together with body (sharing one search), scaled by
+// the same ratio the user's font_size2/font_size settings already express, so the two
+// translations' relative sizing is preserved rather than fit independently. avail_w/avail_h must
+// be absolute Typst length expressions (not percentages) since #measure needs a concrete width
 function gen_fit_body(
     body:string, body2:string|null, line_height:number, font_size:string, font_size2:string,
     font_text2:string, font_fallbacks2:string[], locale2:string, avail_w:string,
-    avail_h:string, story_key:string,
-    target_ratio:number,
+    avail_h:string, story_fit:StoryFit, target_ratio:number, flow = false,
 ):string {
-    const min_size = parse_unit(font_size).num
-    const max_size = min_size * FIT_MAX_SIZE_RATIO
-    const search_floor = min_size * FIT_MIN_SIZE_RATIO
-    const ratio2 = body2 ? parse_unit(font_size2).num / min_size : 1
+    const normal_size = parse_unit(font_size).num
+    const max_size = normal_size * FIT_MAX_SIZE_RATIO
+    const search_floor = normal_size * FIT_MIN_SIZE_RATIO
+    const ratio2 = body2 ? parse_unit(font_size2).num / normal_size : 1
     const fonts2 = [font_text2, ...font_fallbacks2].map(f => `"${escape_typst_str(f)}"`).join(', ')
     const body2_content = body2 ? `[\n${body2}\n]` : 'none'
     const leading = `${line_height}em`
+    const contribution = flow ? `calc.max(own, ${normal_size}pt)` : 'own'
+    const output = flow ? `if not fits(${normal_size}pt, avail_h) {
+        align(center, render(${normal_size}pt))
+    } else {
+        block(width: 100%, height: avail_h,
+            align(center + horizon, render(calc.max(size, ${normal_size}pt))))
+    }` : 'align(center + horizon, render(size))'
     return `context {
     let body_content = [
 ${body}
     ]
     let body2_content = ${body2_content}
     let avail_w = ${avail_w}
-    let target_h = (${avail_h}) * ${target_ratio}
+    let avail_h = ${avail_h}
     // Wraps text narrower than the full available width, scaled to the candidate size — glyph
     // ink (comma tails, italic slant, kerning) can extend past its nominal advance width, and at
     // the large sizes this fit targets that overhang is big enough for the outer clip: true box
@@ -155,19 +150,22 @@ ${body}
             body2_content
         }
     })
-    let lo = ${search_floor}pt
-    let hi = ${max_size}pt
-    for _ in range(${FIT_ITERATIONS}) {
-        let mid = (lo + hi) / 2
-        if measure(render(mid)).height <= target_h {
-            lo = mid
-        } else {
-            hi = mid
+    let fits(size, h) = measure(render(size)).height <= h
+    // The largest size in [lo, hi] within height h (lo itself when none is)
+    let largest(lo, hi, h) = {
+        for _ in range(${FIT_ITERATIONS}) {
+            let mid = (lo + hi) / 2
+            if fits(mid, h) { lo = mid } else { hi = mid }
         }
+        lo
     }
-    let story_size = state("${story_key}", ${max_size}pt)
-    story_size.update(old => calc.min(old, lo))
-    align(center + horizon, render(story_size.final()))
+    let own = largest(${search_floor}pt, ${max_size}pt, avail_h * ${target_ratio})
+    let story_size = state("${story_fit.key}", ${max_size}pt)
+    story_size.update(old => calc.min(old, ${contribution}))
+    let want = calc.max(story_size.final(), ${story_fit.min_size}pt)
+    let hard_h = avail_h * ${FIT_HARD_RATIO}
+    let size = if want <= own or fits(want, hard_h) { want } else { largest(own, want, hard_h) }
+    ${output}
 }`
 }
 
@@ -179,7 +177,7 @@ ${body}
 function gen_slide(
     slide:TypstPictureStorySlide, page:PageConfig, image_style:ImageStyle,
     image_position:'top'|'bottom', line_height:number, font_size:string, font_text2:string,
-    font_size2:string, font_fallbacks2:string[], locale2:string, story_key:string,
+    font_size2:string, font_fallbacks2:string[], locale2:string, story_fit:StoryFit,
 ):string {
     // Half the trim's height (where a borderless half image ends)
     const page_h = parse_unit(page.height)
@@ -191,14 +189,16 @@ function gen_slide(
     // An empty full-height block that makes the page fill exactly one page
     const reserve = `#block(width: 100%, height: ${content_h})`
 
-    // No image: the body fills the page (vertically centred), or a blank page if there's no body.
-    // Kept at fixed (not fit-scaled) size — a body-only slide's box is the whole page, a much
-    // larger and more length-variable area than the image+body split below, so it keeps the
-    // existing fit-or-flow overflow protection instead
+    // No image: the body fills the page (vertically centred, fitted like the rest but flowing
+    // onto further pages when too long, see gen_fit_body), or a blank page if there's no body
     if (!slide.image) {
-        const body = gen_stack_body(
-            slide.body, slide.body2, line_height, font_text2, font_size2, font_fallbacks2, locale2)
-        return body ? gen_centered(body, content_h) : reserve
+        if (!slide.body) {
+            return reserve
+        }
+        return `#${gen_fit_body(
+            slide.body, slide.body2, line_height, font_size, font_size2, font_text2,
+            font_fallbacks2, locale2, content_w, content_h, story_fit, FIT_TARGET_RATIO_SINGLE,
+            true)}`
     }
 
     const filename = escape_typst_str(slide.image.filename)
@@ -223,7 +223,7 @@ function gen_slide(
         content_h)
     const fit = gen_fit_body(
         slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
-        locale2, content_w, 'text_h', story_key, FIT_TARGET_RATIO_SINGLE)
+        locale2, content_w, 'text_h', story_fit, FIT_TARGET_RATIO_SINGLE)
     return `${reserve}
 #context {
     let img_h = pb-image-height("${filename}", ${image_w}, ${max_h})
@@ -275,31 +275,13 @@ function gen_full_image(
 }
 
 
-// A body-only slide: centre the content on the page (both axes). Mirrors gen_custom's approach —
-// measure the body and, if it fits, pin it to a full-height block so it centres; otherwise let it
-// flow normally (horizontally centred, top-aligned) so it breaks across pages rather than clipping
-function gen_centered(body:string, content_h:string):string {
-    return `#layout(size => context {
-    let body = [
-${body}
-    ]
-    let content_height = measure(box(width: size.width, body)).height
-    if content_height <= size.height {
-        block(width: 100%, height: ${content_h}, align(center + horizon, body))
-    } else {
-        align(center, body)
-    }
-})`
-}
-
-
 // Grid layout: slides chunked GRID_ROWS at a time, each chunk its own page of stacked rows (2
 // columns — one row per slide, image in one cell and body in the other). Uses the same
 // full-height-reserving-block approach as gen_slide so each page of rows can't grow past one page
 function gen_grid_pages(
     slides:TypstPictureStorySlide[], page:PageConfig, image_style:ImageStyle,
     story_alternate:boolean, line_height:number, font_size:string, font_text2:string,
-    font_size2:string, font_fallbacks2:string[], locale2:string, story_key:string,
+    font_size2:string, font_fallbacks2:string[], locale2:string, story_fit:StoryFit,
 ):string {
     const content_w = `(${page.width}) - (${page.margin_left}) - (${page.margin_right})`
     const content_h = `${page.height} - ${page.margin_top} - ${page.margin_bottom}`
@@ -315,7 +297,7 @@ function gen_grid_pages(
             const image_left = !story_alternate || (start + row) % 2 === 0
             return gen_grid_row(
                 slide, row, image_left, page, image_style, cell_w, cell_h, content_w, line_height,
-                font_size, font_text2, font_size2, font_fallbacks2, locale2, story_key)
+                font_size, font_text2, font_size2, font_fallbacks2, locale2, story_fit)
         })
         pages.push(`${reserve}\n${rows.join('\n')}`)
     }
@@ -329,7 +311,7 @@ function gen_grid_row(
     slide:TypstPictureStorySlide, row:number, image_left:boolean, page:PageConfig,
     image_style:ImageStyle, cell_w:string, cell_h:string, content_w:string,
     line_height:number, font_size:string, font_text2:string, font_size2:string,
-    font_fallbacks2:string[], locale2:string, story_key:string,
+    font_fallbacks2:string[], locale2:string, story_fit:StoryFit,
 ):string {
     const dy = `(${cell_h}) * ${row}`
     const is_top = row === 0
@@ -343,7 +325,7 @@ function gen_grid_row(
         }
         const fit = gen_fit_body(
             slide.body, slide.body2, line_height, font_size, font_size2, font_text2,
-            font_fallbacks2, locale2, content_w, cell_h, story_key, FIT_TARGET_RATIO_GRID)
+            font_fallbacks2, locale2, content_w, cell_h, story_fit, FIT_TARGET_RATIO_GRID)
         return gen_grid_text_place('0pt', dy, content_w, cell_h, '0pt', fit)
     }
 
@@ -370,7 +352,7 @@ function gen_grid_row(
     const text_w = `(${cell_w}) - (${inset_side})`
     const fit = gen_fit_body(
         slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
-        locale2, text_w, cell_h, story_key, FIT_TARGET_RATIO_GRID)
+        locale2, text_w, cell_h, story_fit, FIT_TARGET_RATIO_GRID)
     const text_place = gen_grid_text_place(text_dx, dy, cell_w, cell_h, text_inset, fit)
     return `${image_place}\n${text_place}`
 }

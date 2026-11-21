@@ -60,9 +60,10 @@ export interface TypstRequest {
     // Whether padded/borderless images are cropped to their space or shown whole (see
     // Blueprint.image_ratio)
     image_ratio:'page'|'own'
-    // Picture story layout + image-side alternation (see Blueprint.story_layout/story_alternate)
+    // Picture story layout, image-side alternation and text floor (see Blueprint.story_*)
     story_layout:'single'|'grid'
     story_alternate:boolean
+    story_min_font_size:number
     // Binary assets referenced by generated Typst source (virtual filename -> bytes), served via
     // the compiler's shadow filesystem — currently only passage images (see TypstPassageImage)
     assets:Record<string, Uint8Array>
@@ -498,6 +499,9 @@ export interface Blueprint {
     // Picture stories only: alternate which side the image appears on per slide, rather than
     // always the same side ('single': top; 'grid': left)
     story_alternate:boolean
+    // Picture stories only: the size (pt) a slide's text is raised to when the story-wide fitted
+    // size (set by the slide with the most text) is smaller, unless that slide can't fit it
+    story_min_font_size:number
 
     // Title pages (global — applies uniformly to every title page in the document: standalone
     // title items and passage-auto-inserted title pages alike)

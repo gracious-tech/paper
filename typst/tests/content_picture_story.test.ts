@@ -15,7 +15,7 @@ function gen(story:Parameters<typeof gen_picture_story>[0],
         image_style:Parameters<typeof gen_picture_story>[2] = 'padded',
         page = TEST_PAGE):string {
     return gen_picture_story(story, page, image_style, layout, alternate, 1.5, '10pt',
-        'Noto Serif', '10pt', ['serif'], '')
+        'Noto Serif', '10pt', ['serif'], '', 14)
 }
 
 
@@ -281,8 +281,7 @@ describe('body fitting', () => {
     it('binary-searches a size within the configured bounds', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
         // Floor is font_size * FIT_MIN_SIZE_RATIO, ceiling font_size * FIT_MAX_SIZE_RATIO
-        expect(out).toContain('let lo = 3.5pt')
-        expect(out).toContain('let hi = 30pt')
+        expect(out).toContain('let own = largest(3.5pt, 30pt,')
     })
 
     it('shares one state key across every slide, so they all render at one size', () => {
@@ -299,24 +298,39 @@ describe('body fitting', () => {
             .not.toBe(key_of(gen(make_story({slides: [image_slide('a.jpg')]}))))
     })
 
-    it('renders at the story-wide minimum, not each slide\'s own fit', () => {
+    it('aims for the story-wide minimum, not each slide\'s own fit', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
-        expect(out).toContain('story_size.update(old => calc.min(old, lo))')
-        expect(out).toContain('render(story_size.final())')
+        expect(out).toContain('story_size.update(old => calc.min(old, own))')
+        expect(out).toContain('render(size)')
+    })
+
+    it('raises the story-wide size to the chosen minimum, in both layouts', () => {
+        for (const layout of ['single', 'grid'] as const) {
+            const out = gen_picture_story(make_story({slides: [image_slide('a.jpg', 'Body')]}),
+                TEST_PAGE, 'padded', layout, false, 1.5, '10pt', 'Noto Serif', '10pt', ['serif'],
+                '', 18)
+            expect(out).toContain('let want = calc.max(story_size.final(), 18pt)')
+        }
+    })
+
+    it('never raises a slide past what fits its box', () => {
+        const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
+        expect(out).toContain('let hard_h = avail_h * 0.95')
+        expect(out).toContain('{ want } else { largest(own, want, hard_h) }')
     })
 
     it('targets a bigger fill fraction in a cramped grid cell than a half page', () => {
         const single = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}), 'single')
         const grid = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}), 'grid')
-        expect(single).toContain(') * 0.5')
-        expect(grid).toContain(') * 0.8')
+        expect(single).toContain('avail_h * 0.5)')
+        expect(grid).toContain('avail_h * 0.8)')
     })
 
     it('stacks a second translation below the first and scales it by the size ratio', () => {
         const story = make_story({slides: [image_slide('a.jpg', 'First')]})
         story.slides[0]!.body2 = 'Second'
         const out = gen_picture_story(story, TEST_PAGE, 'padded', 'single', false, 1.5, '10pt',
-            'Noto Serif', '12pt', ['serif'], gen_locale_args('es', 'rtl'))
+            'Noto Serif', '12pt', ['serif'], gen_locale_args('es', 'rtl'), 14)
         expect(out).toContain('First')
         expect(out).toContain('Second')
         expect(out).toContain('size: size * 1.2')
@@ -333,12 +347,13 @@ describe('body fitting', () => {
         expect(out).toContain('leading: 1.5em')
     })
 
-    it('stacks both bodies at fixed size on a body-only slide', () => {
+    it('fits a body-only slide too, never below the normal size, flowing when too long', () => {
         const story = make_story({slides: [make_slide({body: 'First', body2: 'Second'})]})
         const out = gen(story)
         expect(out).toContain('First')
         expect(out).toContain('Second')
-        // The body-only path centres rather than fit-searching
-        expect(out).not.toContain('let lo = ')
+        expect(out).toContain('calc.min(old, calc.max(own, 10pt))')
+        expect(out).toContain('if not fits(10pt, avail_h) {')
+        expect(out).toContain('render(calc.max(size, 10pt))')
     })
 })

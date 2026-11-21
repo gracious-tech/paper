@@ -558,6 +558,7 @@ export class BibleContent {
             image_ratio: blue.image_ratio,
             story_layout: blue.story_layout,
             story_alternate: blue.story_alternate,
+            story_min_font_size: blue.story_min_font_size,
             assets,
         }
     }

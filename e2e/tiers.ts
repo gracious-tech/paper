@@ -145,6 +145,7 @@ export function build_blueprint(tier:Tier, overrides:Partial<Blueprint> = {}):Bl
         story_emphasis_color: '#4862ad',
         story_layout: 'single',
         story_alternate: false,
+        story_min_font_size: 14,
 
         // Title pages
         titlepage_frame: 'straight',
@@ -159,6 +160,7 @@ export function build_blueprint(tier:Tier, overrides:Partial<Blueprint> = {}):Bl
 
         // Images
         image_style: 'padded',
+        image_ratio: 'page',
 
         // Spacing
         margin_unit: 'mm',

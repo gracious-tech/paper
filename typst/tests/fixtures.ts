@@ -232,6 +232,7 @@ export function make_blueprint(overrides:Partial<Blueprint> = {}):Blueprint {
         story_emphasis_color: '#4862ad',
         story_layout: 'single',
         story_alternate: false,
+        story_min_font_size: 14,
 
         // Title pages
         titlepage_frame: 'subtle',
@@ -288,6 +289,7 @@ export function make_request(overrides:Partial<TypstRequest> = {}):TypstRequest 
         image_ratio: 'page',
         story_layout: 'single',
         story_alternate: false,
+        story_min_font_size: 14,
         assets: {},
         ...overrides,
     }
