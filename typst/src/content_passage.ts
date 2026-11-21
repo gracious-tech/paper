@@ -46,27 +46,38 @@ export function max_chapter_in_content(content:TypstContentItem[]):number {
 
 // Generate Typst markup for a passage's image, shown at the top of its first page before any
 // headings/content, at full width and down to the trim's half-way line at most: exactly that far
-// with the page's ratio, or its own height (cropped to that line if taller) with its own, the
-// text closing up beneath it (see pb-image-height in preamble.ts). 'borderless' reaches the
-// printed page's edges, bleed included (see gen_borderless_passage_image); every other style
-// stays within the normal page margins (plain in-flow content). 'painted'/'torn' images arrive
-// already cropped to this space with their edge painted on (see framed_images.ts), so they use
-// fit: "contain" rather than "cover", which could cut the painted edge away
+// with the page's ratio, or its own height (cropped to that line if taller) with its own. A
+// borderless image reaches the printed page's edges, bleed included (see
+// gen_borderless_passage_image); every other style stays within the page's margins, with a gap
+// beneath it (see gen_inflow_passage_image)
 function gen_passage_image(
     image:TypstPassageImage, page:PageConfig, image_style:ImageStyle,
 ):string {
     const filename = escape_typst_str(image.filename)
-
     if (image_style === 'borderless') {
         return gen_borderless_passage_image(filename, page, ['-pb-edge-left()'])
     }
+    return `#${gen_inflow_passage_image(filename, page, image_style)}\n#v(${PASSAGE_IMAGE_BELOW})`
+}
 
-    // Padded (plain/painted/torn): normal in-flow content already respects the page's margins.
-    // Height is measured from the current flow position, so subtracting the top margin keeps the
-    // image's bottom edge at most at the page's true half-way line (matching the borderless one)
+
+// Extra space beneath an in-flow passage image, so the heading or text below doesn't close up
+// against its bottom edge (a borderless image keeps a top margin's gap instead)
+const PASSAGE_IMAGE_BELOW = '1em'
+
+
+// A padded (plain/painted/torn) passage image as a code expression (no leading #, so it can also
+// be a grid cell): normal in-flow content already respects the page's margins. Height is measured
+// from the current flow position (see pb-image-height in preamble.ts), so subtracting the top
+// margin keeps the image's bottom edge at most at the page's true half-way line (matching the
+// borderless one). 'painted'/'torn' images arrive already cropped to this space with their edge
+// painted on (see framed_images.ts), so they use fit: "contain" rather than "cover", which could
+// cut the painted edge away
+function gen_inflow_passage_image(filename:string, page:PageConfig, image_style:ImageStyle)
+        :string {
     const max_h = `${trim_half_height(page)} - ${page.margin_top}`
     const fit = image_style === 'padded' ? 'cover' : 'contain'
-    return `#layout(size => {
+    return `layout(size => {
     let img_h = pb-image-height("${filename}", size.width, ${max_h})
     box(width: 100%, height: img_h, clip: true,
         image("${filename}", width: 100%, height: 100%, fit: "${fit}"))
@@ -244,10 +255,12 @@ export function gen_passage_facing(
 
     // Any other image repeats on both halves within their margins, same as the title block below
     } else if (passage.image) {
-        const half = gen_passage_image(passage.image, page, image_style)
+        const half = gen_inflow_passage_image(
+            escape_typst_str(passage.image.filename), page, image_style)
         parts.push(`#grid(columns: (1fr, 1fr), column-gutter: ${gutter},
     ${half},
-    ${half})`)
+    ${half})
+#v(${PASSAGE_IMAGE_BELOW})`)
         parts.push('')
     }
 

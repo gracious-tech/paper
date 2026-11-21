@@ -631,6 +631,13 @@ describe('gen_passage', () => {
             expect(result).toContain('#layout(size => {')
         })
 
+        it('leaves a gap beneath an in-flow image, before what follows it', () => {
+            const result = call(make_passage({image, passage_title: 'Genesis 1:1-31'}))
+            const gap = result.indexOf('\n#v(1em)')
+            expect(gap).toBeGreaterThan(result.indexOf('passage_img_test.jpg'))
+            expect(gap).toBeLessThan(result.indexOf('Genesis 1:1-31'))
+        })
+
         it('bleeds past the page margins in borderless mode', () => {
             const result = gen_passage(make_passage({image}), TEST_PAGE, 'borderless',
                 FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)

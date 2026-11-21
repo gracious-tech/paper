@@ -357,6 +357,15 @@ describe('generate_typst_facing', () => {
         expect(result).toContain('column-gutter: 2 * 10mm')
     })
 
+    // A `#` is invalid in code, so the image must enter the grid as a bare expression
+    it('repeats an in-flow passage image on both halves as plain grid cells', () => {
+        const image = {filename: 'passage_img.jpg', bytes: new Uint8Array([1, 2, 3])}
+        const result = generate_typst_facing(facing_request(), {...facing_passage(), image})
+        const grid = result.slice(result.indexOf('#grid('), result.indexOf('#v(1em)'))
+        expect(grid.match(/layout\(size => \{/g)).toHaveLength(2)
+        expect(grid).not.toContain('#layout')
+    })
+
     // Without this a note long enough to wrap runs across the centre cut, and split_facing
     // slices it between the two pages. It has to come from the preamble, since Typst ignores a
     // footnote.entry rule emitted once the page has content (see gen_preamble)
