@@ -70,9 +70,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "c3c7e299a60c9ada",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "aa32cfc17dea3f7b",
+            "title": "من السقف",
+            "title_lead": "الرجل الذي نزل",
             "subtitle": "مرقس 2:1-12",
             "file": true
         },
@@ -95,16 +95,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "876bf6d7d043d634",
+            "title": "مَن هو يسوع؟",
+            "subtitle": "قصص من إنجيل مرقس",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "a3357b85ac448518",
+            "title": "متى",
+            "subtitle": "إنجيل مصوَّر",
+            "file": true
         },
         "nt_reading": {
             "hash": "561e611702e1c6a4",
@@ -127,9 +127,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "837344aafb14bdcb",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "f2ef084400671f3e",
+            "title": "নেমে আসা মানুষটি",
+            "title_lead": "ছাদ দিয়ে",
             "subtitle": "মার্ক 2:1-12",
             "file": true
         },
@@ -152,16 +152,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "105992611a5452cb",
+            "title": "যীশু কে?",
+            "subtitle": "মার্ক লিখিত সুসমাচারের গল্প",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "42598d05a0f4e196",
+            "title": "মথি",
+            "subtitle": "সচিত্র সুসমাচার",
+            "file": true
         },
         "nt_reading": {
             "hash": "daa1b8f0c71f9787",
@@ -184,9 +184,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "00fccd61216f85f3",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "340dce59e75c6319",
+            "title": "durchs Dach",
+            "title_lead": "Ein Mann kommt",
             "subtitle": "Markus 2:1-12",
             "file": true
         },
@@ -209,16 +209,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "f55d2af227c6a278",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
-            "file": false
+            "hash": "179a361ce8594c35",
+            "title": "Wer ist Jesus?",
+            "subtitle": "Geschichten aus dem Markusevangelium",
+            "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "ac9737b6078c89ab",
+            "title": "Matthäus",
+            "subtitle": "Illustriertes Evangelium",
+            "file": true
         },
         "nt_reading": {
             "hash": "2b13e1f510fe5d55",
@@ -241,9 +241,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "2c065e33dbb66a82",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "5597515883beba1d",
+            "title": "por el techo",
+            "title_lead": "El hombre que bajó",
             "subtitle": "SAN MARCOS 2:1-12",
             "file": true
         },
@@ -266,16 +266,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "f55d2af227c6a278",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
-            "file": false
+            "hash": "7bbfdcac3f8b9372",
+            "title": "¿Quién es Jesús?",
+            "subtitle": "Historias del Evangelio de Marcos",
+            "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "4c8a219c9a869e2e",
+            "title": "Mateo",
+            "subtitle": "Evangelio ilustrado",
+            "file": true
         },
         "nt_reading": {
             "hash": "c26bb34dd6c15fa8",
@@ -298,9 +298,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "c4ba1574e760c528",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "c3ee7036620f990a",
+            "title": "از سقف آمد",
+            "title_lead": "مردی که",
             "subtitle": "مَرقُس 2:1-12",
             "file": true
         },
@@ -323,16 +323,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "35161c20ce56bd45",
+            "title": "عیسی کیست؟",
+            "subtitle": "داستان‌هایی از انجیل مرقس",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "22714e979cb86ad7",
+            "title": "متی",
+            "subtitle": "انجیل مصور",
+            "file": true
         },
         "nt_reading": {
             "hash": "05fa320a3be43e3b",
@@ -355,9 +355,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "697df1170d8d84d9",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "1ac2460dd0c40d48",
+            "title": "par le toit",
+            "title_lead": "L’homme venu",
             "subtitle": "Marc 2:1-12",
             "file": true
         },
@@ -380,16 +380,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "f55d2af227c6a278",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
-            "file": false
+            "hash": "99cbe89d0bdaa596",
+            "title": "Qui est Jésus ?",
+            "subtitle": "Récits de l’Évangile selon Marc",
+            "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "1cbde895992129f7",
+            "title": "Matthieu",
+            "subtitle": "Évangile illustré",
+            "file": true
         },
         "nt_reading": {
             "hash": "dd32dfb7a7c36c17",
@@ -412,9 +412,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "a5c80fdf9f25299b",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "d9703fac9e30b864",
+            "title": "छत से आया",
+            "title_lead": "वह आदमी जो",
             "subtitle": "मार्कास 2:1-12",
             "file": true
         },
@@ -437,16 +437,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "9b0a9886596c6756",
+            "title": "यीशु कौन है?",
+            "subtitle": "मरकुस रचित सुसमाचार की कहानियाँ",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "3679a0a59e65068e",
+            "title": "मत्ती",
+            "subtitle": "सचित्र सुसमाचार",
+            "file": true
         },
         "nt_reading": {
             "hash": "571a21a2b33f2140",
@@ -469,9 +469,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "00fccd61216f85f3",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "58498cad34dcbea7",
+            "title": "lewat atap",
+            "title_lead": "Orang yang diturunkan",
             "subtitle": "Markus 2:1-12",
             "file": true
         },
@@ -494,16 +494,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "f55d2af227c6a278",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
-            "file": false
+            "hash": "801c2fe2d49f830c",
+            "title": "Siapakah Yesus?",
+            "subtitle": "Kisah-kisah dari Injil Markus",
+            "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "22e9ab674c2e8a55",
+            "title": "Matius",
+            "subtitle": "Injil bergambar",
+            "file": true
         },
         "nt_reading": {
             "hash": "27fcf890d3fecbf7",
@@ -526,9 +526,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "67bb1274ac6da603",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "0104922400a22863",
+            "title": "dal tetto",
+            "title_lead": "L'uomo calato",
             "subtitle": "Marco 2:1-12",
             "file": true
         },
@@ -551,16 +551,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "f55d2af227c6a278",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
-            "file": false
+            "hash": "e5b4699bdb115927",
+            "title": "Chi è Gesù?",
+            "subtitle": "Racconti dal Vangelo di Marco",
+            "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "c5c782b86eefa781",
+            "title": "Matteo",
+            "subtitle": "Vangelo illustrato",
+            "file": true
         },
         "nt_reading": {
             "hash": "db36b7e18fef7f0c",
@@ -583,9 +583,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "2a42dead470882c4",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "ae7e608527289bf8",
+            "title": "屋根から",
+            "title_lead": "イエスさまのところへ",
             "subtitle": "マルコの福音書 2:1-12",
             "file": true
         },
@@ -608,16 +608,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "5137f04c5e9d3bfc",
+            "title": "イエスさまって、だれ？",
+            "subtitle": "マルコの福音書の物語",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "0ee97e09800ccdd3",
+            "title": "マタイ",
+            "subtitle": "絵入り福音書",
+            "file": true
         },
         "nt_reading": {
             "hash": "879cd6c98eb86a89",
@@ -640,9 +640,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "12f1dc45263e200b",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "0fcb7a227efbfa89",
+            "title": "지붕을 뚫고",
+            "title_lead": "예수님께로",
             "subtitle": "마가복음 2:1-12",
             "file": true
         },
@@ -665,16 +665,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "bb3f1211770a5910",
+            "title": "예수님은 누구실까요?",
+            "subtitle": "마가복음 이야기",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "3dd85f892854a593",
+            "title": "마태복음",
+            "subtitle": "그림 복음서",
+            "file": true
         },
         "nt_reading": {
             "hash": "3da025a61fbaeb6d",
@@ -697,9 +697,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "3379a88878dfa9d8",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "b8a4871e7b2e3bcf",
+            "title": "आलेला माणूस",
+            "title_lead": "छपरातून खाली",
             "subtitle": "मार्क 2:1-12",
             "file": true
         },
@@ -722,16 +722,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "7093caf5217cc566",
+            "title": "येशू कोण आहे?",
+            "subtitle": "मार्ककृत शुभवर्तमानातील गोष्टी",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "39c80a0632de2ca9",
+            "title": "मत्तय",
+            "subtitle": "सचित्र शुभवर्तमान",
+            "file": true
         },
         "nt_reading": {
             "hash": "2a44239460dfbce1",
@@ -754,9 +754,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "dd7741eed2f330f5",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "28ef8ae9dc8e6d1b",
+            "title": "pelo telhado",
+            "title_lead": "O homem que desceu",
             "subtitle": "Marcos 2:1-12",
             "file": true
         },
@@ -779,16 +779,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "f55d2af227c6a278",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
-            "file": false
+            "hash": "a46a596270043537",
+            "title": "Quem é Jesus?",
+            "subtitle": "Histórias do Evangelho de Marcos",
+            "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "b1c748416ba5be7c",
+            "title": "Mateus",
+            "subtitle": "Evangelho ilustrado",
+            "file": true
         },
         "nt_reading": {
             "hash": "666dc0691e683106",
@@ -811,9 +811,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "1ab1f1c618960915",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "814a2543f44f28bd",
+            "title": "через крышу",
+            "title_lead": "Человек, которого спустили",
             "subtitle": "Евангелие от Марка 2:1-12",
             "file": true
         },
@@ -836,16 +836,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "f55d2af227c6a278",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
-            "file": false
+            "hash": "104d4d51bee49b95",
+            "title": "Кто такой Иисус?",
+            "subtitle": "Истории из Евангелия от Марка",
+            "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "af090b805ed6f2f6",
+            "title": "От Матфея",
+            "subtitle": "Иллюстрированное Евангелие",
+            "file": true
         },
         "nt_reading": {
             "hash": "af894fea3bf6cb11",
@@ -868,9 +868,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "0831b889006fe3e6",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "e3798fa32587feba",
+            "title": "இறக்கப்பட்ட மனிதர்",
+            "title_lead": "கூரை வழியாக",
             "subtitle": "மாற்கு 2:1-12",
             "file": true
         },
@@ -893,16 +893,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "4277bf7d5988e01e",
+            "title": "இயேசு யார்?",
+            "subtitle": "மாற்கு சுவிசேஷக் கதைகள்",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "b4732343bc6a91bc",
+            "title": "மத்தேயு",
+            "subtitle": "படங்களுடன் சுவிசேஷம்",
+            "file": true
         },
         "nt_reading": {
             "hash": "d8ee2a6c1ccceb9c",
@@ -925,9 +925,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "1a632979480f0e94",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "672d75fa69d37eb3",
+            "title": "దిగివచ్చిన మనిషి",
+            "title_lead": "పైకప్పు గుండా",
             "subtitle": "మార్కు సువార్త 2:1-12",
             "file": true
         },
@@ -950,16 +950,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "229d575c3f74f2db",
+            "title": "యేసు ఎవరు?",
+            "subtitle": "మార్కు సువార్త కథలు",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "034b807a92b91416",
+            "title": "మత్తయి",
+            "subtitle": "చిత్రాలతో సువార్త",
+            "file": true
         },
         "nt_reading": {
             "hash": "1df0f249ac23311f",
@@ -982,9 +982,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "b6ad6e6597fa88f3",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "a1d6b489cbb32620",
+            "title": "ทางหลังคา",
+            "title_lead": "ชายที่ลงมา",
             "subtitle": "มาระโก 2:1-12",
             "file": true
         },
@@ -1007,16 +1007,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "f6857794669ace67",
+            "title": "พระเยซูคือใคร?",
+            "subtitle": "เรื่องราวจากพระกิตติคุณมาระโก",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "564fb504107940c4",
+            "title": "มัทธิว",
+            "subtitle": "พระกิตติคุณฉบับภาพประกอบ",
+            "file": true
         },
         "nt_reading": {
             "hash": "215927ff242d8410",
@@ -1039,9 +1039,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "39f768634f06f202",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "bdea68e68fe70eea",
+            "title": "inen adam",
+            "title_lead": "Damdan",
             "subtitle": "MARKOS 2:1-12",
             "file": true
         },
@@ -1064,16 +1064,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "f55d2af227c6a278",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
-            "file": false
+            "hash": "79efb8ba67d32196",
+            "title": "İsa kimdir?",
+            "subtitle": "Markos'a Göre İncil'den öyküler",
+            "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "82a42722eb3d8de7",
+            "title": "Matta",
+            "subtitle": "Resimli İncil",
+            "file": true
         },
         "nt_reading": {
             "hash": "19d5481e2906fff9",
@@ -1096,9 +1096,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "3a22eb5b532938a8",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "dd8ce83ed860ae94",
+            "title": "چھت سے آیا",
+            "title_lead": "وہ آدمی جو",
             "subtitle": "مرقُس 2:1-12",
             "file": true
         },
@@ -1121,16 +1121,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "ce2540a0a7dd6f11",
+            "title": "یسوع کون ہے؟",
+            "subtitle": "مرقس کی انجیل سے کہانیاں",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "025615f937e01e4d",
+            "title": "متی",
+            "subtitle": "مصور انجیل",
+            "file": true
         },
         "nt_reading": {
             "hash": "074c514267557ba6",
@@ -1153,9 +1153,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "0b197c812a9d9e25",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "e5513fdd62d636cf",
+            "title": "qua mái nhà",
+            "title_lead": "Người được thả xuống",
             "subtitle": "Mác 2:1-12",
             "file": true
         },
@@ -1178,16 +1178,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "f55d2af227c6a278",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
-            "file": false
+            "hash": "3a02ac435f5c6b5a",
+            "title": "Chúa Giê-xu là ai?",
+            "subtitle": "Những câu chuyện trong Phúc Âm Mác",
+            "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "c1cb155c62519c90",
+            "title": "Ma-thi-ơ",
+            "subtitle": "Phúc Âm minh họa",
+            "file": true
         },
         "nt_reading": {
             "hash": "1b3290c2d41a4e66",
@@ -1210,9 +1210,9 @@
             "file": true
         },
         "paralytic": {
-            "hash": "025faaf83f1e4ecb",
-            "title": "Through the Roof",
-            "title_lead": "The Man Who Came",
+            "hash": "0abcb1ca4aada820",
+            "title": "放下来的人",
+            "title_lead": "从屋顶上",
             "subtitle": "马可福音 2:1-12",
             "file": true
         },
@@ -1235,16 +1235,16 @@
             "file": true
         },
         "mark_stories": {
-            "hash": "5df85fa0a5f2a058",
-            "title": "Who Is Jesus?",
-            "subtitle": "Stories from the Gospel of Mark",
+            "hash": "32b4b81a957dcf91",
+            "title": "耶稣是谁？",
+            "subtitle": "马可福音故事",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "e1161909d278648f",
-            "title": "Matthew",
-            "subtitle": "Illustrated Gospel",
-            "file": false
+            "hash": "96b7deeffb3b4579",
+            "title": "马太福音",
+            "subtitle": "插图版福音书",
+            "file": true
         },
         "nt_reading": {
             "hash": "2df1232fde2f541d",
