@@ -5,3 +5,14 @@ cd "$(dirname "$(dirname "$0")")"
 
 # Single install resolves all workspaces (app, typst*, generic/*) from the root
 npm install
+
+# Local servers read the shared assets tree (fonts/, docs/, frames/...) from assets/, which links
+# to the bookcover repo's checkout when it sits alongside this one. A copy left there is kept
+if [ ! -e assets ] && [ ! -L assets ]; then
+    if [ -d ../paper_cover/assets ]; then
+        ln -s ../paper_cover/assets assets
+        echo "Linked assets/ to ../paper_cover/assets"
+    else
+        echo "No ../paper_cover/assets: symlink or copy the bookcover repo's assets/ to assets/"
+    fi
+fi

@@ -519,7 +519,7 @@ browser's guess and is denied.
 ## Development
 
 ```bash
-.bin/setup && .bin/setup_typst   # once (plus symlink/copy the bookcover repo's assets/ here)
+.bin/setup && .bin/setup_typst   # once (setup links assets/ to ../paper_cover/assets)
 .bin/serve_emulators    # terminal 1: Firebase emulators (persists to .emulator_data/)
 .bin/serve_server       # terminal 2: API server on :8788 (against emulators)
 .bin/serve_app          # terminal 3: app on :5300 (auth/firestore/storage → emulators)

@@ -8,6 +8,7 @@ node_modules/
 /firebase-export-*
 
 /.bin/typst
+/assets
 /.bin/.ecr_token
 /.emulator_cache/
 /.emulator_data/
