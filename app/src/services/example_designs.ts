@@ -97,6 +97,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         cover_overrides: {
             title1_font: 'Merriweather', title1_size: 1.95,
             subtitle_font: 'Noto Sans', subtitle_size: 1.3, subtitle_weight: 400,
+            blurb_bg_color: null,
         },
         cover_bg_image: 'lion.jpg',
         diff: {
@@ -109,7 +110,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         cover_overrides: {
             title1_font: 'Caveat', title1_size: 2.71, title1_weight: 400, title_margin_top: 0,
             subtitle_font: 'Caveat', subtitle_size: 1.69, subtitle_weight: 400,
-            subtitle_margin_top: 0,
+            subtitle_margin_top: 0, blurb_bg_color: '#f0caad',
         },
         diff: {
             show_footnotes: false, half_blank: 'right', bibles_layout: 'columns',
