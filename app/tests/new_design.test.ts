@@ -214,6 +214,8 @@ describe('two translations', () => {
             .toBe(true)
         expect((await build_new_blueprint(draft({...passages, type: 'reading'}))).show_headings)
             .toBe(false)
+        const regular = await build_new_blueprint(draft({...passages, type: 'regular'}))
+        expect([regular.show_headings_align, regular.spacing]).toEqual(['start', 'normal'])
     })
 
     it('count only translations actually chosen', async () => {
@@ -303,6 +305,8 @@ describe('illustrated Bibles', () => {
         ])
         // Each book gets a title page of its own
         expect(blueprint.passage_title).toBe('titlepage')
+        // and each section opens like a story, under a centred heading with room around it
+        expect([blueprint.show_headings_align, blueprint.spacing]).toEqual(['center', 'spacious'])
     })
 
     it('illustrates a photo cover with a picture in its style, as no picture story', async () => {

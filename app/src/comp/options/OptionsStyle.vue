@@ -18,6 +18,10 @@ template(v-if='has_picture_story')
 v-slider(v-model='blue.line_height' :label='$t("options.style.line_height")' :min='1' :max='4' thumb-label
     class='my-4')
 
+//- The gaps around headings, chapter breaks, passage titles and images (not line height)
+AppOptionToggle(v-model='blue.spacing' :label='$t("options.style.spacing")' :items='spacing_items'
+    class='mt-4')
+
 AppOptionToggle(v-model='justify' :label='$t("options.style.justify")' :items='justify_items'
     class='mt-4')
 p(class='hint') {{$t("options.style.justify_auto_note")}}
@@ -38,6 +42,14 @@ const {t} = useI18n()
 
 // Whether the design has a picture story, whose fitted text the minimum size applies to
 const has_picture_story = computed(() => blue.content.some(item => item.type === 'picture_story'))
+
+
+// How roomy the layout's gaps are (see Blueprint.spacing)
+const spacing_items = computed(() => [
+    {value: 'compact', title: t("options.style.spacing_compact")},
+    {value: 'normal', title: t("options.style.spacing_normal")},
+    {value: 'spacious', title: t("options.style.spacing_spacious")},
+])
 
 
 // Justify options — string-valued so the toggle can carry the null ("auto") choice

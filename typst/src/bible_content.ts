@@ -21,6 +21,7 @@ import {detect_font_fallbacks} from './fonts_detect.js'
 import {resolve_lang} from './lang.js'
 import {resolve_design_name, get_cover_title} from './blueprint_doc.js'
 import {doc_translator, doc_language} from './doc_strings.js'
+import {SPACING_SCALE} from './consts.js'
 
 import type {CjkVariant, FontStyle} from 'typst-fonts'
 import type {QuoteState} from './helpers.js'
@@ -528,6 +529,7 @@ export class BibleContent {
                 notes_dir: notes && notes.dir !== dir ? notes.dir : null,
                 line_height: blue.line_height,
                 line_height2: blue.line_height2,
+                spacing: SPACING_SCALE[blue.spacing],
                 justify: blue.justify,
                 hyphenate: blue.hyphenate,
                 poetry_outdent: blue.poetry_outdent,
@@ -642,6 +644,8 @@ export class BibleContent {
             headings_bold: blue.show_headings_bold,
             headings_italic: blue.show_headings_italic,
             headings_size: blue.show_headings_size,
+            headings_align: blue.show_headings_align,
+            spacing: SPACING_SCALE[blue.spacing],
             // Regular translator footnotes are disabled while study notes are on
             show_footnotes: blue.notes ? false : blue.show_footnotes,
             lines: blue.lines,

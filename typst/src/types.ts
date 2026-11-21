@@ -170,6 +170,10 @@ export interface TypographyConfig {
     // gen_multi_bible_grids in content_passage.ts for where this actually applies. Only
     // meaningful alongside font_size2/font_text2 (a second translation rendered side-by-side)
     line_height2:number
+    // How much the vertical gaps the layout adds are scaled (see SPACING_SCALE in consts.ts) —
+    // around headings, chapter dividers, inline passage titles, images and lists, never line
+    // height or title pages. The same value as each passage's own `spacing`
+    spacing:number
     justify:boolean|null    // null = auto (justify when width permits)
     hyphenate:boolean       // Whether to hyphenate wrapped words
     // In books that are mostly poetry (LOTS_OF_POETRY in helpers.ts), drop the baseline poetry
@@ -235,6 +239,10 @@ export interface TypstPassage {
     headings_bold:boolean
     headings_italic:boolean
     headings_size:number    // Multiplier relative to text size (1 = same as text)
+    // Section headings at the start of the line (in the text's own direction) or centred
+    headings_align:'start'|'center'
+    // The document's spacing scale (see TypographyConfig.spacing)
+    spacing:number
     show_footnotes:boolean
     // Dotted lines on blank half-pages, at this ruling (null = plain blank pages)
     lines:LineRuling|null
@@ -436,6 +444,8 @@ export interface Blueprint {
     show_headings_bold:boolean
     show_headings_italic:boolean
     show_headings_size:number  // Multiplier relative to text size (1 = same as text)
+    // Section headings at the start of the line (left, or right in RTL text) or centred
+    show_headings_align:'start'|'center'
     show_chapters:boolean
     show_chapters_style:'divider'|'float'|'heading'
     // Mark the chapter a passage opens on (chapter 1 of a whole book) like any other, rather than
@@ -481,6 +491,9 @@ export interface Blueprint {
     // (so a bigger/smaller 2nd-translation font keeps the same relative spacing by default),
     // and this only nudges that ratio further for a script that wants looser/tighter than that
     line_height2:number
+    // How roomy the gaps around headings, chapter dividers, passage titles, images and lists are
+    // (see SPACING_SCALE in consts.ts). Title pages and the cover keep their own spacing
+    spacing:'compact'|'normal'|'spacious'
     justify:null|boolean
     hyphenate:boolean
     // Flatten poetry-heavy books' baseline indent (see TypographyConfig.poetry_outdent)

@@ -677,6 +677,10 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
                 new PassageReference({book}), blueprint.bibles[0])
             return illustrated_book_passages(book, title, chapter_title, style, sections, credits)
         })
+        // Each pictured section then opens like a story, under a centred heading with room
+        // around it
+        blueprint.show_headings_align = 'center'
+        blueprint.spacing = 'spacious'
     } else if (draft.book_mode === 'passages'){
         blueprint.content = draft.passages
             .filter((passage):passage is DraftPassage & {book:string} => passage.book !== null)

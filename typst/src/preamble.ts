@@ -311,7 +311,8 @@ function float_chapter_size(request:TypstRequest):number {
 // rules pushed every line after a divider a few points off the baseline grid.
 //
 // above + below are 1.5 leadings each, so the divider takes two line slots out of the baseline
-// grid and the rhythm is unchanged. Equal margins balance by eye: every body line is a
+// grid and the rhythm is unchanged. The document's spacing scales that, rounded to half leadings
+// so the two margins still add up to whole line slots. Equal margins balance by eye: every body line is a
 // zero-height box on its baseline (see gen_preamble's leading calc), so the line *following* the
 // divider hangs its capitals up into the gap beneath it, while the divider's own figures
 // (~0.65 x 1.1em) rise the same distance into the gap above it.
@@ -319,9 +320,10 @@ function float_chapter_size(request:TypstRequest):number {
 // A passage's opening divider (`opening: true`, see mark_opening_chapter_marker in
 // content_passage.ts) keeps no space above itself, so it sits where the passage's first line
 // would have, the same distance below the passage title as the first heading or line of text.
-function gen_ch_divider(leading:string):string {
+function gen_ch_divider(leading:string, spacing:number):string {
+    const margin = Math.round(1.5 * spacing * 2) / 2
     return `#let ch_divider(n, opening: false) = block(width: 100%, sticky: true,
-    above: if opening { 0pt } else { 1.5 * ${leading} }, below: 1.5 * ${leading},
+    above: if opening { 0pt } else { ${margin} * ${leading} }, below: ${margin} * ${leading},
     align(center, text(size: 1.1em, weight: "bold", dir: ltr, top-edge: 0pt, bottom-edge: 0pt,
             context {
         // Filled in the text's own colour, so the rules follow the text colour option
@@ -529,7 +531,7 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
     if (!features.show_chapters) {
         chapter = `#let ch(n, ..rest) = ${running.chapter}.update(n)`
     } else if (features.show_chapters_style === 'divider') {
-        chapter = `${gen_ch_divider(leading)}\n${gen_ch_divider_binding('ch', running.chapter)}`
+        chapter = `${gen_ch_divider(leading, typography.spacing)}\n${gen_ch_divider_binding('ch', running.chapter)}`
     } else if (features.show_chapters_style === 'float') {
         // Large numeral placed in the margin at the start of the line (the left margin, or the
         // right in RTL text), its inner edge aligned to the text (not wrapped by it — Typst has
@@ -587,7 +589,7 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
         // column's numeral would overprint the first column's text. Such passages re-bind #ch to
         // this divider pair instead, which needs no horizontal room of its own (see
         // gen_passage_inner in content_passage.ts)
-        chapter += `\n${gen_ch_divider(leading)}`
+        chapter += `\n${gen_ch_divider(leading, typography.spacing)}`
             + `\n${gen_ch_divider_binding('ch_columns', running.chapter)}`
     } else {
         // 'heading' — Chapter N as a heading (font comes from the document-wide heading

@@ -211,6 +211,7 @@ export function make_blueprint_schema(defaults:Blueprint):z.ZodType<Blueprint>{
         show_headings_bold: z.boolean().catch(defaults.show_headings_bold),
         show_headings_italic: z.boolean().catch(defaults.show_headings_italic),
         show_headings_size: z.number().catch(defaults.show_headings_size),
+        show_headings_align: z.enum(['start', 'center']).catch(defaults.show_headings_align),
         show_chapters: z.boolean().catch(defaults.show_chapters),
         show_chapters_style: z.enum(['divider', 'float', 'heading'])
             .catch(defaults.show_chapters_style),
@@ -239,6 +240,7 @@ export function make_blueprint_schema(defaults:Blueprint):z.ZodType<Blueprint>{
         footnote_size: z.number().catch(defaults.footnote_size),
         line_height: z.number().catch(defaults.line_height),
         line_height2: z.number().catch(defaults.line_height2),
+        spacing: z.enum(['compact', 'normal', 'spacious']).catch(defaults.spacing),
         justify: z.boolean().nullable().catch(defaults.justify),
         hyphenate: z.boolean().catch(defaults.hyphenate),
         poetry_outdent: z.boolean().catch(defaults.poetry_outdent),

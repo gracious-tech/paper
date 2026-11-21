@@ -259,6 +259,16 @@ describe('gen_preamble', () => {
             expect(divider_source).not.toContain('font:')
         })
 
+        it('scales the divider\'s margins with the spacing, in half leadings', () => {
+            const margins = (spacing:number) => {
+                const result = gen_preamble(make_request({
+                    typography: {...TEST_TYPOGRAPHY, spacing}}))
+                return /above: if opening \{ 0pt \} else \{ ([\d.]+) \* /.exec(result)?.[1]
+            }
+            // Equal margins of whole or half leadings keep the baseline grid
+            expect([margins(0.75), margins(1), margins(1.5)]).toEqual(['1', '1.5', '2.5'])
+        })
+
         it('always defines a state-only #ch_quiet for the bilingual columns layout', () => {
             for (const style of ['divider', 'float', 'heading'] as const) {
                 const result = gen_preamble(make_request({

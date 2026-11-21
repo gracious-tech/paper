@@ -51,19 +51,26 @@ export function max_chapter_in_content(content:TypstContentItem[]):number {
 // gen_borderless_passage_image); every other style stays within the page's margins, with a gap
 // beneath it (see gen_inflow_passage_image)
 function gen_passage_image(
-    image:TypstPassageImage, page:PageConfig, image_style:ImageStyle,
+    image:TypstPassageImage, page:PageConfig, image_style:ImageStyle, spacing:number,
 ):string {
     const filename = escape_typst_str(image.filename)
     if (image_style === 'borderless') {
-        return gen_borderless_passage_image(filename, page, ['-pb-edge-left()'])
+        return gen_borderless_passage_image(filename, page, ['-pb-edge-left()'], spacing)
     }
-    return `#${gen_inflow_passage_image(filename, page, image_style)}\n#v(${PASSAGE_IMAGE_BELOW})`
+    return `#${gen_inflow_passage_image(filename, page, image_style)}
+#v(${spaced(PASSAGE_IMAGE_BELOW, spacing)})`
 }
 
 
-// Extra space beneath an in-flow passage image, so the heading or text below doesn't close up
-// against its bottom edge (a borderless image keeps a top margin's gap instead)
-const PASSAGE_IMAGE_BELOW = '1em'
+// Extra space beneath an in-flow passage image, in ems, so the heading or text below doesn't
+// close up against its bottom edge (a borderless image keeps a top margin's gap instead)
+const PASSAGE_IMAGE_BELOW = 1
+
+
+// A gap of `ems` scaled by the document's spacing (see TypographyConfig.spacing), as a Typst length
+function spaced(ems:number, spacing:number):string {
+    return `${Number((ems * spacing).toFixed(3))}em`
+}
 
 
 // A padded (plain/painted/torn) passage image as a code expression (no leading #, so it can also
@@ -96,7 +103,8 @@ function trim_half_height(page:PageConfig):string {
 // needing context, see pb-edge-left in preamble.ts), so a facing document can repeat it on both
 // halves. A spacer then reserves its height in the flow, less the top bleed, so the text below
 // keeps a top margin's gap from it
-function gen_borderless_passage_image(filename:string, page:PageConfig, dxs:string[]):string {
+function gen_borderless_passage_image(filename:string, page:PageConfig, dxs:string[],
+        spacing:number):string {
     const width = bled_width(page)
     const top = bled_margins(page).top
     const max_h = plus_bleed_y(trim_half_height(page), page)
@@ -105,7 +113,7 @@ function gen_borderless_passage_image(filename:string, page:PageConfig, dxs:stri
     return `#context {
     let img_h = pb-image-height("${filename}", ${width}, ${max_h})
 ${places.join('\n')}
-    v(img_h - ${top} + ${page.margin_top})
+    v(img_h - ${top} + ${spacing === 1 ? page.margin_top : `${page.margin_top} * ${spacing}`})
 }`
 }
 
@@ -121,12 +129,12 @@ const PASSAGE_SUBTITLE_SIZE = '1.2em'
 // attached to the title rather than as another wrapped line of it
 const PASSAGE_SUBTITLE_GAP = '3em'
 // Gap from the heading text down to the decorative icon below it
-const PASSAGE_ICON_GAP = '3em'
+const PASSAGE_ICON_GAP = 3
 // Space between an inline passage title and the passage text below it. Generous, so the book
 // title stands clearly apart from the passage (a bare paragraph break would leave it only one
 // line's gap above the first verse). Measured from the title's baseline, since paragraph line
 // boxes are collapsed to their baseline document-wide (see preamble.ts)
-const PASSAGE_TITLE_BELOW = '2.8em'
+const PASSAGE_TITLE_BELOW = 2.8
 
 
 // Generate the centred title (+ optional subtitle + icon) shown above a passage when passage
@@ -139,7 +147,7 @@ const PASSAGE_TITLE_BELOW = '2.8em'
 // zeroed so the title/subtitle gap is exactly PASSAGE_SUBTITLE_GAP — the document's own
 // paragraph spacing would otherwise stack on top of it and vary with the user's line height.
 function gen_passage_title(
-    title:string, subtitle:string|null, icon:string|null, page:PageConfig,
+    title:string, subtitle:string|null, icon:string|null, page:PageConfig, spacing:number,
 ):string {
     // Title and subtitle each read in the direction of their own text (a user-typed title needn't
     // be in the translation's language)
@@ -162,7 +170,7 @@ function gen_passage_title(
         const page_h = parse_unit(page.height)
         const icon_w = Math.min(page_w.num * 0.4, page_h.num * 0.3)
         const icon_bytes = `bytes("${escape_svg_for_typst(icon)}")`
-        lines.push(`v(${PASSAGE_ICON_GAP})`)
+        lines.push(`v(${spaced(PASSAGE_ICON_GAP, spacing)})`)
         lines.push(`align(center, image.decode(${icon_bytes},`
             + ` width: ${icon_w.toFixed(2)}${page_w.unit}))`)
     }
@@ -187,7 +195,7 @@ export function gen_passage(
 
     // Optional image, shown before any title/heading/content
     if (passage.image) {
-        parts.push(gen_passage_image(passage.image, page, image_style))
+        parts.push(gen_passage_image(passage.image, page, image_style, passage.spacing))
         parts.push('')
     }
 
@@ -196,7 +204,8 @@ export function gen_passage(
     // inside the first column
     if (passage.passage_title) {
         const block = gen_passage_title(
-            passage.passage_title, passage.passage_subtitle, passage.passage_icon, page)
+            passage.passage_title, passage.passage_subtitle, passage.passage_icon, page,
+            passage.spacing)
         // Flag the page for the running header/footer, which leaves itself off it entirely
         parts.push(TITLE_MARKER)
         if (passage_columns(passage) === 2) {
@@ -204,11 +213,12 @@ export function gen_passage(
             // (which a float ignores) — Typst's 1.5em default leaves the title almost touching
             // the first line of text, so it's set to the same gap the single-column path uses
             parts.push(`#place(top + center, scope: "parent", float: true,
-    clearance: ${PASSAGE_TITLE_BELOW}, block(width: 100%, ${block}))`)
+    clearance: ${spaced(PASSAGE_TITLE_BELOW, passage.spacing)}, block(width: 100%, ${block}))`)
         } else {
             // width: 100% so the inner align(center) centres across the page, not the block's
             // shrink-wrapped content width
-            parts.push(`#block(width: 100%, below: ${PASSAGE_TITLE_BELOW}, ${block})`)
+            const below = spaced(PASSAGE_TITLE_BELOW, passage.spacing)
+            parts.push(`#block(width: 100%, below: ${below}, ${block})`)
         }
         parts.push('')
     }
@@ -248,7 +258,8 @@ export function gen_passage_facing(
     if (passage.image && image_style === 'borderless') {
         const filename = escape_typst_str(passage.image.filename)
         parts.push(gen_borderless_passage_image(
-            filename, page, ['-pb-edge-left()', `${bled_width(page)} - pb-edge-left()`]))
+            filename, page, ['-pb-edge-left()', `${bled_width(page)} - pb-edge-left()`],
+            passage.spacing))
         parts.push('')
 
     // Any other image repeats on both halves within their margins, same as the title block below
@@ -258,7 +269,7 @@ export function gen_passage_facing(
         parts.push(`#grid(columns: (1fr, 1fr), column-gutter: ${gutter},
     ${half},
     ${half})
-#v(${PASSAGE_IMAGE_BELOW})`)
+#v(${spaced(PASSAGE_IMAGE_BELOW, passage.spacing)})`)
         parts.push('')
     }
 
@@ -266,11 +277,12 @@ export function gen_passage_facing(
     // own physical page
     if (passage.passage_title) {
         const block = gen_passage_title(
-            passage.passage_title, passage.passage_subtitle, passage.passage_icon, page)
+            passage.passage_title, passage.passage_subtitle, passage.passage_icon, page,
+            passage.spacing)
         // Same page flag as the single-page path — both halves of the double page carry the
         // title, so the whole spread's furniture goes (see gen_facing_furniture in generate.ts)
         parts.push(TITLE_MARKER)
-        parts.push(`#block(width: 100%, below: ${PASSAGE_TITLE_BELOW}, grid(columns: (1fr, 1fr), column-gutter: ${gutter},
+        parts.push(`#block(width: 100%, below: ${spaced(PASSAGE_TITLE_BELOW, passage.spacing)}, grid(columns: (1fr, 1fr), column-gutter: ${gutter},
     ${block},
     ${block}))`)
         parts.push('')
@@ -453,9 +465,9 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
 
     // A vertical gap around a heading: `lines` body-line advances, scaled by the user's
     // heading-size multiplier (relative to HEADING_MARGIN_REF_SIZE, so the default design is
-    // unchanged) so a larger subheading gets proportionately more breathing room on both sides.
-    // Expressed as an em of the body text size.
-    const size_scale = passage.headings_size / HEADING_MARGIN_REF_SIZE
+    // unchanged) so a larger subheading gets proportionately more breathing room on both sides,
+    // and by the document's spacing. Expressed as an em of the body text size.
+    const size_scale = passage.headings_size / HEADING_MARGIN_REF_SIZE * passage.spacing
     const gap = (lines:number) => `${(lines * line_height * size_scale).toFixed(3)}em`
 
     // Reset the heading base size to the document text size (absolute, so Typst's built-in
@@ -500,7 +512,8 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     // be stranded at the foot of a page/column with its passage text starting overleaf. It
     // binds to the following text block in the flow (the trailing `v()` gap doesn't break it).
     //
-    // Major headings (level 1) are centred; the rest stay at the start of the line. Centring
+    // Major headings (level 1) are always centred; the rest stay at the start of the line unless
+    // the design centres them (headings_align), along with a section's reference range. Centring
     // needs the full width, since a block of inline content otherwise shrinks to fit it.
     const lead = (before:number, mult:number, centre:boolean) => `it => context {
     let open = state("ch-float-open", false).get() or state("ch-heading-open", false).get()
@@ -562,8 +575,9 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
         return rules.join('\n')
     }
 
-    rules.push(rule(1, m[1], 1.2, true), rule(2, m[2], 1), rule(3, m[3], 0.9))
-    rules.push(range('mr', 1, true), range('sr', 2, false))
+    const centre = passage.headings_align === 'center'
+    rules.push(rule(1, m[1], 1.2, true), rule(2, m[2], 1, centre), rule(3, m[3], 0.9, centre))
+    rules.push(range('mr', 1, true), range('sr', 2, centre))
     return rules.join('\n')
 }
 
@@ -660,7 +674,7 @@ function gen_multi_bible_grids(
     // heading's top margin (see the HEADING_MARGIN_LINES / GRID_LEAD_EXTRA_LINES notes) and
     // scales with line_height and heading size the same way. Weak so it collapses away at a
     // page top.
-    const size_scale = passage.headings_size / HEADING_MARGIN_REF_SIZE
+    const size_scale = passage.headings_size / HEADING_MARGIN_REF_SIZE * passage.spacing
     const row_lead_em =
         ((HEADING_MARGIN_LINES[2].before + GRID_LEAD_EXTRA_LINES) * line_height * size_scale)
             .toFixed(3)

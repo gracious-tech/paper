@@ -354,6 +354,26 @@ describe('gen_passage', () => {
             expect(loose).toContain(`v(${(1.09 * 3.0).toFixed(3)}em)`)
         })
 
+        it('scales heading margins with the document\'s spacing', () => {
+            const spacious = call(make_passage({show_headings: true, spacing: 1.5}),
+                FONT_TEXT2, FONT_HEADINGS2, FONT_FALLBACKS, FONT_SIZE2, 2)
+            // Level-2 leading gap: 1.09 lines × line_height × spacing
+            expect(spacious).toContain(`v(${(1.09 * 2 * 1.5).toFixed(3)}em)`)
+        })
+
+        it('centres section headings and their reference ranges when the design asks', () => {
+            const level2 = (out:string) => out.slice(out.indexOf('heading.where(level: 2)'),
+                out.indexOf('heading.where(level: 3)'))
+            const sr = (out:string) => out.slice(out.indexOf('#let sr('))
+            const start = call(make_passage({show_headings: true}))
+            const centre = call(make_passage({show_headings: true, headings_align: 'center'}))
+            expect(level2(start)).not.toContain('set align(center)')
+            expect(level2(centre)).toContain('width: 100%')
+            expect(level2(centre)).toContain('set align(center)')
+            expect(sr(start)).not.toContain('set align(center)')
+            expect(sr(centre)).toContain('set align(center)')
+        })
+
         it('chapter alignment yields one grid per chapter', () => {
             const content = (name:string) => `#ch(1)\n\n#vn(1)${name} one one.\n\n`
                 + `#vn(2)${name} one two.\n\n#ch(2)\n\n#vn(1)${name} two one.`
@@ -636,6 +656,11 @@ describe('gen_passage', () => {
             const gap = result.indexOf('\n#v(1em)')
             expect(gap).toBeGreaterThan(result.indexOf('passage_img_test.jpg'))
             expect(gap).toBeLessThan(result.indexOf('Genesis 1:1-31'))
+            // and the passage title's own gap, both following the document's spacing
+            expect(result).toContain('below: 2.8em')
+            const spacious = call(make_passage({image, passage_title: 'Genesis', spacing: 1.5}))
+            expect(spacious).toContain('\n#v(1.5em)')
+            expect(spacious).toContain('below: 4.2em')
         })
 
         it('bleeds past the page margins in borderless mode', () => {

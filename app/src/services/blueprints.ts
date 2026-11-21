@@ -80,6 +80,7 @@ export function get_default_blueprint():Blueprint{
         show_headings_bold: true,
         show_headings_italic: false,
         show_headings_size: 0.9,
+        show_headings_align: 'start',
         show_chapters: true,
         show_chapters_style: 'divider',
         show_chapters_first: true,
@@ -120,6 +121,7 @@ export function get_default_blueprint():Blueprint{
         footnote_size: 0.8,
         line_height: 1.35,
         line_height2: 1,  // 2nd translation's own leading as a multiple of line_height (1 = match)
+        spacing: 'normal',
 
         justify: null,
         hyphenate: true,

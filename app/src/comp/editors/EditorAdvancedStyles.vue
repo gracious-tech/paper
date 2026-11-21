@@ -123,6 +123,9 @@ v-card-text(class='overflow-y-auto')
     v-slider(v-model='blue.show_headings_size' :label='$t("common.size")' :min='0.8' :max='2'
         :step='0.05' thumb-label class='my-4')
 
+    AppOptionToggle(v-model='blue.show_headings_align' :label='$t("editor.advanced.headings_align")'
+        :items='headings_align_items' class='my-4')
+
     v-divider(class='my-8')
 
     h2 {{$t("editor.advanced.title_pages")}}
@@ -222,6 +225,7 @@ import {BORDER_IDS} from 'bookcover-core'
 import {BORDER_THUMBNAILS} from 'bookcover-core/border-thumbnails'
 
 import {blue, state, page_count_guess, supports_wj} from '@/services/state'
+import {content} from '@/services/content'
 import {unit_label} from '@/services/blueprints'
 
 import type {LineRuling} from 'paper-bible-typst'
@@ -247,6 +251,16 @@ const running_position_items = computed(() => [
     {value: 'footer', title: t("common.bottom")},
     {value: 'header', title: t("common.top")},
 ])
+// Section headings at the start of the line, named for the side that is in the document's
+// direction (right when its translations are all RTL, as the printed book reads), or centred
+const headings_align_items = computed(() => {
+    const rtl = blue.bibles.slice(0, 2)
+        .every(bible => content.translations[bible]?.direction === 'rtl')
+    return [
+        {value: 'start', title: rtl ? t("common.right") : t("common.left")},
+        {value: 'center', title: t("common.center")},
+    ]
+})
 const running_align_items = computed(() => [
     {value: 'center', title: t("common.center")},
     {value: 'outer', title: t("editor.advanced.outer_edge")},

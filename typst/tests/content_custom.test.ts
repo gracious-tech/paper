@@ -66,6 +66,13 @@ describe('gen_custom', () => {
         expect(result).toContain('Bottom content')
     })
 
+    it('spaces headings by the document\'s spacing', () => {
+        expect(gen_custom(make_custom({position: 'top', content: '= H'}), '10pt'))
+            .toContain('#show heading: set block(above: 1.5em, below: 1.1em)')
+        expect(gen_custom(make_custom({position: 'top', content: '= H'}), '10pt', 1.5))
+            .toContain('#show heading: set block(above: 2.25em, below: 1.65em)')
+    })
+
     it('falls back to normal flow when content is taller than the page', () => {
         const result = gen_custom(make_custom({position: 'middle', content: 'x'}), '10pt')
         // The else branch renders the raw body so it can break across pages

@@ -26,3 +26,12 @@ export const COMPILE_STATS_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000
 // WARN Every quota collection needs its own TTL policy on `expires` (see
 // .bin/deploy_firebase_initial)
 export const QUOTA_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
+
+
+// What each Blueprint.spacing choice scales the layout's vertical gaps by (see
+// TypographyConfig.spacing)
+export const SPACING_SCALE:Record<'compact'|'normal'|'spacious', number> = {
+    compact: 0.75,
+    normal: 1,
+    spacious: 1.5,
+}
