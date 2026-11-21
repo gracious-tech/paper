@@ -2,7 +2,7 @@
 import {escape_typst_str} from 'typst-utils'
 
 import {CHAPTER_HEADING_LEVEL, LARGE_POETRY, LOTS_OF_POETRY, SECTION_HEADING_LEVELS, TITLE_MARKER,
-    escape_typst, escape_svg_for_typst, parse_unit} from './helpers.js'
+    escape_typst, escape_svg_for_typst, gen_fitted_image, parse_unit} from './helpers.js'
 import {build_aligned_rows} from './bilingual.js'
 import {gen_detected_dir_arg} from './lang.js'
 import {bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
@@ -70,17 +70,15 @@ const PASSAGE_IMAGE_BELOW = '1em'
 // be a grid cell): normal in-flow content already respects the page's margins. Height is measured
 // from the current flow position (see pb-image-height in preamble.ts), so subtracting the top
 // margin keeps the image's bottom edge at most at the page's true half-way line (matching the
-// borderless one). 'painted'/'torn' images arrive already cropped to this space with their edge
-// painted on (see framed_images.ts), so they use fit: "contain" rather than "cover", which could
-// cut the painted edge away
+// borderless one). How the image fills that space follows its style (see gen_fitted_image)
 function gen_inflow_passage_image(filename:string, page:PageConfig, image_style:ImageStyle)
         :string {
     const max_h = `${trim_half_height(page)} - ${page.margin_top}`
-    const fit = image_style === 'padded' ? 'cover' : 'contain'
+    const img = gen_fitted_image(filename, image_style)
     return `layout(size => {
     let img_h = pb-image-height("${filename}", size.width, ${max_h})
     box(width: 100%, height: img_h, clip: true,
-        image("${filename}", width: 100%, height: 100%, fit: "${fit}"))
+        ${img})
 })`
 }
 

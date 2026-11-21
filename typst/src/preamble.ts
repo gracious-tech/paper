@@ -120,26 +120,37 @@ export function gen_furniture_slots(request:TypstRequest, number:string, heading
 // take their own space at the top or bottom of a page (passages', picture-story slides with
 // text): `max` with the page's ratio, or the image's own height at that width, cropped to `max`
 // if taller, with its own. Needs context.
-// pb-image(path, width, height, alignment): an image filling a fixed box of that size (an
-// image-only slide, a grid cell, see gen_box_image in helpers.ts): cropped to the box with the
-// page's ratio, or shown whole, as large as fits and aligned within the box, with its own
+// pb-image(path, width, height, alignment, rounded): an image filling a fixed box of that size
+// (an image-only slide, a grid cell, see gen_box_image in helpers.ts): cropped to the box with the
+// page's ratio, or shown whole, as large as fits and aligned within the box, with its own. Rounded
+// (a padded image) clips the image's own corners, wherever it ends up (see pb-rounded).
+// pb-rounded(body): body filling the space it's given, clipped with subtly rounded corners — 4% of
+// the shorter side, as the cover's feature picture has
 function gen_image_fill(ratio:'page'|'own'):string {
+    const rounded = `#let pb-rounded(body) = layout(size => box(width: size.width, height: size.height,
+    radius: calc.min(size.width, size.height) * 0.04, clip: true, body))`
     if (ratio === 'page') {
-        return `#let pb-image-height(path, width, max) = max
-#let pb-image(path, width, height, alignment) = block(width: width, height: height,
-    image(path, width: 100%, height: 100%, fit: "cover"))`
+        return `${rounded}
+#let pb-image-height(path, width, max) = max
+#let pb-image(path, width, height, alignment, rounded) = block(width: width, height: height, {
+    let img = image(path, width: 100%, height: 100%, fit: "cover")
+    if rounded { pb-rounded(img) } else { img }
+})`
     }
-    return `#let pb-image-height(path, width, max) = {
+    return `${rounded}
+#let pb-image-height(path, width, max) = {
     let natural = measure(image(path))
     calc.min(width * (natural.height / natural.width), max)
 }
-#let pb-image(path, width, height, alignment) = block(width: width, height: height,
+#let pb-image(path, width, height, alignment, rounded) = block(width: width, height: height,
     layout(size => {
         let natural = measure(image(path))
         let scale = calc.min(size.width / natural.width, size.height / natural.height)
+        let (w, h) = (natural.width * scale, natural.height * scale)
+        let img = image(path, width: w)
         // A block filling the space, since layout's own content is only as tall as the image
-        block(width: size.width, height: size.height,
-            align(alignment, image(path, width: natural.width * scale)))
+        block(width: size.width, height: size.height, align(alignment,
+            if rounded { box(width: w, height: h, pb-rounded(img)) } else { img }))
     }))`
 }
 

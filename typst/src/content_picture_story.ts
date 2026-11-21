@@ -1,7 +1,7 @@
 
 import {escape_typst_str} from 'typst-utils'
 
-import {gen_box_image, parse_unit} from './helpers.js'
+import {gen_box_image, gen_fitted_image, parse_unit} from './helpers.js'
 import {bled_height, bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
 import type {ImageStyle, PageConfig, TypstPictureStory, TypstPictureStorySlide} from './types.js'
@@ -238,18 +238,16 @@ function gen_slide(
 // Absolutely-placed image at the top or bottom of a slide, `img_h` tall (a variable in scope,
 // see gen_slide), as a code-mode expression needing context. Padded (plain/painted/torn) keeps
 // the image within the margins; 'borderless' takes it out to the printed page's edges, bleed
-// included. Painted/torn use fit: "contain" since the image arrives with its edge painted on
-// (see gen_passage_image)
+// included. How a padded image fills its space follows its style (see gen_fitted_image)
 function gen_half_image(
     filename:string, page:PageConfig, image_style:ImageStyle,
     which:'top'|'bottom', content_h:string,
 ):string {
     if (image_style !== 'borderless') {
-        const fit = image_style === 'padded' ? 'cover' : 'contain'
         const dy = which === 'top' ? '0pt' : `(${content_h}) - img_h`
         return `place(top + left, dy: ${dy},
         block(width: 100%, height: img_h, clip: true,
-            image("${filename}", width: 100%, height: 100%, fit: "${fit}")))`
+            ${gen_fitted_image(filename, image_style)}))`
     }
     // Borderless: offset out past the margins and bleed to the page's edges
     const margins = bled_margins(page)

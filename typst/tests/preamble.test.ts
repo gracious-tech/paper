@@ -472,9 +472,14 @@ describe('gen_preamble', () => {
             const preamble = gen_preamble(make_request({image_ratio: 'page'}))
             // A top/bottom image always takes its whole space
             expect(preamble).toContain('#let pb-image-height(path, width, max) = max')
-            expect(preamble).toContain('#let pb-image(path, width, height, alignment)')
+            expect(preamble).toContain('#let pb-image(path, width, height, alignment, rounded)')
             expect(preamble).toContain('fit: "cover"')
             expect(preamble).not.toContain('measure(image(path))')
+        })
+
+        it('rounds a padded image\'s corners like the cover\'s feature picture', () => {
+            const preamble = gen_preamble(make_request())
+            expect(preamble).toContain('radius: calc.min(size.width, size.height) * 0.04')
         })
 
         it('shows images whole, aligned in their space, with their own ratio', () => {
@@ -482,11 +487,12 @@ describe('gen_preamble', () => {
             // A top/bottom image takes its own height, cropped to its space if taller
             expect(preamble).toContain(
                 'calc.min(width * (natural.height / natural.width), max)')
-            expect(preamble).toContain('#let pb-image(path, width, height, alignment)')
+            expect(preamble).toContain('#let pb-image(path, width, height, alignment, rounded)')
             expect(preamble).toContain('measure(image(path))')
             expect(preamble).toContain('block(width: size.width, height: size.height,')
+            // A rounded image has its own corners rounded, wherever it's aligned to
             expect(preamble).toContain(
-                'align(alignment, image(path, width: natural.width * scale))')
+                'if rounded { box(width: w, height: h, pb-rounded(img)) } else { img }')
             expect(preamble).not.toContain('fit: "cover"')
         })
     })

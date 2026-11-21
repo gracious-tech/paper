@@ -32,13 +32,26 @@ export const SECTION_HEADING_LEVELS = [1, 2, 3, 5, 6]
 // toward `alignment`: the page edges a borderless image bleeds off, else the centre.
 // Painted/torn images arrive already cropped to the box's shape with their edge painted on (see
 // framed_images.ts), so they're shown whole and centred: a slightly different box (the binding
-// gutter changes with the page count) then leaves a white sliver rather than cutting the edge off
+// gutter changes with the page count) then leaves a white sliver rather than cutting the edge off.
+// A padded image has its corners rounded (see pb-rounded in preamble.ts)
 export function gen_box_image(filename:string, image_style:ImageStyle, width:string,
         height:string, alignment = 'center + horizon'):string {
     if (image_style === 'painted' || image_style === 'torn') {
         return `image("${filename}", width: ${width}, height: ${height}, fit: "contain")`
     }
-    return `pb-image("${filename}", ${width}, ${height}, ${alignment})`
+    return `pb-image("${filename}", ${width}, ${height}, ${alignment}, ${image_style === 'padded'})`
+}
+
+
+// An image filling the box it's put in, as a passage's or a picture-story slide's top/bottom image
+// (`filename` already escaped): a padded one cropped to it with rounded corners (see pb-rounded in
+// preamble.ts), while painted/torn ones arrive already cropped with their edge painted on (see
+// framed_images.ts), so they're shown whole, since "cover" could cut the painted edge away
+export function gen_fitted_image(filename:string, image_style:ImageStyle):string {
+    if (image_style === 'padded') {
+        return `pb-rounded(image("${filename}", width: 100%, height: 100%, fit: "cover"))`
+    }
+    return `image("${filename}", width: 100%, height: 100%, fit: "contain")`
 }
 
 

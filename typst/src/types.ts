@@ -4,7 +4,7 @@ import type {BorderId} from 'bookcover-core'
 
 
 // How a passage/picture-story image sits on the page: 'borderless' bleeds to the true page edge;
-// 'padded' stays within the normal page margins with a hard rectangular crop; 'painted'/'torn'
+// 'padded' stays within the normal page margins, cropped with subtly rounded corners; 'painted'/'torn'
 // are also padded, but the app crops the image to its space and paints an irregular
 // brushstroke/torn-paper edge onto it, flattened onto white (see framed_images.ts)
 export type ImageStyle = 'borderless'|'padded'|'painted'|'torn'

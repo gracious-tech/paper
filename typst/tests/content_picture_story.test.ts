@@ -107,7 +107,8 @@ describe('image styles', () => {
     it('crops a padded image inside the margins', () => {
         const out = gen(make_story({slides: [image_slide('p.jpg', null)]}), 'single', false,
             'padded')
-        expect(out).toContain('pb-image("p.jpg", 100%, 100%, center + horizon)')
+        // Rounded, as a padded image
+        expect(out).toContain('pb-image("p.jpg", 100%, 100%, center + horizon, true)')
         expect(out).not.toContain('dx: -15mm')
     })
 
@@ -128,14 +129,14 @@ describe('image styles', () => {
             'borderless')
         // The left edge is the page's own, whichever side its inside margin is on
         expect(out).toContain('#context place(top + left, dx: -pb-edge-left(), dy: -15mm')
-        expect(out).toContain('pb-image("p.jpg", 148mm, 210mm, center + horizon)')
+        expect(out).toContain('pb-image("p.jpg", 148mm, 210mm, center + horizon, false)')
     })
 
     it('reaches into the bleed when the page has one', () => {
         const out = gen(make_story({slides: [image_slide('p.jpg', null)]}), 'single', false,
             'borderless', TEST_PAGE_BLEED)
         expect(out).toContain('dy: -(15mm + 3mm)')
-        expect(out).toContain('(148mm + 3mm + 3mm), (210mm + 3mm + 3mm), center + horizon)')
+        expect(out).toContain('(148mm + 3mm + 3mm), (210mm + 3mm + 3mm), center + horizon, false)')
     })
 
     it('bleeds only the bottom half for an alternated borderless image', () => {
@@ -235,10 +236,11 @@ describe('grid layout', () => {
         const slides = [image_slide('a.jpg', null), image_slide('b.jpg', 'B'),
             image_slide('c.jpg', 'C'), image_slide('d.jpg', null)]
         const out = gen(make_story({slides}), 'grid', true, 'borderless')
-        // The pb-image() call placed for a file, with its #place line and alignment
+        // The pb-image() call placed for a file, with its #place line and alignment (unrounded,
+        // as borderless)
         const placed = (file:string) => new RegExp(
             `#context place\\(top \\+ left, dx: ([^,]+), dy: ([^\\n]+),\\n {4}pb-image\\("${file}", `
-            + '(.+), (.+), (\\w+ \\+ \\w+)\\)\\)').exec(out)!
+            + '(.+), (.+), (\\w+ \\+ \\w+), false\\)\\)').exec(out)!
 
         it('bleeds a full-width top row past both sides and the top edge', () => {
             const [, dx, dy, width, height] = placed('a.jpg')
