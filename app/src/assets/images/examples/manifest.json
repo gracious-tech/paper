@@ -1,56 +1,56 @@
 {
     "en": {
         "study": {
-            "hash": "4e98e4e6dfdc0e42",
+            "hash": "bf9b71e0f322588a",
             "title": "Ephesians",
             "subtitle": "with study notes",
             "file": true
         },
         "greek": {
-            "hash": "1bcc22d22f333688",
+            "hash": "3d84ef5b763c1422",
             "title": "1 John",
             "subtitle": "in English and Biblical Greek",
             "file": true
         },
         "paralytic": {
-            "hash": "95544c9f893d7b4d",
+            "hash": "afe7c9c0841b79cb",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "Mark 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "39907ac51890f6df",
+            "hash": "95539a73adbf8ea7",
             "title": "Mark's Gospel",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "94bb2198f4660cf9",
+            "hash": "2c8a147460f35784",
             "title": "1 & 2 Kings",
             "subtitle": "Large Print",
             "file": true
         },
         "journal": {
-            "hash": "cafcbb3ecca8e976",
+            "hash": "4ccba570822e0dc2",
             "title": "Proverbs",
             "subtitle": "Reflection Journal",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": true
         },
         "nt_reading": {
-            "hash": "0cca23b51a6e2107",
+            "hash": "4452f75dbb3bf5c2",
             "title": "The New Testament",
             "subtitle": "Reading Edition",
             "file": true
@@ -58,56 +58,56 @@
     },
     "ar": {
         "study": {
-            "hash": "aa4a37dcff550fff",
+            "hash": "33748984cf6d306b",
             "title": "الرسالة إلى أهل أفسس",
             "subtitle": "مع ملاحظات دراسية",
             "file": true
         },
         "greek": {
-            "hash": "8d3bb9877f872881",
+            "hash": "b3b770454228edcf",
             "title": "رسالة يوحنا الأولى",
             "subtitle": "بالإنجليزية واليونانية الكتابية",
             "file": true
         },
         "paralytic": {
-            "hash": "a092769fd65904e7",
+            "hash": "c3c7e299a60c9ada",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "مرقس 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "45f6b29a078ba304",
+            "hash": "f9ff19cc07daae5d",
             "title": "إنجيل مرقس",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "275747aedda116e3",
+            "hash": "6195350d5c7ffdb5",
             "title": "الملوك الأول والثاني",
             "subtitle": "طبعة بخط كبير",
             "file": true
         },
         "journal": {
-            "hash": "b9a8e864b8a79cef",
+            "hash": "284cb99a15257cba",
             "title": "سفر الأمثال",
             "subtitle": "دفتر تأملات",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "e5c372b700e678bf",
+            "hash": "561e611702e1c6a4",
             "title": "العهد الجديد",
             "subtitle": "طبعة للقراءة",
             "file": true
@@ -115,56 +115,56 @@
     },
     "bn": {
         "study": {
-            "hash": "3daa771f9acf8381",
+            "hash": "46508c09a3cac27a",
             "title": "ইফিষীয়",
             "subtitle": "অধ্যয়ন টীকাসহ",
             "file": true
         },
         "greek": {
-            "hash": "789f62690891e238",
+            "hash": "56bc022a2fffc57b",
             "title": "1 যোহন",
             "subtitle": "ইংরেজি ও বাইবেলীয় গ্রিক ভাষায়",
             "file": true
         },
         "paralytic": {
-            "hash": "680baf030d078d47",
+            "hash": "837344aafb14bdcb",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "মার্ক 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "7f77735f87b2d49b",
+            "hash": "f964d68f29374865",
             "title": "মার্ক লিখিত সুসমাচার",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "1874df25dcbe16bb",
+            "hash": "62579b87f46c2276",
             "title": "১ ও ২ রাজাবলি",
             "subtitle": "বড় অক্ষরে",
             "file": true
         },
         "journal": {
-            "hash": "2730dff7c89adfef",
+            "hash": "a43b790c0715257d",
             "title": "হিতোপদেশ",
             "subtitle": "ধ্যান-ডায়েরি",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "4ff65b545f775ce1",
+            "hash": "daa1b8f0c71f9787",
             "title": "নতুন নিয়ম",
             "subtitle": "পাঠ সংস্করণ",
             "file": true
@@ -172,56 +172,56 @@
     },
     "de": {
         "study": {
-            "hash": "7483ff90e384db07",
+            "hash": "0899e56806e004e7",
             "title": "Epheser",
             "subtitle": "mit Studienanmerkungen",
             "file": true
         },
         "greek": {
-            "hash": "c652d8696613a319",
+            "hash": "b59863febbdad369",
             "title": "1. Johannes",
             "subtitle": "auf Englisch und in biblischem Griechisch",
             "file": true
         },
         "paralytic": {
-            "hash": "dc7c58eb982f1dd3",
+            "hash": "00fccd61216f85f3",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "Markus 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "ac1f1bd7b19aafd9",
+            "hash": "70a3f61658287e76",
             "title": "Markusevangelium",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "0d820765390207f8",
+            "hash": "fc0d495097789ba0",
             "title": "1. & 2. Könige",
             "subtitle": "Großdruck",
             "file": true
         },
         "journal": {
-            "hash": "d07b788472bc92bb",
+            "hash": "509da625206056cb",
             "title": "Sprüche",
             "subtitle": "Journal zum Nachdenken",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": false
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "8e4db28c231b4b5e",
+            "hash": "2b13e1f510fe5d55",
             "title": "Das Neue Testament",
             "subtitle": "Leseausgabe",
             "file": true
@@ -229,56 +229,56 @@
     },
     "es": {
         "study": {
-            "hash": "2b06e3daea2d96c5",
+            "hash": "85c7ab6ac751e6fa",
             "title": "Efesios",
             "subtitle": "con notas de estudio",
             "file": true
         },
         "greek": {
-            "hash": "d4d06e42493cc8e1",
+            "hash": "1a7188c4f09f0d37",
             "title": "1 Juan",
             "subtitle": "en inglés y griego bíblico",
             "file": true
         },
         "paralytic": {
-            "hash": "bbf2cae716fc8d19",
+            "hash": "2c065e33dbb66a82",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "SAN MARCOS 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "bf2faab1b083ccce",
+            "hash": "f3277c7747034a90",
             "title": "El Evangelio de Marcos",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "fb2f8c38d4e9109c",
+            "hash": "91d1689c3a6a5e49",
             "title": "1 y 2 Reyes",
             "subtitle": "Letra grande",
             "file": true
         },
         "journal": {
-            "hash": "591fb16aa8ddef66",
+            "hash": "904d0af488b39da7",
             "title": "Proverbios",
             "subtitle": "Diario de reflexión",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": false
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "a3eb7492d4dfc5b2",
+            "hash": "c26bb34dd6c15fa8",
             "title": "El Nuevo Testamento",
             "subtitle": "Edición de lectura",
             "file": true
@@ -286,56 +286,56 @@
     },
     "fa": {
         "study": {
-            "hash": "01c31f931c1deb8f",
+            "hash": "f0e281b09660acff",
             "title": "افسسیان",
             "subtitle": "همراه با یادداشت‌های مطالعاتی",
             "file": true
         },
         "greek": {
-            "hash": "bc644f003eb1969a",
+            "hash": "5906f05a50ede344",
             "title": "اول یوحنا",
             "subtitle": "به زبان انگلیسی و یونانی کتاب مقدس",
             "file": true
         },
         "paralytic": {
-            "hash": "67dcf47b07d6cd09",
+            "hash": "c4ba1574e760c528",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "مَرقُس 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "ace3b7398136aa8e",
+            "hash": "3348a8ff293339e8",
             "title": "انجیل مرقس",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "0754467765ec30fc",
+            "hash": "b29b8df37225a3ff",
             "title": "اول و دوم پادشاهان",
             "subtitle": "چاپ درشت",
             "file": true
         },
         "journal": {
-            "hash": "9cc42ea3c8851b75",
+            "hash": "acdb695f23b9c428",
             "title": "امثال",
             "subtitle": "دفتر تأمل",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "6b90a9ac953f69fb",
+            "hash": "05fa320a3be43e3b",
             "title": "عهد جدید",
             "subtitle": "چاپ ویژهٔ خواندن",
             "file": true
@@ -343,56 +343,56 @@
     },
     "fr": {
         "study": {
-            "hash": "c8b11a5431631bb5",
+            "hash": "dcdf8841d9a932fe",
             "title": "Éphésiens",
             "subtitle": "avec notes d’étude",
             "file": true
         },
         "greek": {
-            "hash": "b0160301dfdce445",
+            "hash": "d25690869af5c321",
             "title": "1 Jean",
             "subtitle": "en anglais et en grec biblique",
             "file": true
         },
         "paralytic": {
-            "hash": "53b608fe5b9ca037",
+            "hash": "697df1170d8d84d9",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "Marc 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "2e166f404ba02d2b",
+            "hash": "fc03978c8e988d68",
             "title": "L’Évangile selon Marc",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "cb3b3c94cc099f3f",
+            "hash": "0dc47762fb73284c",
             "title": "1 et 2 Rois",
             "subtitle": "Gros caractères",
             "file": true
         },
         "journal": {
-            "hash": "a9e72741fb385923",
+            "hash": "1416a988ccdf07aa",
             "title": "Proverbes",
             "subtitle": "Journal de méditation",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": false
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "1b5d8a8a6be798d7",
+            "hash": "dd32dfb7a7c36c17",
             "title": "Le Nouveau Testament",
             "subtitle": "Édition de lecture",
             "file": true
@@ -400,56 +400,56 @@
     },
     "hi": {
         "study": {
-            "hash": "fed18a65b5033082",
+            "hash": "14d5a22732b1f549",
             "title": "इफिसियों",
             "subtitle": "अध्ययन टिप्पणियों सहित",
             "file": true
         },
         "greek": {
-            "hash": "bc2a252aedf730bc",
+            "hash": "9389d7362684bba4",
             "title": "1 यूहन्ना",
             "subtitle": "अंग्रेज़ी और बाइबलीय यूनानी में",
             "file": true
         },
         "paralytic": {
-            "hash": "26be9c801273a1c5",
+            "hash": "a5c80fdf9f25299b",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "मार्कास 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "c781600ea51b0e89",
+            "hash": "7ba04cb841e2c514",
             "title": "मरकुस रचित सुसमाचार",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "9617f5135cfddc48",
+            "hash": "c3d87994af548011",
             "title": "1 और 2 राजा",
             "subtitle": "बड़े अक्षरों में",
             "file": true
         },
         "journal": {
-            "hash": "c62b879b1c5fe55f",
+            "hash": "936ea511ebe5ab02",
             "title": "नीतिवचन",
             "subtitle": "मनन डायरी",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "b61568bd4f218cd9",
+            "hash": "571a21a2b33f2140",
             "title": "नया नियम",
             "subtitle": "पठन संस्करण",
             "file": true
@@ -457,56 +457,56 @@
     },
     "id": {
         "study": {
-            "hash": "fc44bfdcf102b876",
+            "hash": "8621af233185e51c",
             "title": "Efesus",
             "subtitle": "dengan catatan studi",
             "file": true
         },
         "greek": {
-            "hash": "7e9a1147c17263ff",
+            "hash": "dc20b0aec2485620",
             "title": "1 Yohanes",
             "subtitle": "dalam bahasa Inggris dan Yunani Alkitab",
             "file": true
         },
         "paralytic": {
-            "hash": "dc7c58eb982f1dd3",
+            "hash": "00fccd61216f85f3",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "Markus 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "45d9d4dc1be2a0eb",
+            "hash": "e7c0edb40750a843",
             "title": "Injil Markus",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "f831a6c66cd5870a",
+            "hash": "fdea176c1cad70d0",
             "title": "1 & 2 Raja-raja",
             "subtitle": "Edisi Huruf Besar",
             "file": true
         },
         "journal": {
-            "hash": "b8f3b25006676dd9",
+            "hash": "82eccfe812f1d5a0",
             "title": "Amsal",
             "subtitle": "Jurnal Renungan",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": false
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "48eb650a7fd436b0",
+            "hash": "27fcf890d3fecbf7",
             "title": "Perjanjian Baru",
             "subtitle": "Edisi Bacaan",
             "file": true
@@ -514,56 +514,56 @@
     },
     "it": {
         "study": {
-            "hash": "93f014383379ecaa",
+            "hash": "8c60932ba2e28107",
             "title": "Efesini",
             "subtitle": "con note di studio",
             "file": true
         },
         "greek": {
-            "hash": "8cb949ad95826f4f",
+            "hash": "231b54f0bd8a47e4",
             "title": "1 Giovanni",
             "subtitle": "in inglese e greco biblico",
             "file": true
         },
         "paralytic": {
-            "hash": "544ea8f34fed9f32",
+            "hash": "67bb1274ac6da603",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "Marco 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "6fe72e7e56e82e17",
+            "hash": "ea7e6d351cbca9ac",
             "title": "Vangelo di Marco",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "93792e85c796186c",
+            "hash": "acafe4401885b430",
             "title": "1 e 2 Re",
             "subtitle": "Caratteri grandi",
             "file": true
         },
         "journal": {
-            "hash": "7a2fbed21878af22",
+            "hash": "2cc4ceccdf58a421",
             "title": "Proverbi",
             "subtitle": "Diario di riflessione",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": false
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "72941fd09f1d7fbd",
+            "hash": "db36b7e18fef7f0c",
             "title": "Il Nuovo Testamento",
             "subtitle": "Edizione per la lettura",
             "file": true
@@ -571,56 +571,56 @@
     },
     "ja": {
         "study": {
-            "hash": "6bd354005456a81c",
+            "hash": "27461e843fe86325",
             "title": "エペソ人への手紙",
             "subtitle": "注解付き",
             "file": true
         },
         "greek": {
-            "hash": "2bee7ffff7bd3835",
+            "hash": "ad08d70188dd534b",
             "title": "ヨハネの手紙第一",
             "subtitle": "英語と聖書ギリシア語",
             "file": true
         },
         "paralytic": {
-            "hash": "e97034169ec3d9b0",
+            "hash": "2a42dead470882c4",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "マルコの福音書 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "561a83000872e2ba",
+            "hash": "91ec545e2dd87108",
             "title": "マルコの福音書",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "fbeb0a5d5f82ab22",
+            "hash": "64c3eb6c04974618",
             "title": "列王記 上・下",
             "subtitle": "大活字版",
             "file": true
         },
         "journal": {
-            "hash": "2c8d19734f133e51",
+            "hash": "d6018d8097bbfe9a",
             "title": "箴言",
             "subtitle": "黙想ジャーナル",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "aeff52a22a4b794c",
+            "hash": "879cd6c98eb86a89",
             "title": "新約聖書",
             "subtitle": "通読版",
             "file": true
@@ -628,56 +628,56 @@
     },
     "ko": {
         "study": {
-            "hash": "e31f7e6ff51faf0c",
+            "hash": "e4dde9eae154362b",
             "title": "에베소서",
             "subtitle": "스터디 노트 포함",
             "file": true
         },
         "greek": {
-            "hash": "befe907ba47503fc",
+            "hash": "b089df52641852a0",
             "title": "요한일서",
             "subtitle": "영어와 성경 헬라어",
             "file": true
         },
         "paralytic": {
-            "hash": "ed0959fa9a827e84",
+            "hash": "12f1dc45263e200b",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "마가복음 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "4f732d2ea77b9260",
+            "hash": "53f006788596b5c9",
             "title": "마가복음",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "9d358c6cdbb3df06",
+            "hash": "7753c5dd9a0d63e0",
             "title": "열왕기 상·하",
             "subtitle": "큰 글씨",
             "file": true
         },
         "journal": {
-            "hash": "89c3b95fcbab96c6",
+            "hash": "565a27f8106d59f0",
             "title": "잠언",
             "subtitle": "묵상 노트",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "78588cf77aa5a5c7",
+            "hash": "3da025a61fbaeb6d",
             "title": "신약성경",
             "subtitle": "읽기용",
             "file": true
@@ -685,56 +685,56 @@
     },
     "mr": {
         "study": {
-            "hash": "8b5ed6797ead9da0",
+            "hash": "41e4fa15c7a7ebf9",
             "title": "इफिसकरांस पत्र",
             "subtitle": "अभ्यास टिपांसह",
             "file": true
         },
         "greek": {
-            "hash": "73521c3a0c3eb33f",
+            "hash": "bca992523eb2c65c",
             "title": "1 योहान",
             "subtitle": "इंग्रजी आणि बायबलकालीन ग्रीक भाषेत",
             "file": true
         },
         "paralytic": {
-            "hash": "595fe7637fae3049",
+            "hash": "3379a88878dfa9d8",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "मार्क 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "0f2c53a25aa50b3c",
+            "hash": "f82a8c8d52b1828a",
             "title": "मार्ककृत शुभवर्तमान",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "3675e22a76a0a851",
+            "hash": "e62b896efeda5c77",
             "title": "१ व २ राजे",
             "subtitle": "मोठी अक्षरे",
             "file": true
         },
         "journal": {
-            "hash": "a00d58fe0a22a423",
+            "hash": "51c0f27ee7674555",
             "title": "नीतिसूत्रे",
             "subtitle": "मनन वही",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "e7a30016809b2fb3",
+            "hash": "2a44239460dfbce1",
             "title": "नवा करार",
             "subtitle": "वाचन आवृत्ती",
             "file": true
@@ -742,56 +742,56 @@
     },
     "pt-BR": {
         "study": {
-            "hash": "f998c45304ca1b25",
+            "hash": "6025412f5eb599fc",
             "title": "Efésios",
             "subtitle": "com notas de estudo",
             "file": true
         },
         "greek": {
-            "hash": "7b8eb7dc860a9fca",
+            "hash": "5a21f30d75bd3c60",
             "title": "1 João",
             "subtitle": "em inglês e grego bíblico",
             "file": true
         },
         "paralytic": {
-            "hash": "f3739374575c850f",
+            "hash": "dd7741eed2f330f5",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "Marcos 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "63ed436fee62e614",
+            "hash": "cc3c3c74f3fa37d0",
             "title": "Evangelho de Marcos",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "7677bfff3de08508",
+            "hash": "2190a1907b79e131",
             "title": "1 e 2 Reis",
             "subtitle": "Letra grande",
             "file": true
         },
         "journal": {
-            "hash": "3239f27031eed437",
+            "hash": "a3fa2716b18dce53",
             "title": "Provérbios",
             "subtitle": "Diário de reflexão",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": false
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "74c299fcd0d4d05d",
+            "hash": "666dc0691e683106",
             "title": "O Novo Testamento",
             "subtitle": "Edição para leitura",
             "file": true
@@ -799,56 +799,56 @@
     },
     "ru": {
         "study": {
-            "hash": "b9051bde60aee7f1",
+            "hash": "68f41fd79d2bbc1d",
             "title": "Послание к Ефесянам",
             "subtitle": "с комментариями",
             "file": true
         },
         "greek": {
-            "hash": "425d636a47e19df5",
+            "hash": "90eb8a8e10c4e727",
             "title": "1-е послание Иоанна",
             "subtitle": "на английском и библейском греческом",
             "file": true
         },
         "paralytic": {
-            "hash": "916fff381e58d9eb",
+            "hash": "1ab1f1c618960915",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "Евангелие от Марка 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "8d2ee77e35bdf773",
+            "hash": "95cebffb70783d26",
             "title": "Евангелие от Марка",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "a82bf1d7501d4f7a",
+            "hash": "3eda09dc1bfbc3ec",
             "title": "3-я и 4-я Царств",
             "subtitle": "Крупный шрифт",
             "file": true
         },
         "journal": {
-            "hash": "66a6e65c7222fc6b",
+            "hash": "8ee960690336340a",
             "title": "Притчи",
             "subtitle": "Дневник размышлений",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": false
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "42fba68c5a3b394a",
+            "hash": "af894fea3bf6cb11",
             "title": "Новый Завет",
             "subtitle": "Издание для чтения",
             "file": true
@@ -856,56 +856,56 @@
     },
     "ta": {
         "study": {
-            "hash": "6302901d1bd85fdd",
+            "hash": "31bade2a22ba9238",
             "title": "எபேசியர்",
             "subtitle": "ஆய்வுக் குறிப்புகளுடன்",
             "file": true
         },
         "greek": {
-            "hash": "3e1cb59bb44f9cc4",
+            "hash": "1f178233c5c0ba8b",
             "title": "1 யோவான்",
             "subtitle": "ஆங்கிலத்திலும் விவிலியக் கிரேக்கத்திலும்",
             "file": true
         },
         "paralytic": {
-            "hash": "0b38caf8e08917d3",
+            "hash": "0831b889006fe3e6",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "மாற்கு 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "19a12c01c69f02c3",
+            "hash": "abfae4907ecebf6f",
             "title": "மாற்கு சுவிசேஷம்",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "84e24a4343e31bd1",
+            "hash": "263b9afa262176fc",
             "title": "1 & 2 இராஜாக்கள்",
             "subtitle": "பெரிய எழுத்துப் பதிப்பு",
             "file": true
         },
         "journal": {
-            "hash": "ebe05359acd570ae",
+            "hash": "7c2336d31d7a9229",
             "title": "நீதிமொழிகள்",
             "subtitle": "தியானக் குறிப்பேடு",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "c95b96728d5edb82",
+            "hash": "d8ee2a6c1ccceb9c",
             "title": "புதிய ஏற்பாடு",
             "subtitle": "வாசிப்புப் பதிப்பு",
             "file": true
@@ -913,56 +913,56 @@
     },
     "te": {
         "study": {
-            "hash": "ba248e5264d3f3cc",
+            "hash": "7ad918348f51d563",
             "title": "ఎఫెసీయులకు",
             "subtitle": "అధ్యయన గమనికలతో",
             "file": true
         },
         "greek": {
-            "hash": "e83471512a98abbc",
+            "hash": "b8fd8fe2e76e8d6c",
             "title": "1 యోహాను",
             "subtitle": "ఆంగ్లం, బైబిల్ గ్రీకు భాషలలో",
             "file": true
         },
         "paralytic": {
-            "hash": "2bcfd5fb5876ba86",
+            "hash": "1a632979480f0e94",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "మార్కు సువార్త 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "df2e0008d2e0b14f",
+            "hash": "03b9fa5d2cf73690",
             "title": "మార్కు సువార్త",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "3dd957f77720a68d",
+            "hash": "000df8d1c2bd04c9",
             "title": "1 & 2 రాజులు",
             "subtitle": "పెద్ద అక్షరాలు",
             "file": true
         },
         "journal": {
-            "hash": "e1e89ae9ce7daf81",
+            "hash": "15b1d9130c1b62ff",
             "title": "సామెతలు",
             "subtitle": "ధ్యాన జర్నల్",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "645898746cdacc6b",
+            "hash": "1df0f249ac23311f",
             "title": "క్రొత్త నిబంధన",
             "subtitle": "పఠన సంచిక",
             "file": true
@@ -970,56 +970,56 @@
     },
     "th": {
         "study": {
-            "hash": "a59d1dcfc3f520f2",
+            "hash": "07db8f5a77224cb2",
             "title": "เอเฟซัส",
             "subtitle": "พร้อมคำอธิบายเพื่อการศึกษา",
             "file": true
         },
         "greek": {
-            "hash": "cb7dad3232464928",
+            "hash": "3ddf61b387143bb4",
             "title": "1 ยอห์น",
             "subtitle": "ภาษาอังกฤษและภาษากรีกพระคัมภีร์",
             "file": true
         },
         "paralytic": {
-            "hash": "b55f15f92b513c2a",
+            "hash": "b6ad6e6597fa88f3",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "มาระโก 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "ba9773d42fe18e68",
+            "hash": "20004981410069ec",
             "title": "พระกิตติคุณมาระโก",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "b6ce45df55cdc40a",
+            "hash": "f907944b8699b3b0",
             "title": "1 และ 2 พงศ์กษัตริย์",
             "subtitle": "ฉบับอักษรใหญ่",
             "file": true
         },
         "journal": {
-            "hash": "2ce164c054cc495b",
+            "hash": "7887372dcf0430d1",
             "title": "สุภาษิต",
             "subtitle": "สมุดบันทึกการใคร่ครวญ",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "bf3f627a10605dbc",
+            "hash": "215927ff242d8410",
             "title": "พันธสัญญาใหม่",
             "subtitle": "ฉบับสำหรับอ่าน",
             "file": true
@@ -1027,56 +1027,56 @@
     },
     "tr": {
         "study": {
-            "hash": "2aae3f42f0399f89",
+            "hash": "8543abd4794a2b8c",
             "title": "Efesliler",
             "subtitle": "çalışma notlarıyla",
             "file": true
         },
         "greek": {
-            "hash": "3bad1be98fc7da53",
+            "hash": "88e3708a17566fab",
             "title": "1. Yuhanna",
             "subtitle": "İngilizce ve Kutsal Kitap Grekçesiyle",
             "file": true
         },
         "paralytic": {
-            "hash": "7c0ea68e560fcb73",
+            "hash": "39f768634f06f202",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "MARKOS 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "a98925a4d0d02db5",
+            "hash": "909cabfd01af25b3",
             "title": "Markos'a Göre İncil",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "b882b2504e2be1a6",
+            "hash": "86583a9b196d737b",
             "title": "1. ve 2. Krallar",
             "subtitle": "Büyük Puntolu Baskı",
             "file": true
         },
         "journal": {
-            "hash": "d5e6b676e01abb8f",
+            "hash": "88c1c95144f18383",
             "title": "Süleyman'ın Özdeyişleri",
             "subtitle": "Tefekkür Günlüğü",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": false
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "e9b15486002dbf42",
+            "hash": "19d5481e2906fff9",
             "title": "Yeni Antlaşma",
             "subtitle": "Okuma Baskısı",
             "file": true
@@ -1084,56 +1084,56 @@
     },
     "ur": {
         "study": {
-            "hash": "2b7f31f6c4b4a86a",
+            "hash": "2d48e3a4ba091798",
             "title": "افسیوں",
             "subtitle": "مطالعاتی حواشی کے ساتھ",
             "file": true
         },
         "greek": {
-            "hash": "03b6c990b55113e5",
+            "hash": "3a4d5335e6fe7d29",
             "title": "1-یوحنا",
             "subtitle": "انگریزی اور بائبلی یونانی میں",
             "file": true
         },
         "paralytic": {
-            "hash": "e2fd77692d0533f5",
+            "hash": "3a22eb5b532938a8",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "مرقُس 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "a65cdd63e7653be9",
+            "hash": "784c7d5ddbd0fa8d",
             "title": "مرقس کی انجیل",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "c3de5ee7491468a2",
+            "hash": "886323e0689dde3d",
             "title": "1 و 2 سلاطین",
             "subtitle": "بڑے حروف",
             "file": true
         },
         "journal": {
-            "hash": "32a7a08bfddef0bf",
+            "hash": "4dc34901f418c5c2",
             "title": "امثال",
             "subtitle": "غور و فکر کی ڈائری",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "0e292c3d66bf499e",
+            "hash": "074c514267557ba6",
             "title": "عہدِ جدید",
             "subtitle": "پڑھنے کا ایڈیشن",
             "file": true
@@ -1141,56 +1141,56 @@
     },
     "vi": {
         "study": {
-            "hash": "77ff392a0ea16752",
+            "hash": "f3f0f226202a475b",
             "title": "Ê-phê-sô",
             "subtitle": "có ghi chú học Kinh Thánh",
             "file": true
         },
         "greek": {
-            "hash": "078fc51537a27989",
+            "hash": "ed979fe9f995471a",
             "title": "1 Giăng",
             "subtitle": "bằng tiếng Anh và tiếng Hy Lạp Kinh Thánh",
             "file": true
         },
         "paralytic": {
-            "hash": "5cb38a2489d3cd3d",
+            "hash": "0b197c812a9d9e25",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "Mác 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "80e69f4d0b433653",
+            "hash": "cdbd2645baf8b75f",
             "title": "Phúc Âm Mác",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "bb2791c330434053",
+            "hash": "f706fa3084e6cc1b",
             "title": "1 & 2 Các Vua",
             "subtitle": "Chữ lớn",
             "file": true
         },
         "journal": {
-            "hash": "057ce9fd532bbb79",
+            "hash": "7113c8129af79442",
             "title": "Châm Ngôn",
             "subtitle": "Sổ suy ngẫm",
             "file": true
         },
         "mark_stories": {
-            "hash": "fb6311f7a7de5049",
+            "hash": "f55d2af227c6a278",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": false
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "137e60563e5d7d93",
+            "hash": "1b3290c2d41a4e66",
             "title": "Tân Ước",
             "subtitle": "Ấn bản để đọc",
             "file": true
@@ -1198,56 +1198,56 @@
     },
     "zh-Hans": {
         "study": {
-            "hash": "8f4e67575ce78e14",
+            "hash": "2ee234a638e05262",
             "title": "以弗所书",
             "subtitle": "附研读注释",
             "file": true
         },
         "greek": {
-            "hash": "f51147f5ac1de632",
+            "hash": "2018a636e8ac82f5",
             "title": "约翰一书",
             "subtitle": "英文与圣经希腊文对照",
             "file": true
         },
         "paralytic": {
-            "hash": "b07dcdcbc9006821",
+            "hash": "025faaf83f1e4ecb",
             "title": "Through the Roof",
             "title_lead": "The Man Who Came",
             "subtitle": "马可福音 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "643b518f065a65a1",
+            "hash": "e3857ee91d96800f",
             "title": "马可福音",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "200e633f640c8b9d",
+            "hash": "5bbae6a766743003",
             "title": "列王纪上下",
             "subtitle": "大字版",
             "file": true
         },
         "journal": {
-            "hash": "0f313647bf98c284",
+            "hash": "e01c756d1da2e1ad",
             "title": "箴言",
             "subtitle": "默想笔记本",
             "file": true
         },
         "mark_stories": {
-            "hash": "9fc5e70f0dc14150",
+            "hash": "5df85fa0a5f2a058",
             "title": "Who Is Jesus?",
             "subtitle": "Stories from the Gospel of Mark",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "f1d3c6061ff0a8e6",
+            "hash": "e1161909d278648f",
             "title": "Matthew",
             "subtitle": "Illustrated Gospel",
             "file": false
         },
         "nt_reading": {
-            "hash": "71484c44ccdf6f46",
+            "hash": "2df1232fde2f541d",
             "title": "新约",
             "subtitle": "阅读版",
             "file": true

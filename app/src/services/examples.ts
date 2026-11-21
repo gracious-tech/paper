@@ -7,7 +7,7 @@
 import {content} from '@/services/content'
 import {get_default_blueprint, font_default_for_bibles, guess_paper_size, default_bible,
     default_image_style, title_capitals} from '@/services/blueprints'
-import {seed_cover_preset, apply_title_lines} from '@/services/cover'
+import {seed_cover_preset, apply_title_lines, match_spine_title} from '@/services/cover'
 import {join_title_lines} from '@/services/story_titles'
 import {collection_cover_image, fetch_image_credits} from '@/services/stories'
 import {build_new_blueprint, get_default_draft, wizard_title_case} from '@/services/new_design'
@@ -159,9 +159,10 @@ export async function build_example_blueprint(example:ExampleDesign,
         : text_example_blueprint(example, title, message, bible)
 
     // The example's own refinements of its cover, which keeps its title whatever the design is
-    // renamed to
+    // renamed to, with the spine following any change to the title's weight or colour
     const cover = blueprint.cover!
     Object.assign(cover.form, example_cover_overrides(example, ui_locale))
+    match_spine_title(cover.form)
     if (example.cover_bg_image){
         cover.bg_image = {kind: 'builtin', id: example.cover_bg_image}
     }

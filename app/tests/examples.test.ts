@@ -17,12 +17,15 @@ const mocks = vi.hoisted(() => ({
     build_new_blueprint: vi.fn(async () => ({content: [{type: 'picture_story'}],
         cover: {preset: 'painted', title_custom: false, form: {}, bg_image: null}})),
     apply_title_lines: vi.fn(),
+    // Records the form as it is when the spine is matched to the title
+    match_spine_title: vi.fn((form:Record<string, unknown>) => ({...form})),
 }))
 
 vi.mock('@/services/cover', () => ({
     seed_cover_preset: vi.fn((preset:string) => ({preset, title_custom: false, form: {},
         bg_image: null})),
     apply_title_lines: mocks.apply_title_lines,
+    match_spine_title: mocks.match_spine_title,
 }))
 vi.mock('@/services/designs', () => ({create_design: mocks.create_design}))
 vi.mock('@/services/new_design', async importOriginal => ({
@@ -111,6 +114,15 @@ describe('build_example_blueprint', () => {
         expect(blueprint.cover!.form['subtitle']).toBe('of John')
         expect(blueprint.cover!.bg_image).toEqual({kind: 'builtin', id: 'lion.jpg'})
         expect(blueprint.name).toBe('')
+    })
+
+    it('matches the spine title to the title once its own refinements are in', async () => {
+        const blueprint = await build_example_blueprint(example({cover_overrides:
+            {title1_weight: 300, title1_color: '#123456'}}), {title: 'T', subtitle: 'S'}, null,
+            'eng_bsb', 'en')
+        expect(mocks.match_spine_title).toHaveBeenCalledWith(blueprint.cover!.form)
+        expect(mocks.match_spine_title.mock.results[0]!.value).toMatchObject(
+            {title1_weight: 300, title1_color: '#123456'})
     })
 
     it('has the wizard make a picture story from the draft that would make it', async () => {

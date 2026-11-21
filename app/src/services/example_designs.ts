@@ -82,7 +82,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         cover: 'photo', capitals: 'all',
         cover_overrides: {
             title_margin_top: 1, subtitle_size: 3.03, subtitle_margin_top: 1,
-            blurb_bg_color: '#dbfaff',
+            blurb_bg_color: null,
         },
         cover_bg_image: 'awe.jpg',
         // Chinese follows and fits a verse in far less space than most languages, so it's the

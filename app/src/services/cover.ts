@@ -919,6 +919,16 @@ export function apply_title_lines(form:Record<string, unknown>, lines:readonly S
 }
 
 
+// Give a cover form's spine title the front title's weight, letter-spacing and colour (bookcover
+// already gives it the title's font), rather than its own bold, unspaced, automatic colour. An
+// automatic title colour leaves the spine automatic too, contrasted against what's behind it
+export function match_spine_title(form:Record<string, unknown>):void{
+    form['spine_title_weight'] = form['title1_weight']
+    form['spine_title_tracking'] = form['title1_tracking']
+    form['spine_title_color'] = form['title1_color'] ?? null
+}
+
+
 // The book every passage of a design is from, or null for passages from several books (or none):
 // the presets theme a cover to a book only when it's the design's one book, so a whole Bible or a
 // Gospels set gets the generic photo, pattern and icon rather than its first book's
@@ -1114,6 +1124,7 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
 export function seed_cover_preset(kind:CoverPreset, blueprint:Blueprint,
         photo:CoverBgImage|null = null, picture_story = false):CoverConfig{
     const {form, bg_image} = build_cover_preset_form(kind, blueprint, photo, picture_story)
+    match_spine_title(form)
     return {form, bg_image, font_families: [], title_custom: false}
 }
 

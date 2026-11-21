@@ -5,7 +5,7 @@
 // stand-ins, so what's asserted is what gets posted, fetched, stored and returned
 
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest'
-import {make_blank_form_values, list_vector_backgrounds} from 'bookcover-core'
+import {make_blank_form_values, list_vector_backgrounds, TRACKING_OPTIONS} from 'bookcover-core'
 import {books_ordered} from '@gracious.tech/fetch-client'
 import {COPYRIGHT_MARKER, COVER_TITLE_KEY} from 'paper-bible-typst'
 
@@ -522,7 +522,17 @@ describe('presets', () => {
         expect(icon.form['bg_color_gradient']).toBe(true)
         expect(icon.form['icon_size']).toBe(1)
         expect(icon.form['icon_margin_top']).toBe(20)
+        // The spine title in the front title's weight, letter-spacing and colour, automatic where
+        // the title is
+        for (const seeded of [pattern, icon]){
+            expect(seeded.form['spine_title_weight']).toBe(400)
+            expect(seeded.form['spine_title_tracking']).toBe(TRACKING_OPTIONS.wider)
+            expect(seeded.form['spine_title_color']).toBe(seeded.form['title1_color'])
+        }
         const photo = cover.seed_cover_preset('photo', blueprint)
+        expect(photo.form['spine_title_weight']).toBe(400)
+        expect(photo.form['spine_title_tracking']).toBe(TRACKING_OPTIONS.wider)
+        expect(photo.form['spine_title_color']).toBe(null)
         expect(photo.bg_image).toEqual({kind: 'builtin', id: 'earth_whole.jpg'})
         expect(photo.form['bg_image_coverage']).toBe('front')
         // A photo whose subject would miss the front covers the front only, others the spread
