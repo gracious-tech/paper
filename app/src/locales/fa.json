@@ -528,6 +528,7 @@
   "options.style.spacing": "فاصله‌گذاری",
   "options.style.spacing_compact": "فشرده",
   "options.style.spacing_normal": "معمولی",
+  "options.style.spacing_relaxed": "راحت",
   "options.style.spacing_spacious": "باز",
   "options.style.story_min_font_size": "کمترین اندازهٔ قلم برای داستان‌های مصور",
   "options.style.story_min_font_size_note": "اسلایدهایی که متن زیادی دارند ممکن است باز هم کوچک‌تر شوند تا جا شوند.",

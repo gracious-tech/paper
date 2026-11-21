@@ -493,7 +493,7 @@ export interface Blueprint {
     line_height2:number
     // How roomy the gaps around headings, chapter dividers, passage titles, images and lists are
     // (see SPACING_SCALE in consts.ts). Title pages and the cover keep their own spacing
-    spacing:'compact'|'normal'|'spacious'
+    spacing:'compact'|'normal'|'relaxed'|'spacious'
     justify:null|boolean
     hyphenate:boolean
     // Flatten poetry-heavy books' baseline indent (see TypographyConfig.poetry_outdent)

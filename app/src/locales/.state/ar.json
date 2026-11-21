@@ -528,6 +528,7 @@
   "options.style.spacing": "Spacing",
   "options.style.spacing_compact": "Compact",
   "options.style.spacing_normal": "Normal",
+  "options.style.spacing_relaxed": "Relaxed",
   "options.style.spacing_spacious": "Spacious",
   "options.style.story_min_font_size": "Minimum font size for picture stories",
   "options.style.story_min_font_size_note": "Slides with lots of text may still go smaller to fit.",

@@ -528,6 +528,7 @@
   "options.style.spacing": "Boşluklar",
   "options.style.spacing_compact": "Sıkı",
   "options.style.spacing_normal": "Normal",
+  "options.style.spacing_relaxed": "Rahat",
   "options.style.spacing_spacious": "Ferah",
   "options.style.story_min_font_size": "Resimli hikâyeler için en küçük yazı tipi boyutu",
   "options.style.story_min_font_size_note": "Çok yazı içeren slaytlar sığması için yine de küçülebilir.",

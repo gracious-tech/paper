@@ -528,6 +528,7 @@
   "options.style.spacing": "Abstände",
   "options.style.spacing_compact": "Kompakt",
   "options.style.spacing_normal": "Normal",
+  "options.style.spacing_relaxed": "Locker",
   "options.style.spacing_spacious": "Großzügig",
   "options.style.story_min_font_size": "Mindestschriftgröße für Bildergeschichten",
   "options.style.story_min_font_size_note": "Folien mit viel Text können trotzdem kleiner werden, damit alles passt.",

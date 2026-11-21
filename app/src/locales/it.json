@@ -528,6 +528,7 @@
   "options.style.spacing": "Spaziatura",
   "options.style.spacing_compact": "Compatta",
   "options.style.spacing_normal": "Normale",
+  "options.style.spacing_relaxed": "Comoda",
   "options.style.spacing_spacious": "Ampia",
   "options.style.story_min_font_size": "Dimensione minima del testo per le storie illustrate",
   "options.style.story_min_font_size_note": "Le slide con molto testo possono comunque rimpicciolirsi per starci.",

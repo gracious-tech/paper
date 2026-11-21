@@ -528,6 +528,7 @@
   "options.style.spacing": "Интервалы",
   "options.style.spacing_compact": "Плотные",
   "options.style.spacing_normal": "Обычные",
+  "options.style.spacing_relaxed": "Свободные",
   "options.style.spacing_spacious": "Просторные",
   "options.style.story_min_font_size": "Минимальный размер шрифта в историях в картинках",
   "options.style.story_min_font_size_note": "Слайды с большим количеством текста всё равно могут уменьшиться, чтобы всё поместилось.",

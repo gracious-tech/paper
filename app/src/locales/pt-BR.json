@@ -528,6 +528,7 @@
   "options.style.spacing": "Espaçamento",
   "options.style.spacing_compact": "Compacto",
   "options.style.spacing_normal": "Normal",
+  "options.style.spacing_relaxed": "Confortável",
   "options.style.spacing_spacious": "Amplo",
   "options.style.story_min_font_size": "Tamanho mínimo da fonte nas histórias ilustradas",
   "options.style.story_min_font_size_note": "Slides com muito texto ainda podem ficar menores para caber.",

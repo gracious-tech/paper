@@ -48,6 +48,7 @@ const has_picture_story = computed(() => blue.content.some(item => item.type ===
 const spacing_items = computed(() => [
     {value: 'compact', title: t("options.style.spacing_compact")},
     {value: 'normal', title: t("options.style.spacing_normal")},
+    {value: 'relaxed', title: t("options.style.spacing_relaxed")},
     {value: 'spacious', title: t("options.style.spacing_spacious")},
 ])
 

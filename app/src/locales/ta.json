@@ -528,6 +528,7 @@
   "options.style.spacing": "இடைவெளி",
   "options.style.spacing_compact": "நெருக்கமாக",
   "options.style.spacing_normal": "இயல்பு",
+  "options.style.spacing_relaxed": "தளர்வாக",
   "options.style.spacing_spacious": "விசாலமாக",
   "options.style.story_min_font_size": "படக் கதைகளுக்கான குறைந்தபட்ச எழுத்துரு அளவு",
   "options.style.story_min_font_size_note": "அதிக உரை உள்ள ஸ்லைடுகள் பொருந்துவதற்காக இன்னும் சிறியதாகலாம்.",

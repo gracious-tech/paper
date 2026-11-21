@@ -1,6 +1,8 @@
 
 // Constants shared between the app and the server (single source so they can never drift)
 
+import type {Blueprint} from './types.js'
+
 
 // Version marker written onto designs/versions docs at create time, so future format changes
 // can branch on it when reading old docs (docs without the field are implicitly schema 1)
@@ -29,9 +31,11 @@ export const QUOTA_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
 
 
 // What each Blueprint.spacing choice scales the layout's vertical gaps by (see
-// TypographyConfig.spacing)
-export const SPACING_SCALE:Record<'compact'|'normal'|'spacious', number> = {
+// TypographyConfig.spacing). Spaced so a chapter divider's margins, rounded to half leadings, step
+// up by half a leading each choice (see gen_ch_divider in preamble.ts)
+export const SPACING_SCALE:Record<Blueprint['spacing'], number> = {
     compact: 0.75,
     normal: 1,
-    spacious: 1.5,
+    relaxed: 1.35,
+    spacious: 1.7,
 }

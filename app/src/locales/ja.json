@@ -528,6 +528,7 @@
   "options.style.spacing": "余白",
   "options.style.spacing_compact": "詰める",
   "options.style.spacing_normal": "標準",
+  "options.style.spacing_relaxed": "やや広め",
   "options.style.spacing_spacious": "ゆったり",
   "options.style.story_min_font_size": "絵物語の最小フォントサイズ",
   "options.style.story_min_font_size_note": "文章の多いスライドは、収まるようにさらに小さくなることがあります。",

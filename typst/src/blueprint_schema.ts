@@ -240,7 +240,7 @@ export function make_blueprint_schema(defaults:Blueprint):z.ZodType<Blueprint>{
         footnote_size: z.number().catch(defaults.footnote_size),
         line_height: z.number().catch(defaults.line_height),
         line_height2: z.number().catch(defaults.line_height2),
-        spacing: z.enum(['compact', 'normal', 'spacious']).catch(defaults.spacing),
+        spacing: z.enum(['compact', 'normal', 'relaxed', 'spacious']).catch(defaults.spacing),
         justify: z.boolean().nullable().catch(defaults.justify),
         hyphenate: z.boolean().catch(defaults.hyphenate),
         poetry_outdent: z.boolean().catch(defaults.poetry_outdent),

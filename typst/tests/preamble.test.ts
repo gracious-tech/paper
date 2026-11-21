@@ -266,7 +266,8 @@ describe('gen_preamble', () => {
                 return /above: if opening \{ 0pt \} else \{ ([\d.]+) \* /.exec(result)?.[1]
             }
             // Equal margins of whole or half leadings keep the baseline grid
-            expect([margins(0.75), margins(1), margins(1.5)]).toEqual(['1', '1.5', '2.5'])
+            expect([margins(0.75), margins(1), margins(1.35), margins(1.7)])
+                .toEqual(['1', '1.5', '2', '2.5'])
         })
 
         it('always defines a state-only #ch_quiet for the bilingual columns layout', () => {

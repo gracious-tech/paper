@@ -528,6 +528,7 @@
   "options.style.spacing": "ระยะห่าง",
   "options.style.spacing_compact": "กระชับ",
   "options.style.spacing_normal": "ปกติ",
+  "options.style.spacing_relaxed": "สบายตา",
   "options.style.spacing_spacious": "โปร่ง",
   "options.style.story_min_font_size": "ขนาดตัวอักษรเล็กสุดสำหรับเรื่องราวประกอบภาพ",
   "options.style.story_min_font_size_note": "สไลด์ที่มีข้อความมากอาจยังเล็กลงอีกเพื่อให้พอดี",

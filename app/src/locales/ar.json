@@ -528,6 +528,7 @@
   "options.style.spacing": "التباعد",
   "options.style.spacing_compact": "مضغوط",
   "options.style.spacing_normal": "عادي",
+  "options.style.spacing_relaxed": "مريح",
   "options.style.spacing_spacious": "واسع",
   "options.style.story_min_font_size": "أصغر حجم خط للقصص المصوّرة",
   "options.style.story_min_font_size_note": "قد تصغر الشرائح ذات النص الكثير أكثر لتتسع.",

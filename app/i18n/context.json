@@ -97,9 +97,10 @@
   "display.examples.print_professionally": "A small label above the first example printed by a printing company (bound and shipped), beside the label \"At home\" for the print-at-home ones (options.paper.service_home).",
   "editor.advanced.image_crop": "A checkbox in the advanced settings' Images section: when ticked, every image is cropped to fill the space the page gives it.",
   "editor.advanced.image_crop_note": "The hint under the \"Crop to fit\" checkbox (editor.advanced.image_crop): unticking it shows every image whole, uncropped.",
-  "options.style.spacing": "A three-way toggle in the Style options, under \"Line height\": how much empty space the book's layout leaves around headings, chapter breaks, passage titles and pictures (not between lines of text). Its choices are options.style.spacing_compact, _normal and _spacious.",
+  "options.style.spacing": "A three-way toggle in the Style options, under \"Line height\": how much empty space the book's layout leaves around headings, chapter breaks, passage titles and pictures (not between lines of text). Its choices are options.style.spacing_compact, _normal, _relaxed and _spacious.",
   "options.style.spacing_compact": "The tightest choice of options.style.spacing (\"Spacing\"): less empty space around headings and pictures, so the book takes fewer pages.",
   "options.style.spacing_normal": "The default, middle choice of options.style.spacing (\"Spacing\").",
+  "options.style.spacing_relaxed": "The choice of options.style.spacing (\"Spacing\") between normal and spacious: a little more empty space around headings and pictures than normal.",
   "options.style.spacing_spacious": "The roomiest choice of options.style.spacing (\"Spacing\"): more empty space around headings and pictures, so each section stands apart.",
   "editor.advanced.headings_align": "A toggle in the advanced settings' Headings section: whether the section headings within the Bible text sit at the start of the line (shown as \"Left\", or \"Right\" for a right-to-left Bible) or centred."
 }

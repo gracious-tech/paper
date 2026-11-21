@@ -528,6 +528,7 @@
   "options.style.spacing": "ফাঁকা জায়গা",
   "options.style.spacing_compact": "ঘন",
   "options.style.spacing_normal": "সাধারণ",
+  "options.style.spacing_relaxed": "খোলামেলা",
   "options.style.spacing_spacious": "প্রশস্ত",
   "options.style.story_min_font_size": "ছবির গল্পের জন্য সবচেয়ে ছোট ফন্টের আকার",
   "options.style.story_min_font_size_note": "বেশি লেখা থাকা স্লাইডে জায়গা মেলাতে লেখা আরও ছোট হতে পারে।",
