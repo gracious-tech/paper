@@ -6,8 +6,8 @@ import {default_bible} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
-import type {Blueprint, ContentPassage, ContentPassageImage, CoverBgImage, ImageCredit,
-    PictureStorySlide} from '@/services/types'
+import type {Blueprint, ContentPassage, ContentPassageImage, ContentTitle, CoverBgImage,
+    ImageCredit, PictureStorySlide} from '@/services/types'
 
 
 // The collection picture stories are illustrated from. The story helpers below each take the
@@ -430,22 +430,27 @@ function collection_image_ref(collection:string, image_id:string, credit:ImageCr
 }
 
 
-// An illustrated Bible's passages for one book: one per section of the book (in order, so the
-// whole book is printed), each with the style's picture for it where there is one. `title`
-// opens the book on its first section, and every later section that starts a chapter is titled
-// `chapter_title(chapter)` (e.g. "Chapter 2"); the others have no title of their own, since the
-// translation's text carries its own section headings. Empty for a book the collection doesn't
-// cover. `credits` (from fetch_image_credits) credits the pictures in the copyright statement
+// An illustrated Bible's content for one book: one passage per section of the book (in order, so
+// the whole book is printed), each with the style's picture for it where there is one. A book of
+// several sections opens on a title page of its own reading `title`, while a single section is
+// titled `title` itself, so either way the book opens on one title page. Every later section
+// that starts a chapter is titled `chapter_title(chapter)` (e.g. "Chapter 2"); the others have
+// no title of their own, since the translation's text carries its own section headings. Empty
+// for a book the collection doesn't cover. `credits` (from fetch_image_credits) credits the
+// pictures in the copyright statement
 export function illustrated_book_passages(book:string, title:string,
         chapter_title:(chapter:number) => string, style:string,
-        sections:CollectionSection[], credits:Record<string, ImageCredit>):ContentPassage[] {
-    return sections
+        sections:CollectionSection[], credits:Record<string, ImageCredit>,
+        ):(ContentTitle|ContentPassage)[] {
+    const book_sections = sections
         .filter(section => section.book === book)
         .sort(section_canonical_cmp)
-        .map((section, index) => {
+    const own_page = book_sections.length > 1
+    const passages = book_sections
+        .map((section, index):ContentPassage => {
             const image_id = section.chosen[style]?.image_id
-            // The book's name, a chapter's title, or none
-            const section_title = index === 0 ? title
+            // The book's name (unless its own title page carries it), a chapter's title, or none
+            const section_title = index === 0 ? (own_page ? '' : title)
                 : section.start_verse === 1 ? chapter_title(section.start_chapter) : ''
             return {
                 type: 'passage',
@@ -461,6 +466,11 @@ export function illustrated_book_passages(book:string, title:string,
                 image: image_id ? collection_image_ref(style, image_id, credits[style]) : null,
             }
         })
+    if (!own_page){
+        return passages
+    }
+    return [{type: 'title', id: generate_token(), title, title_subtitle: '', title_icon: null},
+        ...passages]
 }
 
 

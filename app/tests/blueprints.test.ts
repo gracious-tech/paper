@@ -579,6 +579,13 @@ describe('get_passages and default_title', () => {
             .toContain('eng_bsb:tit')
     })
 
+    it('takes a title page heading the first passage', () => {
+        // As an illustrated Bible opens a book of several sections, whatever pages come before
+        expect(default_title(make_blueprint({name: '', content: [make_custom('c1'),
+            make_title('t1', ' Mark '), make_passage('p1', {book: 'mrk', title: ''})],
+        }))).toBe('Mark')
+    })
+
     it('is empty with no name and no passages', () => {
         expect(default_title(make_blueprint({name: '', content: []}))).toBe('')
     })

@@ -1003,12 +1003,14 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   collection's `sections.json` lists for a book into its own passage, with that style's chosen
   image where it has one. Sections come only from `sections.json`, a fixed breakdown whatever
   translation prints them, which lists each covered book whole; a section the style can't
-  illustrate is still printed, unpictured. Each book's first section is titled by the book's name
-  (so `passage_title: 'titlepage'` gives it a title page and `default_title()` names the cover by
-  it), each later section that starts a chapter by the document string `doc.chapter` ("Chapter
-  2", in the book's language, so it gets a title page too, and the preset hides chapter numbers),
-  the rest `''`, since the translation's text has its own section headings. The books step
-  offers only the books the style illustrates (`fetch_illustration_styles()`)
+  illustrate is still printed, unpictured. A book of several sections opens on a title item of
+  its own reading the book's name, its first section untitled; a book of one section has that
+  section titled by the name instead (so `passage_title: 'titlepage'` gives it the title page).
+  Either way `default_title()` names the cover by it. Each later section that starts a chapter
+  is titled by the document string `doc.chapter` ("Chapter 2", in the book's language, so it
+  gets a title page too, and the preset hides chapter numbers), the rest `''`, since the
+  translation's text has its own section headings. The books step offers only the books the
+  style illustrates (`fetch_illustration_styles()`)
 - **An image's shape is the design's `image_ratio`, applied in Typst at layout time.** Every image
   is sized through the preamble's two helpers, never by the generators directly, since an image's
   shape is only known once Typst reads it. A passage's image and a picture-story slide's image

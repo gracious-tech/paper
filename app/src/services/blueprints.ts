@@ -581,9 +581,10 @@ export function get_passages(blueprint:Blueprint):ContentPassage[]{
 // not owned — the cover that displays it keeps its own copy from then on
 export function default_title(blueprint:Blueprint):string{
     const name = blueprint.name.trim()
-    const first = blueprint.content.find((item):item is ContentPassage|ContentPictureStory => {
+    const first_index = blueprint.content.findIndex(item => {
         return item.type === 'passage' || item.type === 'picture_story'
     })
+    const first = blueprint.content[first_index] as ContentPassage|ContentPictureStory|undefined
     if (name || !first){
         return name
     }
@@ -596,9 +597,14 @@ export function default_title(blueprint:Blueprint):string{
             book => content.collection.reference_to_string(new PassageReference({book}),
                 blueprint.bibles[0]))
     }
+    // A title page heading the first passage names it (an illustrated Bible opens a book of
+    // several sections on one, its first section's reference being only the section's)
+    const heading = blueprint.content[first_index - 1]
+    if (heading?.type === 'title' && heading.title.trim()){
+        return heading.title.trim()
+    }
     // A passage the user has titled is named by that title, as gen_name_auto() names the design
-    // (an illustrated Bible's first section is titled by its book, its reference being only the
-    // section's)
+    // (as is an illustrated Bible's book of a single section)
     if (first.title?.trim()){
         return first.title.trim()
     }
