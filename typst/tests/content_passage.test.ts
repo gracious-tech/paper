@@ -1,7 +1,8 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {gen_passage, passage_columns, max_chapter_in_content} from '../src/content_passage.js'
+import {gen_passage, inline_chapter_numbers, passage_columns, max_chapter_in_content}
+    from '../src/content_passage.js'
 import {CHAPTER_HEADING_LEVEL, SECTION_HEADING_LEVELS} from '../src/helpers.js'
 import {gen_locale_args} from '../src/lang.js'
 import {make_passage, make_title, TEST_PAGE, TEST_PAGE_BLEED} from './fixtures.js'
@@ -767,5 +768,39 @@ describe('max_chapter_in_content', () => {
         expect(max_chapter_in_content([make_passage({
             bibles: [{content: '#ch(3)a'}, {content: '#ch(4)b'}],
         })])).toBe(4)
+    })
+})
+
+
+describe('inline_chapter_numbers', () => {
+
+    it('moves the number onto verse 1, flush when it opens a paragraph after prose', () => {
+        expect(inline_chapter_numbers('#vn(9)End.\n\n#ch(2)\n\n#vn(1)Start.'))
+            .toBe('#vn(9)End.\n\n#ch_quiet(2)\n\n#ch_inline(2, flush: true)Start.')
+        // The blank line may fall before the marker rather than after it
+        expect(inline_chapter_numbers('End.\n\n#ch(2)#vn(1)Start.'))
+            .toBe('End.\n\n#ch_quiet(2)#ch_inline(2, flush: true)Start.')
+    })
+
+    it('goes below headings, unindented, as at the top of a passage', () => {
+        expect(inline_chapter_numbers('End.\n\n#ch(2)\n\n== Title\n\n#vn(1)Start.'))
+            .toBe('End.\n\n#ch_quiet(2)\n\n== Title\n\n#ch_inline(2)Start.')
+        expect(inline_chapter_numbers('#ch(1)\n\n#vn(1)Start.'))
+            .toBe('#ch_quiet(1)\n\n#ch_inline(1)Start.')
+    })
+
+    it('is not flushed inside poetry, after a block, or mid-paragraph', () => {
+        expect(inline_chapter_numbers('End.\n\n#ch(2)\n\n#q(1)[#vn(1)Line]'))
+            .toBe('End.\n\n#ch_quiet(2)\n\n#q(1)[#ch_inline(2)Line]')
+        expect(inline_chapter_numbers('#q(1)[#vn(9)Line]\n\n#ch(2)\n\n#vn(1)Start.'))
+            .toBe('#q(1)[#vn(9)Line]\n\n#ch_quiet(2)\n\n#ch_inline(2)Start.')
+        expect(inline_chapter_numbers('End. #ch(2)#vn(1)Start.'))
+            .toBe('End. #ch_quiet(2)#ch_inline(2)Start.')
+    })
+
+    it('keeps the number of a later opening verse, and leaves quieted markers alone', () => {
+        expect(inline_chapter_numbers('#ch(2)#vn(3)Start.')).toBe('#ch_quiet(2)#ch_inline(2)#vn(3)Start.')
+        expect(inline_chapter_numbers('#ch_quiet(1)#vn(1)Start. #vn(2)More.'))
+            .toBe('#ch_quiet(1)#vn(1)Start. #vn(2)More.')
     })
 })

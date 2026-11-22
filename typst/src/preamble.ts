@@ -551,6 +551,24 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
         const look = features.show_chapters_style === 'pill' ? 'pill' : 'rules'
         chapter = `${gen_ch_divider(leading, typography.spacing, look)}`
             + `\n${gen_ch_divider_binding('ch', running.chapter)}`
+    } else if (features.show_chapters_style === 'inline') {
+        // The number opens the chapter's first verse, after any headings, in place of verse 1's
+        // own number. #ch only advances the running chapter: the generator moves the drawing
+        // onto that verse as #ch_inline (see inline_chapter_numbers in content_passage.ts), so
+        // no verse has to check at compile time whether a chapter just opened.
+        //
+        // Larger than the text but adding no height: `show par` zeroes every glyph's edges in a
+        // paragraph, so the number overhangs its line without opening it. Its baseline drops by
+        // half its extra height, so it overhangs the line's capitals equally above and below:
+        // figures are about 0.7em tall, so half of the extra 0.8em is ~0.28em of the text, or
+        // 0.16em of the number's own size (a positive baseline moves text down). Much past 1.8em
+        // it would start to meet the neighbouring lines. A fixed gap rather than a space keeps
+        // justification from stretching it. `flush` cancels the paragraph's first-line indent
+        // (the 1.5em set below) where a chapter opens a paragraph that follows another, so the
+        // number starts at the margin as it does under a heading
+        chapter = `#let ch(n, ..rest) = ${running.chapter}.update(n)
+#let ch_inline(n, flush: false) = [#if flush { h(-1.5em) }#text(size: 1.8em, weight: "bold",
+    baseline: 0.16em, str(n))#h(0.3em)]`
     } else if (features.show_chapters_style === 'float') {
         // Large numeral placed in the margin at the start of the line (the left margin, or the
         // right in RTL text), its inner edge aligned to the text (not wrapped by it — Typst has

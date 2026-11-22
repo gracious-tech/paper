@@ -413,8 +413,9 @@ const gutter_amount = computed(() => {
 const chapter_styles = computed(() => [
     {value: 'divider', title: t("editor.advanced.divider")},
     {value: 'pill', title: t("editor.advanced.badge")},
+    {value: 'inline', title: t("editor.advanced.inline_number")},
     {value: 'float', title: t("editor.advanced.margin_number")},
-    {value: 'heading', title: t("editor.advanced.heading_chapter", {n: 2})},
+    {value: 'heading', title: t("editor.advanced.chapter_heading")},
 ] as const)
 
 

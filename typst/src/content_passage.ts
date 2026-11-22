@@ -17,7 +17,7 @@ import type {ImageStyle, PageConfig, TypstContentItem, TypstPassage, TypstPassag
 // is: the bilingual columns layout, where it would otherwise draw once inside each translation's
 // cell (see gen_multi_bible_grids), and two-column passages, which have no margin for the 'float'
 // style's numeral (see gen_passage_inner)
-export type ChapterStyle = 'divider' | 'pill' | 'float' | 'heading' | 'none'
+export type ChapterStyle = 'divider' | 'pill' | 'inline' | 'float' | 'heading' | 'none'
 
 
 // The chapter marker the USX->Typst converter emits at each chapter's opening verse
@@ -412,8 +412,9 @@ function gen_passage_inner(
         }
         // Only worth rewriting when headings actually render — with them hidden the flag would
         // be set and never consumed, and could then flatten the first heading of a later passage
+        const body = chapter_style === 'inline' ? inline_chapter_numbers(content) : content
         lines.push(mark_opening_chapter_marker(
-            passage.show_headings ? tighten_chapter_before_heading(content) : content))
+            passage.show_headings ? tighten_chapter_before_heading(body) : body))
     }
 
     return lines.join('\n')
@@ -702,7 +703,9 @@ function gen_multi_bible_grids(
         // alone it renders twice — once per column. For the divider styles, quiet both in-cell
         // markers and draw one divider across the full grid width instead; for the 'float'
         // (margin number) style, keep the primary translation's numeral and quiet the second's
-        // (it would otherwise land in the column gutter). 'heading' and 'none' are left as-is.
+        // (it would otherwise land in the column gutter); for the 'inline' style, each
+        // translation opens its own first verse with the number. 'heading' and 'none' are left
+        // as-is.
         let cell_a = a
         let cell_b = b
         let full_divider = ''
@@ -718,6 +721,9 @@ function gen_multi_bible_grids(
             }
         } else if (chapter_style === 'float') {
             cell_b = quiet_chapter_markers(b)
+        } else if (chapter_style === 'inline') {
+            cell_a = inline_chapter_numbers(a)
+            cell_b = inline_chapter_numbers(b)
         }
 
         // A chapter marker left in a cell (no full-width divider drawn for this row) that is
@@ -772,6 +778,38 @@ function tighten_chapter_before_heading(markup:string):string {
 // bilingual columns layout draws the marker itself rather than once per translation cell
 function quiet_chapter_markers(markup:string):string {
     return markup.replace(CH_MARKER, '#ch_quiet($1)')
+}
+
+
+// Markup lines that open a block of their own (headings, poetry and list entries, centred and
+// right-aligned lines), after which Typst doesn't indent the next paragraph's first line
+const BLOCK_LINE = /^\s*(={1,6}\s|#(q|qm|li|lim|qc|qr)\()/
+
+
+// For the 'inline' chapter style: move each drawn chapter marker's number onto the chapter's
+// first verse, past any headings or a psalm's title, as #ch_inline (see preamble.ts). The marker
+// becomes the state-only #ch_quiet, and verse 1's own number is dropped since the chapter's takes
+// its place; a chapter opening on a later verse keeps that verse's number after it. Markers
+// already quieted (a passage's own opening chapter, unless chapter_first) are left alone, so
+// that verse keeps its ordinary number.
+//
+// The number is drawn flush at the margin wherever its verse opens a paragraph that Typst would
+// indent, i.e. a prose paragraph straight after another one. Under a heading, at the top of a
+// passage or grid cell, or inside a poetry line nothing is indented, so nothing is cancelled
+export function inline_chapter_numbers(markup:string):string {
+    return markup.replace(/#ch\((\d+)\)([\s\S]*?)#vn\((\d+)\)/g,
+            (_whole, chapter:string, between:string, verse:string, offset:number) => {
+        const before = markup.slice(0, offset).trimEnd()
+        const last_line = before.slice(before.lastIndexOf('\n') + 1)
+        // Nothing but whitespace from the previous content to the verse, a blank line included
+        // (either side of the marker): the verse opens a paragraph of its own
+        const gap = markup.slice(before.length, offset) + between
+        const indented = before !== '' && !gap.trim() && /\n\s*\n/.test(gap)
+            && !BLOCK_LINE.test(last_line)
+        const flush = indented ? ', flush: true' : ''
+        const verse_mark = verse === '1' ? '' : `#vn(${verse})`
+        return `#ch_quiet(${chapter})${between}#ch_inline(${chapter}${flush})${verse_mark}`
+    })
 }
 
 

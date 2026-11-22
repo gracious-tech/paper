@@ -24,6 +24,9 @@ svg(viewBox='0 0 160 90' class='chapter-thumb' role='img' :aria-label='label')
     template(v-else-if='style_id === "float"')
         text(x='33' y='43' class='num big') 2
 
+    template(v-else-if='style_id === "inline"')
+        text(x='14' y='28.5' class='num lead') 2
+
     template(v-else)
         text(x='14' y='37' class='heading') {{ label }}
 
@@ -40,7 +43,7 @@ import {computed} from 'vue'
 
 
 const props = defineProps<{
-    style_id:'divider'|'pill'|'float'|'heading'
+    style_id:'divider'|'pill'|'inline'|'float'|'heading'
     label:string  // The heading style's "Chapter 2", in the language the book prints in
 }>()
 
@@ -63,14 +66,22 @@ function bars(top:number, count:number, x = 14, last_width = 70):Bar[] {
 }
 
 
-// The margin number hangs in a wider left margin beside the text, so its chapter follows straight
-// on with no break of its own; every other style takes a line between the chapters for its marker
+// The margin and inline numbers take no line of their own, so their chapter follows straight on:
+// the margin number hangs in a wider left margin beside the text, the inline one opens its first
+// line. Every other style takes a line between the chapters for its marker
 const is_float = computed(() => props.style_id === 'float')
 const left = computed(() => is_float.value ? 38 : 14)
 const before = computed(() => bars(8, 2, left.value, 60))
-const after = computed(() => is_float.value
-    ? bars(26, 7, left.value, 70)
-    : bars(props.style_id === 'heading' ? 47 : 49, 4, left.value, 90))
+const after = computed(() => {
+    if (is_float.value){
+        return bars(26, 7, left.value, 70)
+    }
+    if (props.style_id === 'inline'){
+        const lines = bars(26, 7, left.value, 70)
+        return [{...lines[0]!, x: 25, width: 121}, ...lines.slice(1)]
+    }
+    return bars(props.style_id === 'heading' ? 47 : 49, 4, left.value, 90)
+})
 
 </script>
 
@@ -112,6 +123,12 @@ const after = computed(() => is_float.value
 .big
     font-size: 24px
     text-anchor: end
+    dominant-baseline: auto
+
+//- Sits on its line's baseline, opening the line
+.lead
+    font-size: 11px
+    text-anchor: start
     dominant-baseline: auto
 
 .heading

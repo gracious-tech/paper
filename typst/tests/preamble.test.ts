@@ -276,6 +276,18 @@ describe('gen_preamble', () => {
             expect(result).toContain('[#rule#pill#rule]')
         })
 
+        it('generates inline chapter style: #ch only tracks, #ch_inline draws', () => {
+            const result = gen_preamble(make_request({
+                features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: 'inline'},
+            }))
+            expect(result).toContain('#let ch(n, ..rest) = state("running-chapter", 0).update(n)')
+            expect(result).toContain('#let ch_inline(n, flush: false) =')
+            // Cancels exactly the paragraph's first-line indent
+            expect(result).toContain('h(-1.5em)')
+            expect(result).toContain('first-line-indent: (amount: 1.5em')
+            expect(result).toContain('#let ch_tight(n, ..rest) = ch(n)')
+        })
+
         it('scales the divider\'s margins with the spacing, in half leadings', () => {
             const margins = (spacing:number) => {
                 const result = gen_preamble(make_request({
