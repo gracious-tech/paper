@@ -416,6 +416,14 @@ describe('content_preview', () => {
         expect(preview).toContain(', ')
     })
 
+    it('caps the listed references at max, counting the rest', () => {
+        const items = books_ordered.slice(0, 12).map((book, i) => make_passage(`p${i}`, {book}))
+        const preview = content_preview(items, 'eng_bsb', 10)
+        expect(preview.split(', ')).toHaveLength(11)
+        expect(preview).toMatch(/, … \(\+2\)$/)
+        expect(content_preview(items.slice(0, 10), 'eng_bsb', 10)).not.toContain('…')
+    })
+
     it('labels a fully custom picture story', () => {
         expect(content_preview([make_story('s1', [null])], 'eng_bsb')).toBe('Custom text')
     })

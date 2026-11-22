@@ -56,7 +56,8 @@ const type_summary = computed(() => {
     return type ? wizard_type_label(type, t).label : ''
 })
 
-const books_summary = computed(() => content_preview(blue.content))
+// Capped so a long selection (e.g. most of a testament) doesn't fill the sidebar
+const books_summary = computed(() => content_preview(blue.content, blue.bibles[0], 10))
 
 const bibles_summary = computed(() => {
     return blue.bibles.map(id => {

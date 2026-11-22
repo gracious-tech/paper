@@ -433,8 +433,9 @@ function is_whole_book(item:ContentItem):item is ContentPassage{
 // they're not what a user scans for when picking a design. Picture stories collapse to a single
 // reference spanning their first to last referenced passage, or "Custom text" if they reference
 // none at all. Whole-book passages that together cover an entire testament (or the whole canon)
-// collapse further into a single "OT"/"NT"/"Whole bible" label rather than listing every book
-export function content_preview(items:ContentItem[], bible=blue.bibles[0]):string{
+// collapse further into a single "OT"/"NT"/"Whole bible" label rather than listing every book.
+// `max` caps how many references are listed, ending with "… (+N)" for the rest
+export function content_preview(items:ContentItem[], bible=blue.bibles[0], max=Infinity):string{
     const whole_books = new Set(items.filter(is_whole_book).map(item => item.book))
     const ot_ids = books_ordered.slice(0, 39)
     const nt_ids = books_ordered.slice(39)
@@ -470,6 +471,9 @@ export function content_preview(items:ContentItem[], bible=blue.bibles[0]):strin
             parts.push(picture_story_reference(item, bible, abbreviate)
                 ?? translate('svc.blueprint.custom_text'))
         }
+    }
+    if (parts.length > max){
+        return `${parts.slice(0, max).join(', ')}, … (+${parts.length - max})`
     }
     return parts.join(', ')
 }
