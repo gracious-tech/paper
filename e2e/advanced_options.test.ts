@@ -61,15 +61,20 @@ test('margins convert between units, and the title page and chapter settings', a
     await click_button(panel, 'Either side')
     await expect.poll(async () => (await stored(design_id))['titlepage_always']).toBe(null)
 
-    // The title-page frame is picked by its corner, one tile per bookcover border, then none
-    const frames = panel.locator('.frames .frame')
+    // The title-page frame is picked from a menu by its corner, one tile per bookcover border,
+    // then removed with "None" (the menu is teleported out of the panel, so found on the page)
+    const frame_btn = panel.locator('.frame-btn')
+    const frames = page.locator('.frame-menu .frame')
+    await frame_btn.click()
     await expect(frames).toHaveCount(BORDER_IDS.length)
     await frames.nth(BORDER_IDS.indexOf('deco')).click()
     await expect.poll(async () => (await stored(design_id))['titlepage_frame']).toBe('deco')
-    await expect(panel.locator('.frames .frame.active')).toHaveCount(1)
-    await panel.locator('.frames .none').click()
+    await expect(frame_btn.locator('.thumb')).toBeVisible()
+    await frame_btn.click()
+    await expect(page.locator('.frame-menu .frame.active')).toHaveCount(1)
+    await page.locator('.frame-menu .none').click()
     await expect.poll(async () => (await stored(design_id))['titlepage_frame']).toBe(null)
-    await expect(panel.locator('.frames .none.active')).toBeVisible()
+    await expect(frame_btn.locator('.thumb')).toBeHidden()
 
     // The margin number can't hang beside a second column, which the style says when chosen
     await panel.getByLabel('Style', {exact: true}).click({force: true})

@@ -130,28 +130,42 @@ v-card-text(class='overflow-y-auto')
 
     h2 {{$t("editor.advanced.title_pages")}}
 
-    div.frames(class='mb-6')
-        div.none(@click='blue.titlepage_frame = null'
-            :class='{active: blue.titlepage_frame === null}') {{$t("common.none")}}
-        div.frame(v-for='frame of frame_items' :key='frame.id' @click='frame.click'
-            :class='{active: blue.titlepage_frame === frame.id}')
-            div.thumb(:style='frame.style')
+    //- The chosen frame as a tile the size of the menu's, opening a grid of every frame plus
+    //- "None" to remove it, with the frame's colour beside it
+    div.frame-field(class='mb-6')
+        label.frame-label {{$t("editor.advanced.frame")}}
+        div.frame-row
+            v-menu(location='bottom start')
+                template(#activator='{props}')
+                    button.frame-btn(v-bind='props' type='button'
+                            :aria-label='$t("editor.advanced.frame")')
+                        div.thumb(v-if='selected_frame' :style='selected_frame.style')
+                        span(v-else) {{$t("common.none")}}
+                        span.chevron
+                            AppIcon(name='expand_more')
+                v-card.frame-menu
+                    div.frames
+                        button.none(type='button' @click='blue.titlepage_frame = null'
+                            :class='{active: blue.titlepage_frame === null}') {{$t("common.none")}}
+                        button.frame(v-for='frame of frame_items' :key='frame.id' type='button'
+                            :title='frame.id' @click='blue.titlepage_frame = frame.id'
+                            :class='{active: blue.titlepage_frame === frame.id}')
+                            div.thumb(:style='frame.style')
+            AppColor(v-model='blue.titlepage_color_frame' :label='$t("editor.advanced.frame_color")')
 
     AppFontSelect(v-model='blue.titlepage_font' :label='$t("editor.advanced.titlepage_font")' auto
         example='title' class='mb-4')
-
-    div(class='mb-4')
-        AppColor(v-model='blue.titlepage_color_text' :label='$t("editor.advanced.text_color_label")')
-    div(class='mb-4')
-        AppColor(v-model='blue.titlepage_color_icon' :label='$t("editor.advanced.icon_color")')
-    div(class='mb-4')
-        AppColor(v-model='blue.titlepage_color_frame' :label='$t("editor.advanced.frame_color")')
 
     v-slider(v-model='blue.titlepage_text_size' :label='$t("editor.advanced.text_size")' :min='0.5' :max='2'
         :step='0.1' thumb-label class='my-4')
 
     v-slider(v-model='blue.titlepage_icon_size' :label='$t("common.icon_size")' :min='0.4' :max='2'
         :step='0.1' thumb-label class='my-4')
+
+    div(class='mb-4')
+        AppColor(v-model='blue.titlepage_color_text' :label='$t("editor.advanced.text_color_label")')
+    div(class='mb-4')
+        AppColor(v-model='blue.titlepage_color_icon' :label='$t("editor.advanced.icon_color")')
 
     AppOptionToggle(v-model='titlepage_always' :label='$t("editor.advanced.titlepage_side")'
         :items='titlepage_always_items' class='my-6')
@@ -412,10 +426,13 @@ const frame_items = computed(() => BORDER_IDS.map(id => ({
         backgroundColor: blue.titlepage_color_frame ?? '#000000',
         maskImage: `url(${BORDER_THUMBNAILS[id]})`,
     },
-    click(){
-        blue.titlepage_frame = id
-    },
 })))
+
+
+// The chosen frame's swatch, shown on the button that opens the picker (undefined when none)
+const selected_frame = computed(() => {
+    return frame_items.value.find(frame => frame.id === blue.titlepage_frame)
+})
 
 
 // Wrap titlepage_always so the toggle can use string values (null isn't a valid option value)
@@ -457,35 +474,97 @@ h2
     margin-top: 8px
 
 
-.frames
+//- A frame's corner thumbnail, painted in the frame colour through its mask
+.thumb
+    mask-size: contain
+    mask-repeat: no-repeat
+    mask-position: center
+
+
+//- Caption above the tile, styled as IconField's
+.frame-label
+    display: block
+    font-size: 0.75rem
+    font-weight: 600
+    margin-bottom: 6px
+
+
+//- The frame's tile with its colour field beside it (wrapping under it if too narrow)
+.frame-row
     display: flex
+    align-items: center
     flex-wrap: wrap
+    gap: 16px 24px
 
-    .frame, .none
-        width: 90px
-        height: 90px
-        cursor: pointer
-        margin: 6px
 
-        &:hover
-            outline: 1px solid rgb(var(--v-theme-primary), 0.3)
+//- The chosen frame: a tile the menu's size (its thumb drawn just as large), with a dropdown
+//- badge in its corner so it reads as opening a choice
+.frame-btn
+    position: relative
+    display: flex
+    justify-content: center
+    align-items: center
+    width: 72px
+    height: 72px
+    padding: 9px
+    border-radius: 6px
+    border: thin solid rgb(var(--v-theme-on-surface), 0.22)
+    background: none
+    cursor: pointer
 
-        &.active
-            outline: 2px solid rgb(var(--v-theme-secondary))
+    &:hover
+        background: rgb(var(--v-theme-on-surface), 0.06)
 
-    .frame
-        padding: 6px
+    .thumb
+        width: 100%
+        height: 100%
 
-        .thumb
+    .chevron
+        position: absolute
+        bottom: -8px
+        inset-inline-end: -8px
+        display: flex
+        width: 22px
+        height: 22px
+        border-radius: 50%
+        border: thin solid rgb(var(--v-theme-on-surface), 0.22)
+        background: rgb(var(--v-theme-surface))
+
+        :deep(.icon)
             width: 100%
             height: 100%
-            mask-size: contain
-            mask-repeat: no-repeat
-            mask-position: center
 
-    .none
-        display: inline-flex
-        justify-content: center
-        align-items: center
+
+//- Menu content is teleported but keeps this component's scope attribute, so styles apply
+.frame-menu
+    padding: 8px
+    overflow-y: auto
+    max-height: min(560px, 70dvh)
+
+    .frames
+        display: grid
+        grid-template-columns: repeat(4, 1fr)
+        gap: 8px
+        width: min(500px, 85vw)
+
+        .frame, .none
+            aspect-ratio: 1
+            border-radius: 6px
+            border: 2px solid transparent
+            background: none
+            cursor: pointer
+
+            &:hover
+                background: rgb(var(--v-theme-on-surface), 0.06)
+
+            &.active
+                border-color: rgb(var(--v-theme-secondary))
+
+        .frame
+            padding: 8px
+
+            .thumb
+                width: 100%
+                height: 100%
 
 </style>
