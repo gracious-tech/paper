@@ -2,7 +2,8 @@
 import {escape_typst_str} from 'typst-utils'
 
 import {CHAPTER_HEADING_LEVEL, LARGE_POETRY, LOTS_OF_POETRY, SECTION_HEADING_LEVELS, TITLE_MARKER,
-    escape_typst, escape_svg_for_typst, gen_fitted_image, parse_unit} from './helpers.js'
+    escape_typst, escape_svg_for_typst, gen_fitted_image, is_divider_style, parse_unit}
+    from './helpers.js'
 import {build_aligned_rows} from './bilingual.js'
 import {gen_detected_dir_arg} from './lang.js'
 import {bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
@@ -16,7 +17,7 @@ import type {ImageStyle, PageConfig, TypstContentItem, TypstPassage, TypstPassag
 // is: the bilingual columns layout, where it would otherwise draw once inside each translation's
 // cell (see gen_multi_bible_grids), and two-column passages, which have no margin for the 'float'
 // style's numeral (see gen_passage_inner)
-export type ChapterStyle = 'divider' | 'float' | 'heading' | 'none'
+export type ChapterStyle = 'divider' | 'pill' | 'float' | 'heading' | 'none'
 
 
 // The chapter marker the USX->Typst converter emits at each chapter's opening verse
@@ -488,7 +489,7 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     //   - "heading-tight": the heading has something directly above it that already provides the
     //     gap — it either opens the passage (see gen_passage_inner), where the space above is the
     //     passage title's bottom margin or the top of a page column (a gap would drop the heading
-    //     a line below the second column's first line), or it follows a 'divider'-style chapter
+    //     a line below the second column's first line), or it follows a divider-style chapter
     //     marker, whose divider carries its own line's gap beneath it (see #ch_tight in
     //     preamble.ts). A heading at a later column top doesn't need this: `sticky` moves it to
     //     the next column and leaves the `v()` behind at the foot of the previous one.
@@ -698,14 +699,14 @@ function gen_multi_bible_grids(
         const b_heading = passage.show_headings && HEADING_FIRST.test(b)
 
         // The chapter marker sits in the pre-rendered markup of *both* translations, so left
-        // alone it renders twice — once per column. For the 'divider' style, quiet both in-cell
+        // alone it renders twice — once per column. For the divider styles, quiet both in-cell
         // markers and draw one divider across the full grid width instead; for the 'float'
         // (margin number) style, keep the primary translation's numeral and quiet the second's
         // (it would otherwise land in the column gutter). 'heading' and 'none' are left as-is.
         let cell_a = a
         let cell_b = b
         let full_divider = ''
-        if (chapter_style === 'divider') {
+        if (is_divider_style(chapter_style)) {
             // The primary translation's boundaries drive the split, so its chunk carries the
             // #ch on every chapter-opening row; fall back to the second's just in case
             const match = /#ch\((\d+)\)/.exec(a) ?? /#ch\((\d+)\)/.exec(b)

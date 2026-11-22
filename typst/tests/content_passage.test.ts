@@ -399,6 +399,13 @@ describe('gen_passage', () => {
                 true, '', LINE_HEIGHT2, chapter_first)
         }
 
+        it('pill style: one full-width divider per chapter, like the divider style', () => {
+            const result = bilingual_chapters('pill')
+            expect((result.match(/#ch_divider\(/g) ?? []).length).toBe(1)
+            expect(result).toContain('#ch_divider(2)')
+            expect(result).not.toMatch(/#ch\(\d+\)/)
+        })
+
         it('divider style: one full-width divider per chapter, no in-cell markers', () => {
             const result = bilingual_chapters('divider')
             // A single divider drawn at grid width for chapter 2 (the opening chapter's is quieted)

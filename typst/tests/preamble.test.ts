@@ -247,8 +247,9 @@ describe('gen_preamble', () => {
             // Every chapter draws one, chapter 1 included
             expect(result).toContain('    ch_divider(n, opening: opening)\n')
             expect(result).not.toContain('if n > 1')
-            // Tapered rules drawn as polygons in the text's colour, either side of a bold number
-            expect(result).toContain('polygon(fill: text.fill')
+            // Plain rules in the text's colour either side of a bold number
+            expect(result).toContain('line(length: 2.6em, stroke: 0.8pt + text.fill)')
+            expect(result).toContain('[#rule#h(0.3em)#str(n)#h(0.3em)#rule]')
             expect(result).toContain('weight: "bold"')
             // The visual is factored out so the bilingual columns layout can draw it once at
             // full grid width (see gen_multi_bible_grids)
@@ -257,6 +258,22 @@ describe('gen_preamble', () => {
             const divider_source = result.slice(
                 result.indexOf('#let ch_divider(n, opening: false)'), result.indexOf('#let vn(n, ..rest)'))
             expect(divider_source).not.toContain('font:')
+        })
+
+        it('generates pill chapter style as a divider with the number in a solid pill', () => {
+            const result = gen_preamble(make_request({
+                features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: 'pill'},
+            }))
+            // Laid out as a divider, #ch_tight included
+            expect(result).toContain('#let ch_divider(n, opening: false) =')
+            expect(result).toContain('    ch_divider(n, opening: opening)\n')
+            expect(result).toContain('#let ch_tight(n, ..rest) = {')
+            // A pill in the text's colour with the number knocked out of it, and the rules
+            // running straight out of its sides
+            expect(result).toContain('radius: h / 2, fill: text.fill')
+            expect(result).toContain('fill: white')
+            expect(result).toContain('line(length: 2.6em, stroke: 0.8pt + text.fill)')
+            expect(result).toContain('[#rule#pill#rule]')
         })
 
         it('scales the divider\'s margins with the spacing, in half leadings', () => {

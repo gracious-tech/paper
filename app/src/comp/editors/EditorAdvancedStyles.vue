@@ -104,7 +104,16 @@ v-card-text(class='overflow-y-auto')
 
     v-select(v-model='blue.show_chapters_style' :items='chapter_styles'
         :disabled='!blue.show_chapters' :label='$t("common.style")' variant='outlined'
-        :hint='chapter_style_hint' persistent-hint)
+        :hint='chapter_style_hint' persistent-hint class='chapter-style-select')
+        template(#selection='{item}')
+            div(class='chapter-style-selection')
+                ChapterStyleThumb(:style_id='item.value' :label='chapter_heading_sample')
+                span {{ item.title }}
+        template(#item='{internalItem: item, props: item_props}')
+            v-list-item(v-bind='item_props')
+                template(#prepend)
+                    ChapterStyleThumb(:style_id='item.raw.value' :label='chapter_heading_sample'
+                        class='me-4')
 
     v-checkbox(v-model='blue.show_chapters_first' :disabled='!blue.show_chapters'
         :label='$t("editor.advanced.chapter_first")' class='mt-4' hide-details)
@@ -234,13 +243,14 @@ v-card-text(class='overflow-y-auto')
 
 import {computed} from 'vue'
 import {useI18n} from '@/services/i18n'
-import {resolve_binding_gutter} from 'paper-bible-typst'
+import {doc_language, doc_translator, resolve_binding_gutter} from 'paper-bible-typst'
 import {BORDER_IDS} from 'bookcover-core'
 import {BORDER_THUMBNAILS} from 'bookcover-core/border-thumbnails'
 
 import {blue, state, page_count_guess, supports_wj} from '@/services/state'
 import {content} from '@/services/content'
 import {unit_label} from '@/services/blueprints'
+import ChapterStyleThumb from './assets/ChapterStyleThumb.vue'
 
 import type {LineRuling} from 'paper-bible-typst'
 
@@ -399,12 +409,19 @@ const gutter_amount = computed(() => {
 })
 
 
-// Chapter number style options
+// Chapter number style options, each pictured by a ChapterStyleThumb
 const chapter_styles = computed(() => [
-    {value: 'divider', title: t("editor.advanced.divider") + " | --- 2 ---"},
-    {value: 'float', title: t("editor.advanced.margin_number") + " | 2"},
+    {value: 'divider', title: t("editor.advanced.divider")},
+    {value: 'pill', title: t("editor.advanced.badge")},
+    {value: 'float', title: t("editor.advanced.margin_number")},
     {value: 'heading', title: t("editor.advanced.heading_chapter", {n: 2})},
-])
+] as const)
+
+
+// The heading style's "Chapter 2" as the book prints it, in its Bible's language, not the UI's
+const chapter_heading_sample = computed(() => {
+    return doc_translator(doc_language(blue, content.translations))('doc.chapter', {n: 2})
+})
 
 
 // The margin number hangs in the page margin, which a second column of text doesn't have, so
@@ -472,6 +489,21 @@ h2
     flex-wrap: wrap
     gap: 12px
     margin-top: 8px
+
+
+//- The chosen chapter style, pictured as in its menu, its thumbnail flush with the field's edges
+//- (the field's outline stands in for the thumbnail's own border)
+.chapter-style-select :deep(.v-field__input)
+    padding: 0
+    min-height: 0
+
+.chapter-style-selection
+    display: flex
+    align-items: center
+    gap: 16px
+
+    :deep(.paper)
+        stroke: none
 
 
 //- A frame's corner thumbnail, painted in the frame colour through its mask

@@ -1,0 +1,123 @@
+
+<template lang='pug'>
+
+//- A 16:9 sketch of a page using one chapter number style: grey bars stand in for the text, so
+//- it reads the same in every language, while the marker itself is drawn as the book prints it
+svg(viewBox='0 0 160 90' class='chapter-thumb' role='img' :aria-label='label')
+    rect(x='0.5' y='0.5' width='159' height='89' rx='4' class='paper')
+
+    //- The previous chapter's last lines
+    rect(v-for='bar of before' :key='bar.y' :x='bar.x' :y='bar.y' :width='bar.width'
+        height='3' rx='1.5' class='bar')
+
+    template(v-if='style_id === "divider"')
+        line(x1='50' y1='34' x2='71' y2='34' class='rule')
+        text(x='80' y='34' class='num') 2
+        line(x1='89' y1='34' x2='110' y2='34' class='rule')
+
+    template(v-else-if='style_id === "pill"')
+        line(x1='48' y1='34' x2='71' y2='34' class='rule')
+        rect(x='71' y='28' width='18' height='12' rx='6' class='ink')
+        line(x1='89' y1='34' x2='112' y2='34' class='rule')
+        text(x='80' y='34' class='num knockout') 2
+
+    template(v-else-if='style_id === "float"')
+        text(x='33' y='43' class='num big') 2
+
+    template(v-else)
+        text(x='14' y='37' class='heading') {{ label }}
+
+    //- The new chapter's opening lines
+    rect(v-for='bar of after' :key='bar.y' :x='bar.x' :y='bar.y' :width='bar.width'
+        height='3' rx='1.5' class='bar')
+
+</template>
+
+
+<script lang='ts' setup>
+
+import {computed} from 'vue'
+
+
+const props = defineProps<{
+    style_id:'divider'|'pill'|'float'|'heading'
+    label:string  // The heading style's "Chapter 2", in the language the book prints in
+}>()
+
+
+// A text bar's position and length, in the 160 x 90 viewBox
+interface Bar {
+    x:number
+    y:number
+    width:number
+}
+
+
+// Full-measure bars from `top`, every `step`, the last one shortened like a paragraph's end
+function bars(top:number, count:number, x = 14, last_width = 70):Bar[] {
+    return Array.from({length: count}, (_, i) => ({
+        x,
+        y: top + i * 8,
+        width: i === count - 1 ? last_width : 146 - x,
+    }))
+}
+
+
+// The margin number hangs in a wider left margin beside the text, so its chapter follows straight
+// on with no break of its own; every other style takes a line between the chapters for its marker
+const is_float = computed(() => props.style_id === 'float')
+const left = computed(() => is_float.value ? 38 : 14)
+const before = computed(() => bars(8, 2, left.value, 60))
+const after = computed(() => is_float.value
+    ? bars(26, 7, left.value, 70)
+    : bars(props.style_id === 'heading' ? 47 : 49, 4, left.value, 90))
+
+</script>
+
+
+<style lang='sss' scoped>
+
+.chapter-thumb
+    display: block
+    width: 112px
+    height: 63px
+    flex-shrink: 0
+
+.paper
+    fill: #fff
+    stroke: #ccc
+
+.bar
+    fill: #d6d6d6
+
+.ink
+    fill: #000
+
+.rule
+    stroke: #000
+    stroke-width: 1.1
+
+.num
+    font-family: serif
+    font-size: 11px
+    font-weight: bold
+    fill: #000
+    text-anchor: middle
+    dominant-baseline: central
+
+.knockout
+    font-size: 9px
+    fill: #fff
+
+.big
+    font-size: 24px
+    text-anchor: end
+    dominant-baseline: auto
+
+.heading
+    font-family: serif
+    font-size: 11px
+    font-weight: bold
+    fill: #000
+
+</style>

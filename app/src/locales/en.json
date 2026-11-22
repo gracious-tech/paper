@@ -356,6 +356,7 @@
   "editor.advanced.auto_gutter_amount": "Currently {amount}{unit} extra, for an estimated {pages} pages.",
   "editor.advanced.auto_gutter_note": "Adds additional inner margin in proportion to the page count. The more the pages, the harder it is to bend the book and read text near the spine.",
   "editor.advanced.auto_gutter_unavailable": "This is only available for known printing services. You can instead simply adjust the inner margin manually.",
+  "editor.advanced.badge": "Badge",
   "editor.advanced.big_text_note": "It's not recommended to use this setting unless you have eyesight issues that require it.",
   "editor.advanced.blank_pages": "Blank pages",
   "editor.advanced.chapter_first": "Show first chapter's number",

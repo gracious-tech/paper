@@ -1,7 +1,7 @@
 
 import {escape_typst_str} from 'typst-utils'
 
-import {CHAPTER_HEADING_LEVEL, TITLE_ON_PAGE, parse_unit, to_pt} from './helpers.js'
+import {CHAPTER_HEADING_LEVEL, TITLE_ON_PAGE, is_divider_style, parse_unit, to_pt} from './helpers.js'
 import {gen_locale_args} from './lang.js'
 import {alternating_margin_dict, bled_height, bled_margins, bled_width, edge_left_expr,
     inside_left_expr}
@@ -287,16 +287,22 @@ function float_chapter_size(request:TypstRequest):number {
 }
 
 
-// The 'divider' chapter visual (#ch_divider): a bold number flanked by tapered rules, each drawn
-// as a sliver of polygon that swells from a point at its outer end to its full stroke beside the
-// number. Drawn rather than typeset (dashes, ornament glyphs) so it looks the same in every font
-// and script, with no gaps or missing glyphs. Three paths draw it — the 'divider' style itself,
-// the bilingual columns layout (one divider across both translations at full grid width rather
-// than one inside each cell, see gen_multi_bible_grids) and the 'float' style's two-column
-// fallback (see gen_ch_divider_binding). Each rule is moved up so it sits centred on the number's
-// lining figures rather than at the text baseline. No font: override, so it inherits the
-// document-wide font like any other text. Laid out LTR in every document, since the tapers point
-// outward by their order around the number, which RTL would reverse.
+// How a chapter divider draws its number between its two rules: 'rules' sets it bold with a gap
+// either side; 'pill' knocks it out of a solid pill, white on the text colour (pages are always
+// white), with the rules running straight out of the pill's sides
+export type DividerLook = 'rules'|'pill'
+
+
+// The chapter divider visual (#ch_divider), centred on its own line between chapters, for the
+// 'divider' and 'pill' styles (see is_divider_style). Drawn rather than typeset (dashes, ornament
+// glyphs) so it looks the same in every font and script, with no gaps or missing glyphs. Three
+// paths draw it — the divider styles themselves, the bilingual columns layout (one divider across
+// both translations at full grid width rather than one inside each cell, see
+// gen_multi_bible_grids) and the 'float' style's two-column fallback, which always uses the
+// rules (see gen_ch_divider_binding). The rules and the pill are moved up so they sit centred on
+// the number's lining figures rather than at the text baseline. No font: override, so it inherits
+// the document-wide font like any other text. Laid out LTR in every document, so the number and
+// its rules never get reordered around each other by RTL text.
 //
 // A single full-width block: width: 100% gives align(center) the text column to centre against,
 // and sticky: true keeps the divider with the chapter's text so it can never be stranded at the
@@ -305,10 +311,10 @@ function float_chapter_size(request:TypstRequest):number {
 //
 // The block itself has to be zero height, as a body line is. Inline content directly in a block
 // isn't a paragraph, so gen_preamble's `show par` rule zeroing line heights never reaches it: the
-// number's own edges are zeroed here instead, and each rule is a zero-height box with its
-// polygon moved up out of it (move() draws elsewhere without changing the box's size), since a
-// raised box would give the line its own ascent. Without both, the number's cap height and the
-// rules pushed every line after a divider a few points off the baseline grid.
+// number's own edges are zeroed here instead, and each rule (or the pill) is a zero-height box
+// with its drawing moved up out of it (move() draws elsewhere without changing the box's size),
+// since a raised box would give the line its own ascent. Without both, the number's cap height
+// and the rules pushed every line after a divider a few points off the baseline grid.
 //
 // above + below are 1.5 leadings each, so the divider takes two line slots out of the baseline
 // grid and the rhythm is unchanged. The document's spacing scales that, rounded to half leadings
@@ -320,20 +326,31 @@ function float_chapter_size(request:TypstRequest):number {
 // A passage's opening divider (`opening: true`, see mark_opening_chapter_marker in
 // content_passage.ts) keeps no space above itself, so it sits where the passage's first line
 // would have, the same distance below the passage title as the first heading or line of text.
-function gen_ch_divider(leading:string, spacing:number):string {
+function gen_ch_divider(leading:string, spacing:number, look:DividerLook):string {
     const margin = Math.round(1.5 * spacing * 2) / 2
+    const mark = look === 'rules' ? `
+        [#rule#h(0.3em)#str(n)#h(0.3em)#rule]` : `
+        // The number is set a little smaller than the rules' and trimmed to its ink, so the pill
+        // keeps one height and only widens for longer numbers, never narrower than a circle
+        let num = text(size: 0.9em, fill: white, top-edge: "bounds", bottom-edge: "bounds",
+            str(n))
+        let size = measure(num)
+        // Absolute, since calc.max can't compare lengths mixing em and pt
+        let h = (size.height + 0.4em).to-absolute()
+        let w = calc.max((size.width + 0.9em).to-absolute(), h)
+        let pill = box(width: w, height: 0pt, move(dy: -0.32em - h / 2,
+            box(width: w, height: h, radius: h / 2, fill: text.fill,
+                align(center + horizon, num))))
+        [#rule#pill#rule]`
     return `#let ch_divider(n, opening: false) = block(width: 100%, sticky: true,
     above: if opening { 0pt } else { ${margin} * ${leading} }, below: ${margin} * ${leading},
     align(center, text(size: 1.1em, weight: "bold", dir: ltr, top-edge: 0pt, bottom-edge: 0pt,
             context {
-        // Filled in the text's own colour, so the rules follow the text colour option
-        let w = 3em
-        let t = 1.2pt
-        let taper(..points) = box(width: w, height: 0pt, move(dy: -0.32em - t / 2,
-            polygon(fill: text.fill, stroke: none, ..points)))
-        let start = taper((0pt, t / 2), (w, 0pt), (w, t))
-        let end = taper((0pt, 0pt), (w, t / 2), (0pt, t))
-        [#start #h(0.2em) #str(n) #h(0.2em) #end]
+        // A rule either side, nearly a three-em dash of the body text (2.6em of the number's
+        // 1.1em), drawn in the text's own colour so it follows the text colour option. Placed
+        // from the box's top left: left to the block's alignment, it would centre
+        let rule = box(width: 2.6em, height: 0pt, place(top + left, dy: -0.32em,
+            line(length: 2.6em, stroke: 0.8pt + text.fill)))${mark}
     })))`
 }
 
@@ -530,8 +547,10 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
     let chapter:string
     if (!features.show_chapters) {
         chapter = `#let ch(n, ..rest) = ${running.chapter}.update(n)`
-    } else if (features.show_chapters_style === 'divider') {
-        chapter = `${gen_ch_divider(leading, typography.spacing)}\n${gen_ch_divider_binding('ch', running.chapter)}`
+    } else if (is_divider_style(features.show_chapters_style)) {
+        const look = features.show_chapters_style === 'pill' ? 'pill' : 'rules'
+        chapter = `${gen_ch_divider(leading, typography.spacing, look)}`
+            + `\n${gen_ch_divider_binding('ch', running.chapter)}`
     } else if (features.show_chapters_style === 'float') {
         // Large numeral placed in the margin at the start of the line (the left margin, or the
         // right in RTL text), its inner edge aligned to the text (not wrapped by it — Typst has
@@ -589,7 +608,7 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
         // column's numeral would overprint the first column's text. Such passages re-bind #ch to
         // this divider pair instead, which needs no horizontal room of its own (see
         // gen_passage_inner in content_passage.ts)
-        chapter += `\n${gen_ch_divider(leading, typography.spacing)}`
+        chapter += `\n${gen_ch_divider(leading, typography.spacing, 'rules')}`
             + `\n${gen_ch_divider_binding('ch_columns', running.chapter)}`
     } else {
         // 'heading' — Chapter N as a heading (font comes from the document-wide heading
@@ -621,12 +640,13 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
 
     // Chapter marker for a chapter that opens straight into a section heading — the generator
     // swaps #ch for it wherever the markup has one directly followed by a heading (see
-    // tighten_chapter_before_heading in content_passage.ts). Only the divider and heading styles
-    // have anything extra to do there, and they define their own alongside #ch (see
+    // tighten_chapter_before_heading in content_passage.ts). Only the divider styles and the
+    // heading style have anything extra to do there, and they define their own alongside #ch (see
     // gen_ch_divider_binding and the heading style above), so every other style just aliases
     // #ch_tight to #ch
     const own_tight = features.show_chapters
-        && ['divider', 'heading'].includes(features.show_chapters_style)
+        && (is_divider_style(features.show_chapters_style)
+            || features.show_chapters_style === 'heading')
     if (!own_tight) {
         chapter += '\n#let ch_tight(n, ..rest) = ch(n)'
     }

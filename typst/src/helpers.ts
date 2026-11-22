@@ -21,6 +21,13 @@ export const TITLE_ON_PAGE =
 // of the section headings the user may have switched off (see gen_heading_rules)
 export const CHAPTER_HEADING_LEVEL = 4
 
+// Whether a chapter style draws a divider (#ch_divider) on its own line between chapters. The
+// 'divider' and 'pill' styles differ only in how the number looks (see gen_ch_divider), so they
+// share all of the divider's layout: its spacing, #ch_tight, and one divider across bilingual rows
+export function is_divider_style(style:string):boolean {
+    return style === 'divider' || style === 'pill'
+}
+
 // The levels the fetched content's own section headings use — the ones show_headings governs.
 // 5/6 are included so a source heading deeper than expected is still hidden with the rest
 export const SECTION_HEADING_LEVELS = [1, 2, 3, 5, 6]
