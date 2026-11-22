@@ -85,11 +85,12 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
             blurb_bg_color: null,
         },
         cover_bg_image: 'awe.jpg',
-        // Chinese follows and fits a verse in far less space than most languages, so it's the
-        // larger of the two, keeping the aligned columns roughly the same length
+        // Each translation on its own page of a facing pair. Chinese follows and fits a verse in
+        // far less space than most languages, so it's the larger of the two, keeping the facing
+        // pages roughly the same length
         diff: {
             show_footnotes: false, service_id: 'lulu', font_size2: 1.2, line_height2: 1.1,
-            size_id: 'digest',
+            size_id: 'digest', bibles_layout: 'alternate',
         },
     },
     {
