@@ -29,10 +29,12 @@ describe('gen_toc', () => {
         expect(markup).toContain('align(end)[?]')
     })
 
-    it('numbers a group heading too, in bold', () => {
+    it('sets a group heading as a bold subheading, with no page number', () => {
         const markup = gen_toc(make_toc({entries: [{text: 'Law', group: true, target: 't1'}],
             numbers: {t1: 3}}), 'serif', '10pt', 1.5)
-        expect(markup).toMatch(/#text\(weight: 700\)\[Law .*align\(end\)\[3\]\)\]/)
+        expect(markup).toContain('#text(weight: 700)[Law]')
+        expect(markup).not.toContain('align(end)[3]')
+        expect(markup).not.toContain('repeat(')
     })
 
     it('leaves the heading off when it has none, and escapes markup in lines', () => {

@@ -925,7 +925,8 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   checkbox list use, so the editor always shows what will print: each passage and story by title
   or reference (`label`) unless `passages` is off (an illustrated Bible's, whose every section is
   a passage), custom pages only when ticked, with the item's `include` overrides on top. A title
-  page is a group heading (bold, still numbered) when a listed line follows before the next
+  page is a group heading (a bold subheading with no page number, the first line under it giving
+  the page) when a listed line follows before the next
   listed title page, else an ordinary line, so one never heads nothing; `group` overrides it per
   title page.
   Each line points at the first non-padding page of the Typst item carrying its `toc_id` (a passage's own title page in titlepage mode). One per design:

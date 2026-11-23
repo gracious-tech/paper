@@ -20,7 +20,7 @@ const NUMBER_WIDTH = '2.5em'
 
 
 // Generate Typst markup for a contents page: an optional heading in the title-page font, then one
-// paragraph per line, with dot leaders out to its page number — group headings bold.
+// paragraph per line, with dot leaders out to its page number — group headings bold, unnumbered.
 // Lines keep the document's line pitch (the preamble's paragraph spacing is a whole line, since
 // it zeroes each line's own height), opened up on a short one. They take the document's
 // direction (bidi keeps an RTL name in an LTR book reading right), and their numbers sit at the
@@ -55,21 +55,21 @@ export function gen_toc(
 }
 
 
-// One line of the contents page. A group heading is bold, with extra space above it (unless it's
-// the first line) so it reads as starting a new group
+// One line of the contents page. A group heading is a bold subheading with no page number (the
+// first line under it gives the page), and extra space above it (unless it's the first line)
+// so it reads as starting a new group
 function gen_toc_line(
     entry:TypstTocEntry, numbers:Record<string, number>|undefined, first:boolean,
     gap:(ems:number) => string,
 ):string {
+    if (entry.group) {
+        const above = first ? '' : `#v(${gap(0.8)})\n`
+        return `${above}#text(weight: 700)[${escape_typst(entry.text)}]`
+    }
     // "?" where the page isn't known: its item was dropped from a preview window (or this is the
     // first, unnumbered layout, which never shows)
     const number = numbers?.[entry.target] ?? '?'
     const leaders = '#box(width: 1fr, repeat(gap: 0.3em)[.])'
-    const line = `${escape_typst(entry.text)} ${leaders} `
+    return `${escape_typst(entry.text)} ${leaders} `
         + `#box(width: ${NUMBER_WIDTH}, align(end)[${number}])`
-    if (!entry.group) {
-        return line
-    }
-    const above = first ? '' : `#v(${gap(0.8)})\n`
-    return `${above}#text(weight: 700)[${line}]`
 }
