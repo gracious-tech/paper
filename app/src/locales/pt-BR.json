@@ -524,7 +524,7 @@
   "options.paper.services_global": "Serviços internacionais",
   "options.paper.spine_width": "Largura da lombada",
   "options.paper.trim_size": "Tamanho da página",
-  "options.style.font_size_story_note": "O tamanho do texto das histórias ilustradas é automático.",
+  "options.style.font_size_story_note": "O tamanho da fonte das histórias ilustradas é automático e não é afetado por esta opção.",
   "options.style.justify": "Justificar",
   "options.style.justify_auto_note": "No modo automático, o texto não é justificado quando a largura é muito estreita",
   "options.style.large_font_note": "Um tamanho de fonte grande pode resultar em páginas demais, dependendo da quantidade de texto.",

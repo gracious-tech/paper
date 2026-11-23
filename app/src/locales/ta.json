@@ -524,7 +524,7 @@
   "options.paper.services_global": "உலகளாவிய சேவைகள்",
   "options.paper.spine_width": "முதுகின் அகலம்",
   "options.paper.trim_size": "பக்க அளவு",
-  "options.style.font_size_story_note": "படக் கதைகளின் உரை அளவு தானாக அமையும்.",
+  "options.style.font_size_story_note": "படக் கதைகளின் எழுத்து அளவு தானாக அமையும், இந்த அமைப்பு அதைப் பாதிக்காது.",
   "options.style.justify": "இருபுறச் சீரமைப்பு",
   "options.style.justify_auto_note": "அகலம் மிகக் குறுகலாக இருக்கும்போது, தானியங்கு அமைப்பு இருபுறச் சீரமைப்பைச் செய்யாது",
   "options.style.large_font_note": "உரையின் அளவைப் பொறுத்து, பெரிய எழுத்துரு அளவு அதிகப் பக்கங்களை உருவாக்கக்கூடும்.",

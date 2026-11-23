@@ -524,7 +524,7 @@
   "options.paper.services_global": "Services internationaux",
   "options.paper.spine_width": "Largeur du dos",
   "options.paper.trim_size": "Format de page",
-  "options.style.font_size_story_note": "La taille du texte des histoires illustrées est automatique.",
+  "options.style.font_size_story_note": "La taille de police des histoires illustrées est automatique et n’est pas modifiée par ce réglage.",
   "options.style.justify": "Justifier",
   "options.style.justify_auto_note": "En mode Auto, le texte n’est pas justifié si la largeur est trop étroite",
   "options.style.large_font_note": "Une grande taille de police peut produire trop de pages, selon la quantité de texte.",

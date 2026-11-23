@@ -524,7 +524,7 @@
   "options.paper.services_global": "全球服务",
   "options.paper.spine_width": "书脊宽度",
   "options.paper.trim_size": "页面尺寸",
-  "options.style.font_size_story_note": "图画故事的文字大小是自动的。",
+  "options.style.font_size_story_note": "图画故事的字号是自动的，不受此设置影响。",
   "options.style.justify": "两端对齐",
   "options.style.justify_auto_note": "选择“自动”时，如果宽度过窄将不会两端对齐",
   "options.style.large_font_note": "字号过大可能导致页数过多，具体取决于文字量。",

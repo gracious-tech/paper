@@ -524,7 +524,7 @@
   "options.paper.services_global": "سرویس‌های بین‌المللی",
   "options.paper.spine_width": "عرض عطف",
   "options.paper.trim_size": "اندازهٔ صفحه",
-  "options.style.font_size_story_note": "اندازهٔ متن داستان‌های مصور خودکار است.",
+  "options.style.font_size_story_note": "اندازهٔ قلم داستان‌های مصور خودکار است و این تنظیم بر آن اثری ندارد.",
   "options.style.justify": "تراز دوطرفه",
   "options.style.justify_auto_note": "در حالت خودکار، وقتی عرض بیش از حد باریک باشد، متن تراز دوطرفه نمی‌شود",
   "options.style.large_font_note": "اندازهٔ قلم بزرگ، بسته به مقدار متن، ممکن است تعداد صفحات را بیش از حد زیاد کند.",

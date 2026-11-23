@@ -524,7 +524,7 @@
   "options.paper.services_global": "Международные сервисы",
   "options.paper.spine_width": "Ширина корешка",
   "options.paper.trim_size": "Формат страницы",
-  "options.style.font_size_story_note": "Размер текста в историях в картинках подбирается автоматически.",
+  "options.style.font_size_story_note": "Размер шрифта в историях в картинках подбирается автоматически и от этой настройки не зависит.",
   "options.style.justify": "Выравнивать по ширине",
   "options.style.justify_auto_note": "В режиме «Авто» текст не выравнивается по ширине, если колонка слишком узкая",
   "options.style.large_font_note": "Крупный шрифт может дать слишком много страниц — в зависимости от объёма текста.",

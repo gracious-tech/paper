@@ -524,7 +524,7 @@
   "options.paper.services_global": "అంతర్జాతీయ సేవలు",
   "options.paper.spine_width": "వెన్ను వెడల్పు",
   "options.paper.trim_size": "పేజీ పరిమాణం",
-  "options.style.font_size_story_note": "చిత్ర కథల పాఠ్య పరిమాణం స్వయంచాలకం.",
+  "options.style.font_size_story_note": "చిత్ర కథల అక్షర పరిమాణం స్వయంచాలకం, ఈ సెట్టింగ్ దానిపై ప్రభావం చూపదు.",
   "options.style.justify": "జస్టిఫై",
   "options.style.justify_auto_note": "వెడల్పు మరీ ఇరుకుగా ఉన్నప్పుడు ఆటో జస్టిఫై చేయదు",
   "options.style.large_font_note": "ఫాంట్ పరిమాణం పెద్దగా ఉంటే, వచనం ఎంత ఉందో దాన్ని బట్టి పేజీలు మరీ ఎక్కువ కావచ్చు.",

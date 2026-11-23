@@ -524,7 +524,7 @@
   "options.paper.services_global": "বিশ্বব্যাপী সেবা",
   "options.paper.spine_width": "স্পাইনের প্রস্থ",
   "options.paper.trim_size": "পৃষ্ঠার আকার",
-  "options.style.font_size_story_note": "ছবির গল্পের লেখার আকার স্বয়ংক্রিয়।",
+  "options.style.font_size_story_note": "ছবির গল্পের লেখার আকার স্বয়ংক্রিয়, এই সেটিং তাতে প্রভাব ফেলে না।",
   "options.style.justify": "দুই পাশ সমান",
   "options.style.justify_auto_note": "প্রস্থ খুব সরু হলে “স্বয়ংক্রিয়” দুই পাশ সমান করবে না",
   "options.style.large_font_note": "লেখার পরিমাণের ওপর নির্ভর করে, বড় ফন্ট আকারে পৃষ্ঠা অনেক বেশি হয়ে যেতে পারে।",

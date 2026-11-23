@@ -524,7 +524,7 @@
   "options.paper.services_global": "Servizi internazionali",
   "options.paper.spine_width": "Larghezza del dorso",
   "options.paper.trim_size": "Formato pagina",
-  "options.style.font_size_story_note": "La dimensione del testo delle storie illustrate è automatica.",
+  "options.style.font_size_story_note": "La dimensione del carattere delle storie illustrate è automatica e non dipende da questa impostazione.",
   "options.style.justify": "Giustifica",
   "options.style.justify_auto_note": "Con Auto il testo non viene giustificato quando la larghezza è troppo ridotta",
   "options.style.large_font_note": "Una dimensione del testo grande può produrre troppe pagine, a seconda della quantità di testo.",

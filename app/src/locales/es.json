@@ -524,7 +524,7 @@
   "options.paper.services_global": "Servicios internacionales",
   "options.paper.spine_width": "Ancho del lomo",
   "options.paper.trim_size": "Tamaño de página",
-  "options.style.font_size_story_note": "El tamaño del texto de las historias ilustradas es automático.",
+  "options.style.font_size_story_note": "El tamaño de letra de las historias ilustradas es automático y este ajuste no le afecta.",
   "options.style.justify": "Justificar",
   "options.style.justify_auto_note": "Automático no justificará el texto cuando el ancho sea demasiado estrecho",
   "options.style.large_font_note": "Un tamaño de letra grande puede generar demasiadas páginas, según la cantidad de texto.",

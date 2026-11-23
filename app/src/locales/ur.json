@@ -524,7 +524,7 @@
   "options.paper.services_global": "عالمی سروسز",
   "options.paper.spine_width": "پشت کی چوڑائی",
   "options.paper.trim_size": "صفحے کا سائز",
-  "options.style.font_size_story_note": "تصویری کہانیوں کے متن کا سائز خودکار ہے۔",
+  "options.style.font_size_story_note": "تصویری کہانیوں کے فونٹ کا سائز خودکار ہے اور اس ترتیب سے متاثر نہیں ہوتا۔",
   "options.style.justify": "دونوں طرف برابر",
   "options.style.justify_auto_note": "\"خودکار\" چوڑائی بہت کم ہونے پر متن کو دونوں طرف برابر نہیں کرے گا",
   "options.style.large_font_note": "متن کی مقدار کے لحاظ سے، بڑا فونٹ سائز بہت زیادہ صفحات کا سبب بن سکتا ہے۔",

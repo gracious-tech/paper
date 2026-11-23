@@ -524,7 +524,7 @@
   "options.paper.services_global": "خدمات عالمية",
   "options.paper.spine_width": "عرض الكعب",
   "options.paper.trim_size": "حجم الصفحة",
-  "options.style.font_size_story_note": "حجم نص القصص المصوّرة تلقائي.",
+  "options.style.font_size_story_note": "حجم خط القصص المصوّرة تلقائي ولا يتأثر بهذا الإعداد.",
   "options.style.justify": "ضبط النص",
   "options.style.justify_auto_note": "لن يضبط الخيار التلقائي النص عندما يكون العرض ضيقًا جدًا",
   "options.style.large_font_note": "قد يؤدي حجم الخط الكبير إلى عدد كبير جدًا من الصفحات، بحسب كمية النص.",

@@ -524,7 +524,7 @@
   "options.paper.services_global": "वैश्विक सेवाएँ",
   "options.paper.spine_width": "स्पाइन की चौड़ाई",
   "options.paper.trim_size": "पृष्ठ का आकार",
-  "options.style.font_size_story_note": "चित्र कहानियों के पाठ का आकार स्वचालित है।",
+  "options.style.font_size_story_note": "चित्र कहानियों के फ़ॉन्ट का आकार स्वचालित है और इस सेटिंग से प्रभावित नहीं होता।",
   "options.style.justify": "दोनों ओर संरेखण",
   "options.style.justify_auto_note": "चौड़ाई बहुत कम होने पर स्वचालित विकल्प दोनों ओर संरेखण नहीं करेगा",
   "options.style.large_font_note": "टेक्स्ट की मात्रा के अनुसार, बड़े फ़ॉन्ट आकार से बहुत अधिक पृष्ठ बन सकते हैं।",

@@ -524,7 +524,7 @@
   "options.paper.services_global": "जागतिक सेवा",
   "options.paper.spine_width": "कण्याची रुंदी",
   "options.paper.trim_size": "पृष्ठाचा आकार",
-  "options.style.font_size_story_note": "चित्रकथांच्या मजकुराचा आकार आपोआप ठरतो.",
+  "options.style.font_size_story_note": "चित्रकथांच्या अक्षरांचा आकार आपोआप ठरतो, या सेटिंगचा त्यावर परिणाम होत नाही.",
   "options.style.justify": "दोन्ही बाजू जुळवा",
   "options.style.justify_auto_note": "रुंदी खूप कमी असल्यास स्वयंचलित पर्यायात दोन्ही बाजू जुळवल्या जाणार नाहीत",
   "options.style.large_font_note": "मजकुराच्या प्रमाणानुसार, मोठ्या फॉन्ट आकारामुळे पृष्ठे खूप जास्त होऊ शकतात.",

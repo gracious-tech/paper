@@ -524,7 +524,7 @@
   "options.paper.services_global": "Global services",
   "options.paper.spine_width": "Spine width",
   "options.paper.trim_size": "Page size",
-  "options.style.font_size_story_note": "Picture story text size is automatic.",
+  "options.style.font_size_story_note": "Picture story font size is automatic and not affected by this.",
   "options.style.justify": "Justify",
   "options.style.justify_auto_note": "Auto will not justify when width is too narrow",
   "options.style.large_font_note": "A large font size may result in too many pages, depending on the amount of text.",

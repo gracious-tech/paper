@@ -524,7 +524,7 @@
   "options.paper.services_global": "Dịch vụ toàn cầu",
   "options.paper.spine_width": "Độ rộng gáy",
   "options.paper.trim_size": "Khổ trang",
-  "options.style.font_size_story_note": "Cỡ chữ của truyện tranh được đặt tự động.",
+  "options.style.font_size_story_note": "Cỡ chữ của truyện tranh được đặt tự động và không bị ảnh hưởng bởi cài đặt này.",
   "options.style.justify": "Căn đều",
   "options.style.justify_auto_note": "Tự động sẽ không căn đều khi chiều rộng quá hẹp",
   "options.style.large_font_note": "Cỡ chữ lớn có thể khiến sách có quá nhiều trang, tùy theo lượng văn bản.",

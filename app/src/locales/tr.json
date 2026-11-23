@@ -524,7 +524,7 @@
   "options.paper.services_global": "Uluslararası hizmetler",
   "options.paper.spine_width": "Sırt genişliği",
   "options.paper.trim_size": "Sayfa boyutu",
-  "options.style.font_size_story_note": "Resimli hikâyelerin yazı boyutu otomatiktir.",
+  "options.style.font_size_story_note": "Resimli hikâyelerin yazı boyutu otomatiktir ve bu ayardan etkilenmez.",
   "options.style.justify": "İki yana yasla",
   "options.style.justify_auto_note": "Otomatik seçenek, genişlik çok dar olduğunda iki yana yaslamaz",
   "options.style.large_font_note": "Büyük bir yazı tipi boyutu, metin miktarına bağlı olarak çok fazla sayfaya yol açabilir.",

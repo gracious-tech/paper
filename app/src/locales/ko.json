@@ -524,7 +524,7 @@
   "options.paper.services_global": "글로벌 업체",
   "options.paper.spine_width": "책등 너비",
   "options.paper.trim_size": "페이지 크기",
-  "options.style.font_size_story_note": "그림 이야기의 글자 크기는 자동으로 정해집니다.",
+  "options.style.font_size_story_note": "그림 이야기의 글자 크기는 자동으로 정해지며 이 설정의 영향을 받지 않습니다.",
   "options.style.justify": "양쪽 정렬",
   "options.style.justify_auto_note": "자동으로 설정하면 너비가 너무 좁을 때는 양쪽 정렬을 하지 않습니다",
   "options.style.large_font_note": "글꼴 크기가 크면 텍스트 양에 따라 페이지가 너무 많아질 수 있습니다.",
