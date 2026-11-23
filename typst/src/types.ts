@@ -337,6 +337,9 @@ export interface TypstPictureStorySlide {
 export interface TypstPictureStory {
     type:'picture_story'
     slides:TypstPictureStorySlide[]
+    // Slides of the book's other picture stories, measured without being shown so every story
+    // aims for one text size (see story_peers in content_picture_story.ts)
+    peers:TypstPictureStorySlide[]
     toc_id?:string              // See TypstPassage.toc_id
 }
 

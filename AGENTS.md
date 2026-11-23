@@ -1076,6 +1076,15 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   Painted/torn images are cropped to their space first
   (`framed_image_crops()`, from the same geometry, see the framing gotcha) and flattened onto
   white, so Typst always shows them whole
+- **Every picture story in a book aims for one text size, though each compiles alone.** A slide's
+  text is fitted to its box in Typst, and every slide folds its fit into one shared state
+  (`STORY_FIT_KEY`), so a story's slides share the size its fullest slide needs (raised to
+  `story_min_font_size` where each slide still fits). Items compile as separate documents
+  (`assemble.ts`), so state can't reach across stories; instead `story_peers()` picks, at resolve
+  time from the whole book, the three slides with the most text for the room their box gives, and
+  each story measures those from other stories with its own without drawing them
+  (`TypstPictureStory.peers`, gen_fit_body's 'measure' mode). It's an estimate: a miss only leaves
+  the story holding the true fullest slide a little smaller than the rest
 - **Collection images are built from their best copy and previewed from a smaller one.** Story
   slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't
   known when it's picked, so nothing is capped) and `preview_url` = its `decent.jpg`. Every

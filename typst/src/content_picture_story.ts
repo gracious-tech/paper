@@ -6,6 +6,7 @@ import {GRID_ROWS, beside_text_size, content_size, grid_image_height, grid_image
     grid_row_height, length_pt, typst_pt} from './image_layout.js'
 import {bled_height, bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
+import type {Size} from './image_layout.js'
 import type {ImageStyle, PageConfig, TypstPictureStory, TypstPictureStorySlide} from './types.js'
 
 // Picture-story body text is sized dynamically (per slide) to read large, like a children's
@@ -36,8 +37,64 @@ const FIT_HARD_RATIO = 0.95
 const FIT_GUTTER_EM = 0.12
 
 
-// The Typst state key of the fitted text size every picture story in the document shares
+// The Typst state key of the fitted text size every slide of a picture story shares
 const STORY_FIT_KEY = 'pb-story-fit'
+// How many of the book's other stories' slides each story measures with its own (see story_peers)
+const PEER_COUNT = 3
+
+
+// The room a slide's text gets: its box's width and height as Typst lengths, and its area in pt²
+interface TextRoom {
+    width:string
+    height:string
+    area:number
+}
+
+
+// The slides of the book's other picture stories each story measures invisibly with its own, so
+// every story aims for one text size though each is compiled as its own document (see
+// assemble.ts): the PEER_COUNT slides likeliest to need the smallest text, by how much text they
+// hold for the room their box gives. A guess, since only Typst knows how lines will wrap, but a
+// close one, and a miss only leaves the story holding the true smallest a little smaller than the
+// rest. A single-layout text-only page never shrinks the shared size (see gen_fit_body), so isn't
+// a candidate. font_ratio2 is the second translation's size relative to the first's
+export function story_peers(
+    stories:TypstPictureStory[], page:PageConfig, image_style:ImageStyle,
+    story_layout:'single'|'grid', font_ratio2:number,
+):TypstPictureStorySlide[][] {
+    const candidates = stories.flatMap((story, story_i) => story.slides.flatMap(slide => {
+        if (!slide.body || (story_layout === 'single' && !slide.image)) {
+            return []
+        }
+        const room = slide_room(slide, page, image_style, story_layout)
+        const text = visible_length(slide.body)
+            + (slide.body2 ? visible_length(slide.body2) * font_ratio2 ** 2 : 0)
+        return [{story_i, slide, load: text / room.area}]
+    }))
+    const heaviest = candidates.sort((a, b) => b.load - a.load).slice(0, PEER_COUNT)
+    return stories.map((_story, story_i) =>
+        heaviest.filter(peer => peer.story_i !== story_i).map(peer => peer.slide))
+}
+
+
+// About how many characters some generated body markup shows, for comparing slides' text loads:
+// its markup calls and escapes left out
+function visible_length(markup:string):number {
+    return markup.replace(/#[\w.]+\([^)]*\)/g, '').replace(/[\\[\];#*_]/g, '')
+        .replace(/\s+/g, ' ').trim().length
+}
+
+
+// The room a slide's text gets in either layout, with its image on top or on the left (the side
+// changes neither size)
+function slide_room(slide:TypstPictureStorySlide, page:PageConfig, image_style:ImageStyle,
+        story_layout:'single'|'grid'):TextRoom {
+    const shape = slide.image?.shape ?? null
+    if (story_layout === 'grid') {
+        return grid_room(page, image_style, shape, true).room
+    }
+    return single_room(page, image_style, shape ?? 1, 'top').room
+}
 
 
 // Generate Typst markup for a picture story. Each slide pairs an optional image with an optional
@@ -49,24 +106,33 @@ const STORY_FIT_KEY = 'pb-story-fit'
 // (dynamically fit) font size rather than the normal (fixed) body font size — see gen_fit_body.
 // font_size/font_text2/font_size2/font_fallbacks2 are the normal-text baselines a slide's body is
 // scaled from/relative to — font_text2/font_size2 only matter when a slide has a second
-// translation, as does locale2 (its own language/direction, see gen_locale_args). Every slide of
-// every picture story in the document shares one Typst state key (STORY_FIT_KEY, see
-// gen_fit_body), so they all end up rendered at the same font size. min_size (pt) is a floor on
-// that shared size, short of overflowing a slide (see Blueprint.story_min_font_size)
+// translation, as does locale2 (its own language/direction, see gen_locale_args). Every slide
+// shares one Typst state key (STORY_FIT_KEY, see gen_fit_body), so they all end up rendered at the
+// same font size, and so do the book's other stories' slides the story measures first without
+// showing them (its `peers`, see story_peers), so every story in the book aims for one size.
+// min_size (pt) is a floor on that shared size, short of overflowing a slide (see
+// Blueprint.story_min_font_size)
 export function gen_picture_story(
     story:TypstPictureStory, page:PageConfig, image_style:ImageStyle,
     story_layout:'single'|'grid', story_alternate:boolean, line_height:number, font_size:string,
     font_text2:string, font_size2:string, font_fallbacks2:string[], locale2:string,
     min_size:number,
 ):string {
+    const peers = story.peers.map(peer => {
+        const room = slide_room(peer, page, image_style, story_layout)
+        return `#${gen_fit_body(peer.body ?? '', peer.body2, line_height, font_size, font_size2,
+            font_text2, font_fallbacks2, locale2, room.width, room.height, min_size,
+            story_layout === 'grid' ? FIT_TARGET_RATIO_GRID : FIT_TARGET_RATIO_SINGLE,
+            'measure')}\n`
+    }).join('')
     if (story_layout === 'grid') {
-        return gen_grid_pages(
+        return peers + gen_grid_pages(
             story.slides, page, image_style, story_alternate, line_height, font_size, font_text2,
             font_size2, font_fallbacks2, locale2, min_size)
     }
     // Each slide is its own page; separate them with hard page breaks. Not alternating always
     // places the image on top; alternating flips it per slide (even = top, odd = bottom)
-    return story.slides
+    return peers + story.slides
         .map((slide, i) => gen_slide(
             slide, page, image_style, story_alternate && i % 2 !== 0 ? 'bottom' : 'top',
             line_height, font_size, font_text2, font_size2, font_fallbacks2, locale2, min_size))
@@ -86,17 +152,19 @@ export function gen_picture_story(
 // body size to hit the target in a tight box (a grid cell, say).
 //
 // That locally-fitting size is folded into STORY_FIT_KEY's shared state (the running minimum
-// across every slide of every picture story — see gen_picture_story), so every slide aims for the
-// size of the one with the most text. That shared size is raised to min_size when below it,
+// across every slide of the story and its peers — see gen_picture_story), so every slide aims for
+// the size of the one with the most text. That shared size is raised to min_size when below it,
 // but a slide never goes past what fits it: raised past its own fit, it's searched again for the
 // largest size within FIT_HARD_RATIO of its box (from its own fit, which is known to fit, up to
 // the raised size). So the slides with the most text can be smaller than the minimum, never
 // clipped.
 //
-// flow is for a single-layout text-only page, whose box is the whole page: its text is never
-// below the normal font_size (as before it was fitted), and when it doesn't fit at that size it
-// flows onto further pages at it, so its page count is the same as unfitted text's. Such a page
+// mode 'flow' is for a single-layout text-only page, whose box is the whole page: its text is
+// never below the normal font_size (as before it was fitted), and when it doesn't fit at that size
+// it flows onto further pages at it, so its page count is the same as unfitted text's. Such a page
 // adds at least font_size to the shared size, so one long text page can't shrink the stories.
+// Mode 'measure' only folds its fit into the shared size, drawing nothing: #measure lays text out
+// without placing it, and a state update takes no room (a peer slide, see gen_picture_story).
 //
 // When body2 is given it's scaled and stacked together with body (sharing one search), scaled by
 // the same ratio the user's font_size2/font_size settings already express, so the two
@@ -105,8 +173,9 @@ export function gen_picture_story(
 function gen_fit_body(
     body:string, body2:string|null, line_height:number, font_size:string, font_size2:string,
     font_text2:string, font_fallbacks2:string[], locale2:string, avail_w:string,
-    avail_h:string, min_size:number, target_ratio:number, flow = false,
+    avail_h:string, min_size:number, target_ratio:number, mode:'draw'|'flow'|'measure' = 'draw',
 ):string {
+    const flow = mode === 'flow'
     const normal_size = parse_unit(font_size).num
     const max_size = normal_size * FIT_MAX_SIZE_RATIO
     const search_floor = normal_size * FIT_MIN_SIZE_RATIO
@@ -164,11 +233,11 @@ ${body}
     }
     let own = largest(${search_floor}pt, ${max_size}pt, avail_h * ${target_ratio})
     let story_size = state("${STORY_FIT_KEY}", ${max_size}pt)
-    story_size.update(old => calc.min(old, ${contribution}))
+    story_size.update(old => calc.min(old, ${contribution}))${mode === 'measure' ? '' : `
     let want = calc.max(story_size.final(), ${min_size}pt)
     let hard_h = avail_h * ${FIT_HARD_RATIO}
     let size = if want <= own or fits(want, hard_h) { want } else { largest(own, want, hard_h) }
-    ${output}
+    ${output}`}
 }`
 }
 
@@ -197,7 +266,7 @@ function gen_slide(
         return `#${gen_fit_body(
             slide.body, slide.body2, line_height, font_size, font_size2, font_text2,
             font_fallbacks2, locale2, content_w, content_h, min_size, FIT_TARGET_RATIO_SINGLE,
-            true)}`
+            'flow')}`
     }
 
     const filename = escape_typst_str(slide.image.filename)
@@ -212,25 +281,48 @@ function gen_slide(
     // gen_fit_body) and clipped as a last-resort overflow guard. A borderless image starts at the
     // page's edge, so its height is from there and only the part past the margin takes from the
     // body's area
-    const image_top = image_position === 'top'
-    const padded = image_style !== 'borderless'
-    const margin = bled_margins(page)[image_top ? 'top' : 'bottom']
-    const size = beside_text_size(page, image_style, slide.image.shape)
-    const img_h = padded ? typst_pt(size.height) : plus_bleed_y(typst_pt(size.height), page)
-    const covered = padded ? 'img_h' : `calc.max(0pt, img_h - ${margin})`
-    const image_place = gen_half_image(filename, page, image_style, image_top ? 'top' : 'bottom',
-        content_h, size.width)
+    const {room, img_h, covered, image_w} = single_room(page, image_style, slide.image.shape,
+        image_position)
+    const image_place = gen_half_image(filename, page, image_style, image_position, content_h,
+        image_w)
     const fit = gen_fit_body(
         slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
-        locale2, content_w, 'text_h', min_size, FIT_TARGET_RATIO_SINGLE)
+        locale2, room.width, 'text_h', min_size, FIT_TARGET_RATIO_SINGLE)
     return `${reserve}
 #context {
     let img_h = ${img_h}
-    let text_h = (${content_h}) - ${covered}
+    let text_h = ${room.height}
     ${image_place}
-    place(top + left, dy: ${image_top ? covered : '0pt'},
+    place(top + left, dy: ${image_position === 'top' ? covered : '0pt'},
         block(width: 100%, height: text_h, clip: true, ${fit}))
 }`
+}
+
+
+// The room a single-layout slide's text gets beside its image (see beside_text_size): the content
+// area less the image's height, or, for a borderless image measured from the page's edge, less
+// only the part of it past the margin. Also the image's height (as placed, its bleed included),
+// that part it covers, and its width (pt)
+function single_room(page:PageConfig, image_style:ImageStyle, shape:number,
+        image_position:'top'|'bottom'):{room:TextRoom, img_h:string, covered:string,
+        image_w:number} {
+    const content = content_size(page)
+    const content_w = `(${page.width}) - (${page.margin_left}) - (${page.margin_right})`
+    const content_h = `${page.height} - ${page.margin_top} - ${page.margin_bottom}`
+    const size = beside_text_size(page, image_style, shape)
+    let img_h = typst_pt(size.height)
+    let covered = img_h
+    let covered_pt = size.height
+    if (image_style === 'borderless') {
+        const image_top = image_position === 'top'
+        img_h = plus_bleed_y(img_h, page)
+        covered = `calc.max(0pt, ${img_h} - ${bled_margins(page)[image_top ? 'top' : 'bottom']})`
+        covered_pt = Math.max(0,
+            size.height - length_pt(image_top ? page.margin_top : page.margin_bottom))
+    }
+    const room = {width: content_w, height: `(${content_h}) - ${covered}`,
+        area: content.width * (content.height - covered_pt)}
+    return {room, img_h, covered, image_w: size.width}
 }
 
 
@@ -337,28 +429,44 @@ function gen_grid_row(
             typst_pt(row_h * row + (row_h - alone_h) / 2), content_w, typst_pt(alone_h))
     }
 
-    // Image + body: split the row into image/text cells, on whichever side image_left picks, the
-    // image's cell as wide as its shape needs at the row's height (see grid_image_size), and
-    // centred in the row's height when shrunk to its share of the row instead. The text's edge
-    // touching the image gets inset by that side's page margin, so it isn't flush against the
-    // image and reads with the same breathing room as the page's own margins
-    const size = grid_image_size(page, image_style, slide.image.shape)
+    // Image + body: split the row into image/text cells, on whichever side image_left picks (see
+    // grid_room), the image centred in the row's height when shrunk to its share of the row
+    const {room, size, text_cell_w, text_inset} = grid_room(page, image_style, slide.image.shape,
+        image_left)
     const image_w = typst_pt(size.width)
-    const text_cell_w = typst_pt(content_size(page).width - size.width)
     const image_dx = image_left ? '0pt' : text_cell_w
     const text_dx = image_left ? image_w : '0pt'
     const image_dy = typst_pt(row_h * row + (row_h - size.height) / 2)
     const image_place = gen_grid_cell_image(
         filename, image_style, image_dx, image_dy, image_w, typst_pt(size.height))
-    const inset_side = image_left ? page.margin_left : page.margin_right
-    const text_inset = image_left ? `(left: ${inset_side})` : `(right: ${inset_side})`
-    // The text's available width is its cell minus the inset carved out of the image-facing edge
-    const text_w = `(${text_cell_w}) - (${inset_side})`
     const fit = gen_fit_body(
         slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
-        locale2, text_w, cell_h, min_size, FIT_TARGET_RATIO_GRID)
+        locale2, room.width, room.height, min_size, FIT_TARGET_RATIO_GRID)
     const text_place = gen_grid_text_place(text_dx, dy, text_cell_w, cell_h, text_inset, fit)
     return `${image_place}\n${text_place}`
+}
+
+
+// The room a grid slide's text gets: the whole row without an image (shape null), else what the
+// image's cell (see grid_image_size) leaves of it, less an inset by the page's margin on the edge
+// touching the image, so the text isn't flush against it and reads with the same breathing room
+// as the page's own margins. Also the image's size, the text's cell width and that inset
+function grid_room(page:PageConfig, image_style:ImageStyle, shape:number|null,
+        image_left:boolean):{room:TextRoom, size:Size, text_cell_w:string, text_inset:string} {
+    const content = content_size(page)
+    const row_h = grid_row_height(page)
+    if (shape === null) {
+        const width = typst_pt(content.width)
+        return {room: {width, height: typst_pt(row_h), area: content.width * row_h},
+            size: {width: 0, height: 0}, text_cell_w: width, text_inset: '0pt'}
+    }
+    const size = grid_image_size(page, image_style, shape)
+    const text_cell_w = typst_pt(content.width - size.width)
+    const inset_side = image_left ? page.margin_left : page.margin_right
+    const room = {width: `(${text_cell_w}) - (${inset_side})`, height: typst_pt(row_h),
+        area: (content.width - size.width - length_pt(inset_side)) * row_h}
+    const text_inset = image_left ? `(left: ${inset_side})` : `(right: ${inset_side})`
+    return {room, size, text_cell_w, text_inset}
 }
 
 

@@ -1,7 +1,7 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {gen_picture_story} from '../src/content_picture_story.js'
+import {gen_picture_story, story_peers} from '../src/content_picture_story.js'
 import {gen_locale_args} from '../src/lang.js'
 
 import {TEST_PAGE, TEST_PAGE_BLEED, make_slide, make_story} from './fixtures.js'
@@ -89,7 +89,7 @@ describe('single layout', () => {
         // each full width in its shape (3:2 of 334.49pt), the body taking the rest
         expect(first).toContain('let img_h = 222.99pt\n')
         expect(first).toContain('dy: 0pt,\n        block(width: 100%, height: img_h')
-        expect(first).toContain('place(top + left, dy: img_h,')
+        expect(first).toContain('place(top + left, dy: 222.99pt,')
         expect(second).toContain('dy: (210mm - 15mm - 15mm) - img_h,\n        block(width: 100%')
         expect(second).toContain('place(top + left, dy: 0pt,\n        block(width: 100%, '
             + 'height: text_h')
@@ -157,7 +157,7 @@ describe('image styles', () => {
         expect(second).toContain('dy: (15mm + 3mm)')
         // Only the part past the margin takes from the body's area
         expect(second).toContain('let text_h = (210mm - 15mm - 15mm) - '
-            + 'calc.max(0pt, img_h - (15mm + 3mm))')
+            + 'calc.max(0pt, (279.69pt + 3mm) - (15mm + 3mm))')
     })
 })
 
@@ -377,5 +377,56 @@ describe('body fitting', () => {
         expect(out).toContain('calc.min(old, calc.max(own, 10pt))')
         expect(out).toContain('if not fits(10pt, avail_h) {')
         expect(out).toContain('render(calc.max(size, 10pt))')
+    })
+})
+
+
+describe('story peers', () => {
+
+    // A story of slides with the given texts, each beside a 3:2 image
+    const story = (...texts:string[]) =>
+        make_story({slides: texts.map((text, i) => image_slide(`${i}.jpg`, text))})
+    const peers = (stories:ReturnType<typeof story>[], layout:'single'|'grid' = 'single') =>
+        story_peers(stories, TEST_PAGE, 'padded', layout, 1).map(list => list.map(s => s.body))
+
+    it('gives each story the book\'s heaviest slides from the other stories', () => {
+        // The three heaviest are the long text, then 'Mid…', then 'Short.' ('Tiny.' misses out)
+        const long = 'word '.repeat(40)
+        const mid = 'Mid sized text here.'
+        expect(peers([story('Short.', long), story(mid), story('Tiny.')]))
+            .toEqual([[mid], [long, 'Short.'], [long, mid, 'Short.']])
+    })
+
+    it('takes no more than three, ranked from the heaviest', () => {
+        const texts = ['a', 'bb', 'ccc', 'dddd', 'eeeee']
+        expect(peers([story(...texts), story('z')])[1]).toEqual(['eeeee', 'dddd', 'ccc'])
+    })
+
+    it('weighs a slide\'s text against the room its image leaves it', () => {
+        // The same text beside a square leaves less room than beside a wide image
+        const wide = make_story({slides: [image_slide('w.jpg', 'Same text', 2)]})
+        const square = make_story({slides: [image_slide('s.jpg', 'Same text', 1)]})
+        const other = story('x')
+        const list = story_peers([wide, square, other], TEST_PAGE, 'padded', 'single', 1)[2]!
+        expect(list.map(slide => slide.image?.filename)).toEqual(['s.jpg', 'w.jpg'])
+    })
+
+    it('leaves out single-layout text-only pages, which never shrink the size', () => {
+        const text_only = make_story({slides: [make_slide({image: null, body: 'word '.repeat(50)})]})
+        expect(peers([text_only, story('x')])[1]).toEqual([])
+        // In the grid a text-only row is fitted like any other
+        expect(peers([text_only, story('x')], 'grid')[1]).toEqual(['word '.repeat(50)])
+    })
+
+    it('measures its peers without showing them, before its own slides', () => {
+        const out = gen(make_story({slides: [image_slide('a.jpg', 'Own text')],
+            peers: [image_slide('p.jpg', 'Peer text')]}))
+        const peer = out.slice(0, out.indexOf('#block('))
+        expect(peer).toContain('Peer text')
+        expect(peer).toContain('story_size.update(old => calc.min(old, own))')
+        // Only the story's own slide is ever drawn
+        expect(peer).not.toContain('align(center + horizon, render(size))')
+        expect(out.match(/align\(center \+ horizon, render\(size\)\)/g)).toHaveLength(1)
+        expect(out).not.toContain('p.jpg')
     })
 })

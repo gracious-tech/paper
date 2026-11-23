@@ -174,6 +174,7 @@ export function make_story(overrides:Partial<TypstPictureStory> = {}):TypstPictu
     return {
         type: 'picture_story',
         slides: [make_slide()],
+        peers: [],
         ...overrides,
     }
 }
