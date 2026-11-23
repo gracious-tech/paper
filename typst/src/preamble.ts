@@ -1,8 +1,8 @@
 
 import {escape_typst_str} from 'typst-utils'
 
-import {CHAPTER_HEADING_LEVEL, TITLE_ON_PAGE, is_divider_style, is_inline_style, parse_unit, to_pt}
-    from './helpers.js'
+import {CHAPTER_HEADING_LEVEL, TITLE_ON_PAGE, is_divider_style, is_inline_style, parse_unit,
+    story_emphasis_size, to_pt} from './helpers.js'
 import {gen_locale_args} from './lang.js'
 import {alternating_margin_dict, bled_height, bled_margins, bled_width, edge_left_expr,
     inside_left_expr}
@@ -744,9 +744,8 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
 // Whether the page's inside (binding) edge is on its left. Needs context
 #let pb-inside-left() = ${inside_left}
 ${gen_image_fill(request.image_crop)}
-// How much picture-story prose enlarges emphasized sentences (see emphasize_sentences): not at all
-// in the four-per-page grid
-#let pb-emphasis-size = ${request.story_layout === 'grid' ? '1em' : '1.4em'}
+// How much picture-story prose enlarges emphasized sentences (see story_emphasis_size)
+#let pb-emphasis-size = ${story_emphasis_size(request.story_layout)}em
 #set text(font: (${fonts}), size: ${typography.font_size}, lang: "${typography.lang}", dir: ${
         typography.dir}, hyphenate: ${typography.hyphenate}${
         typography.text_color ? `, fill: rgb("${typography.text_color}")` : ''})

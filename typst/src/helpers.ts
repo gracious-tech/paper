@@ -172,6 +172,13 @@ function split_sentences(text:string, quote_stack:QuoteState):{text:string, in_q
 }
 
 
+// How much picture-story prose enlarges an emphasized sentence (see emphasize_sentences), as a
+// multiple of the text around it: not at all in the four-per-page grid
+export function story_emphasis_size(story_layout:'single'|'grid'):number {
+    return story_layout === 'grid' ? 1 : 1.4
+}
+
+
 // Escape plain text for Typst while auto-emphasizing sentence tone: sentences ending in a question
 // mark are italicized and those ending in an exclamation mark are emboldened (in any script, see
 // TERMINATORS), both enlarged; quoted dialogue that's
@@ -181,7 +188,7 @@ function split_sentences(text:string, quote_stack:QuoteState):{text:string, in_q
 // detection stays reliable — leading whitespace/paragraph breaks are kept outside the emphasis
 // wrapper so paragraphs still break. Used for picture-story passage prose. How much it's enlarged
 // is the preamble's pb-emphasis-size, an "em" size, so it follows the layout (decided at generate
-// time, see gen_preamble) and scales relative to whatever text size is active where this markup
+// time, see story_emphasis_size) and scales relative to whatever text size is active where this markup
 // is placed (see gen_fit_body), even though picture-story body text is dynamically sized. quote_stack defaults to a fresh (empty) stack; pass one in (and reuse it across
 // calls) to carry quote depth across a continuous run of separately-emphasized text — e.g. one
 // call per picture-story slide, where a slide can open a quote its own text never closes

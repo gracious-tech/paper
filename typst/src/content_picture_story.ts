@@ -1,7 +1,7 @@
 
 import {escape_typst_str} from 'typst-utils'
 
-import {gen_box_image, gen_fitted_image, parse_unit} from './helpers.js'
+import {gen_box_image, gen_fitted_image, parse_unit, story_emphasis_size} from './helpers.js'
 import {GRID_ROWS, beside_text_size, content_size, grid_image_height, grid_image_size,
     grid_row_height, length_pt, typst_pt} from './image_layout.js'
 import {bled_height, bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
@@ -67,8 +67,9 @@ export function story_peers(
             return []
         }
         const room = slide_room(slide, page, image_style, story_layout)
-        const text = visible_length(slide.body)
-            + (slide.body2 ? visible_length(slide.body2) * font_ratio2 ** 2 : 0)
+        const emphasis = story_emphasis_size(story_layout)
+        const text = text_load(slide.body, emphasis)
+            + (slide.body2 ? text_load(slide.body2, emphasis) * font_ratio2 ** 2 : 0)
         return [{story_i, slide, load: text / room.area}]
     }))
     const heaviest = candidates.sort((a, b) => b.load - a.load).slice(0, PEER_COUNT)
@@ -77,8 +78,24 @@ export function story_peers(
 }
 
 
-// About how many characters some generated body markup shows, for comparing slides' text loads:
-// its markup calls and escapes left out
+// An emphasized sentence in generated body markup (see emphasize_sentences), its text captured
+const EMPHASIS_SPAN = /#text\(size: pb-emphasis-size[^[]*\)\[((?:\\.|[^\]\\])*)\]/g
+
+
+// About how much room some generated body markup's text takes, in normal-size characters, for
+// comparing slides' text loads: each emphasized sentence's characters count by the area they take
+// at `emphasis` times the size (see story_emphasis_size)
+function text_load(markup:string, emphasis:number):number {
+    let emphasized = 0
+    const plain = markup.replace(EMPHASIS_SPAN, (_span, inner:string) => {
+        emphasized += visible_length(inner)
+        return ' '
+    })
+    return visible_length(plain) + emphasized * emphasis ** 2
+}
+
+
+// About how many characters some generated body markup shows: its markup calls and escapes left out
 function visible_length(markup:string):number {
     return markup.replace(/#[\w.]+\([^)]*\)/g, '').replace(/[\\[\];#*_]/g, '')
         .replace(/\s+/g, ' ').trim().length

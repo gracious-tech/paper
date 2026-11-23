@@ -411,6 +411,18 @@ describe('story peers', () => {
         expect(list.map(slide => slide.image?.filename)).toEqual(['s.jpg', 'w.jpg'])
     })
 
+    it('counts enlarged emphasis by the room it takes, except in the grid', () => {
+        // Same characters, but one slide's are an emphasized exclamation (coloured, so its call
+        // holds brackets of its own)
+        const loud = make_story({slides: [image_slide('loud.jpg', 'Go away#text(size: '
+            + 'pb-emphasis-size, weight: "bold", fill: rgb("#c0392b"))[Come here now!];')]})
+        const plain = make_story({slides: [image_slide('plain.jpg', 'Go away and come back now!.')]})
+        const pick = (layout:'single'|'grid') => story_peers([plain, loud, story('x')],
+            TEST_PAGE, 'padded', layout, 1)[2]!.map(slide => slide.image?.filename)
+        expect(pick('single')).toEqual(['loud.jpg', 'plain.jpg'])
+        expect(pick('grid')).toEqual(['plain.jpg', 'loud.jpg'])
+    })
+
     it('leaves out single-layout text-only pages, which never shrink the size', () => {
         const text_only = make_story({slides: [make_slide({image: null, body: 'word '.repeat(50)})]})
         expect(peers([text_only, story('x')])[1]).toEqual([])
