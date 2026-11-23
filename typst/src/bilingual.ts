@@ -93,19 +93,62 @@ function widen_cut_over_headings(text:string, pos:number):number {
 }
 
 
+// Whether markup has verse text before its first verse marker — i.e. a row starting with it
+// would open partway through the previous verse (e.g. a quotation set as its own poetry block).
+// Headings, reference ranges and bare markup calls (#ch(1), #b(), #q(1)[) aren't text.
+function has_text_before_verse(text:string):boolean {
+    const first = text.search(/#vn\(\d+\)/)
+    return (first === -1 ? text : text.slice(0, first))
+        .replace(/^\s*(={1,6}\s.*|#[ms]r\[.*)$/gm, '')
+        .replace(/#[a-z]+(\([^)]*\))?/g, '')
+        .replace(/[[\]\s]/g, '')
+        .length > 0
+}
+
+
+// Where to cut for a primary row that opens partway through the verse before `verse_pos`: the
+// last paragraph break after the previous verse's marker that still has verse text between it
+// and `verse_pos`, so the matching tail of that verse moves down with it. A break inside an open
+// bracket (a study note spanning a blank line) is skipped, as cutting there breaks the markup.
+// Undefined when this translation has no such break.
+function mid_verse_cut(text:string, verse_pos:number, prev_marker:number):number|undefined {
+    let found:number|undefined
+    for (const match of text.slice(prev_marker, verse_pos).matchAll(/\n{2,}/g)) {
+        const cut = prev_marker + match.index + match[0].length
+        if (bracket_depth(text.slice(0, cut)) === 0
+                && has_text_before_verse(text.slice(cut, verse_pos))) {
+            found = cut
+        }
+    }
+    return found
+}
+
+
 // Cut markup at the given boundary start-verses (ascending), returning one chunk per boundary
 // — used to force the second translation's breaks to match the primary's structure. A boundary
 // verse missing in this text falls through to the next verse that does exist (its content then
-// sits a row early, which still reads fine and never loses text).
-export function cut_at_verses(text:string, boundaries:number[]):string[] {
+// sits a row early, which still reads fine and never loses text). `mid_verse[i]` marks a primary
+// row that opens partway through the verse before boundary i; this text is then cut at its own
+// matching paragraph break within that verse, if it has one (see mid_verse_cut).
+export function cut_at_verses(
+    text:string, boundaries:number[], mid_verse:boolean[] = [],
+):string[] {
     const offsets = verse_offsets(text)
+    const markers = [...text.matchAll(/#vn\((\d+)\)/g)]
     const positions:number[] = []
-    for (const verse of boundaries.slice(1)) {  // First chunk always starts at 0
+    for (let i = 1; i < boundaries.length; i++) {  // First chunk always starts at 0
+        const verse = boundaries[i]!
         let pos:number|undefined = offsets.get(verse)
         if (pos === undefined) {
             const later = [...offsets.entries()].filter(([v]) => v > verse)
                 .sort((x, y) => x[0] - y[0])[0]
             pos = later ? later[1] : end_of_last_verse_block(text)
+        } else if (mid_verse[i]) {
+            const verse_pos = pos
+            const prev = markers.filter(m => Number(m[1]) < verse && m.index < verse_pos).at(-1)
+            if (prev) {
+                pos = mid_verse_cut(text, verse_pos, prev.index) ?? verse_pos
+            }
         }
         positions.push(widen_cut_over_headings(text, pos))
     }
@@ -154,11 +197,12 @@ function split_balanced_blocks(text:string):string[] {
 // Chunk one chapter of the primary translation at the requested granularity: 'verse' cuts at
 // every verse marker, 'paragraph' at every blank-line block that introduces a new verse
 // (blocks with no verse of their own — headings, chapter markers — stay attached so every
-// chunk starts on a verse). Returns the chunks plus the start-verse boundary of each, for
-// cutting the second translation at the same points.
+// chunk starts on a verse). Returns the chunks plus the start-verse boundary of each, and
+// whether each opens partway through the verse before it, for cutting the second translation
+// at the same points.
 function chapter_rows(
     text:string, align:'verse'|'paragraph',
-):{chunks:string[], boundaries:number[]} {
+):{chunks:string[], boundaries:number[], mid_verse:boolean[]} {
 
     if (align === 'verse') {
         const offsets = [...verse_offsets(text).entries()].sort((x, y) => x[0] - y[0])
@@ -181,7 +225,7 @@ function chapter_rows(
             start = cut
         }
         chunks.push(text.slice(start))
-        return {chunks, boundaries}
+        return {chunks, boundaries, mid_verse: []}
     }
 
     // Paragraph: group blank-line blocks, starting a new group on each verse-introducing block
@@ -206,7 +250,7 @@ function chapter_rows(
         const match = /#vn\((\d+)\)/.exec(chunk)
         return match ? Number(match[1]) : 1
     })
-    return {chunks, boundaries}
+    return {chunks, boundaries, mid_verse: chunks.map(has_text_before_verse)}
 }
 
 
@@ -226,8 +270,8 @@ export function build_aligned_rows(
             rows.push([chapter.text, text_b])
             continue
         }
-        const {chunks, boundaries} = chapter_rows(chapter.text, align)
-        const chunks_b = cut_at_verses(text_b, boundaries)
+        const {chunks, boundaries, mid_verse} = chapter_rows(chapter.text, align)
+        const chunks_b = cut_at_verses(text_b, boundaries, mid_verse)
         for (let j = 0; j < chunks.length; j++) {
             rows.push([chunks[j]!, chunks_b[j] ?? ''])
         }

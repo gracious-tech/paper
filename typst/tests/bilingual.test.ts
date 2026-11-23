@@ -97,6 +97,33 @@ describe('cut_at_verses', () => {
         expect(chunks[0]).toBe('#vn(13)Thirteen. #vn(14)Fourteen.\n\n')
         expect(chunks[1]).toBe('Peace to you.\n\nA closing line.\n\n')
     })
+
+    it('cuts a mid-verse row at the matching paragraph break within the previous verse', () => {
+        const text = '#vn(1)One said:\n\n#b()\n#q(1)[Quoted.]\n#q(1)[#vn(2)Two.]'
+        expect(cut_at_verses(text, [1, 2], [false, true]))
+            .toEqual(['#vn(1)One said:\n\n', '#b()\n#q(1)[Quoted.]\n#q(1)[#vn(2)Two.]'])
+        // Without the flag, the boundary verse's own marker decides as usual
+        expect(cut_at_verses(text, [1, 2])[1]).toBe('#q(1)[#vn(2)Two.]')
+    })
+
+    it('falls back to the verse marker when a mid-verse row has no matching break', () => {
+        const text = '#vn(1)One said: quoted.\n\n#vn(2)Two.'
+        // The only break sits directly above verse 2, with no verse 1 text after it to move
+        expect(cut_at_verses(text, [1, 2], [false, true]))
+            .toEqual(['#vn(1)One said: quoted.\n\n', '#vn(2)Two.'])
+    })
+
+    it('never takes a mid-verse break inside a study note', () => {
+        const text = '#vn(1)One.#studynote[A note.\n\nMore note.] Rest.\n#vn(2)Two.'
+        expect(cut_at_verses(text, [1, 2], [false, true]))
+            .toEqual(['#vn(1)One.#studynote[A note.\n\nMore note.] Rest.\n', '#vn(2)Two.'])
+    })
+
+    it('only takes a mid-verse break after the previous verse\'s marker', () => {
+        const text = 'Intro.\n\n#vn(1)One. #vn(2)Two.'
+        expect(cut_at_verses(text, [1, 2], [false, true]))
+            .toEqual(['Intro.\n\n#vn(1)One. ', '#vn(2)Two.'])
+    })
 })
 
 
@@ -153,6 +180,21 @@ describe('build_aligned_rows', () => {
             expect(bracket_depth(row_a)).toBe(0)
         }
         expect(rows.map(([row_a]) => row_a).join('')).toContain('A note.\n\n];')
+    })
+
+    it('keeps a quotation that ends a verse level on both sides (Mark 1:2-3)', () => {
+        // BSB and cmn_bibs both set Malachi's words (end of v2) in the same poetry block as v3
+        const a = '#ch(1)\n#vn(2)As it is written in Isaiah the prophet:\n\n#b()\n'
+            + '#q(1)[“Behold, I will send My messenger ahead of You,]\n'
+            + '#q(2)[who will prepare Your way.”]\n#q(1)[#vn(3)“A voice of one calling,]\n\n'
+            + '#b()\n#vn(4)John the Baptist appeared.'
+        const b = '#ch(1)\n#vn(2)正如以赛亚先知书上说：\n\n#b()\n'
+            + '#q(1)[“看啊，我要差遣我的使者在你前面为你预备道路。]\n'
+            + '#q(1)[#vn(3)他在旷野大声呼喊，]\n\n#b()\n#vn(4)果然，施洗者约翰出现了。'
+        const rows = build_aligned_rows(a, b, 'paragraph')
+        expect(rows[0]![1]).not.toContain('看啊')
+        expect(rows[1]![0]).toMatch(/^#b\(\)\n#q\(1\)\[“Behold/)
+        expect(rows[1]![1]).toMatch(/^#b\(\)\n#q\(1\)\[“看啊/)
     })
 
     it('keeps headings with the following paragraph row', () => {
