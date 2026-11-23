@@ -134,8 +134,18 @@ ${body}
     // ink (comma tails, italic slant, kerning) can extend past its nominal advance width, and at
     // the large sizes this fit targets that overhang is big enough for the outer clip: true box
     // to visibly slice a character in half. This gutter keeps lines clear of that edge; it's
-    // recalculated per candidate size since the overhang scales with it
-    let render(size) = block(width: avail_w - size * ${FIT_GUTTER_EM}, {
+    // recalculated per candidate size since the overhang scales with it.
+    // The preamble zeroes every line's own height (top-edge/bottom-edge: 0pt), so a paragraph's
+    // block runs only from its first baseline to its last: the first line's ascenders and the last
+    // line's descenders hang outside it, unmeasured, and would be clipped when the text nearly
+    // fills its box. Insetting the block by the font's ascender and descender puts that ink
+    // inside it, so measuring and centring see what's actually drawn
+    let edge(top, bottom) = measure(text(size: 100pt, top-edge: top, bottom-edge: bottom)[x])
+        .height / 100pt
+    let ascender = edge("ascender", "baseline")
+    let descender = edge("baseline", "descender")
+    let render(size) = block(width: avail_w - size * ${FIT_GUTTER_EM},
+            inset: (top: size * ascender, bottom: size * descender), {
         set text(size: size)
         set par(leading: ${leading}, spacing: ${leading})
         body_content

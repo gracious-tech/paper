@@ -322,6 +322,11 @@ describe('body fitting', () => {
         expect(out).toContain('{ want } else { largest(own, want, hard_h) }')
     })
 
+    it('measures the first line\'s ascenders and last line\'s descenders, not just baselines', () => {
+        const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
+        expect(out).toContain('inset: (top: size * ascender, bottom: size * descender)')
+    })
+
     it('targets a bigger fill fraction in a cramped grid cell than a half page', () => {
         const single = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}), 'single')
         const grid = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}), 'grid')
