@@ -52,21 +52,40 @@ export function max_chapter_in_content(content:TypstContentItem[]):number {
 // headings/content, at full width in the shape it's laid out at (see image_layout.ts), shrunk
 // rather than cropped past its share of the page. A borderless image reaches the printed page's
 // edges, bleed included (see gen_borderless_passage_image); every other style stays within the
-// page's margins, with a gap beneath it (see gen_inflow_passage_image)
+// page's margins (see gen_inflow_passage_image). Either way the same gap follows it (see
+// image_below)
 function gen_passage_image(
     image:TypstPassageImage, page:PageConfig, image_style:ImageStyle, spacing:number,
+    line_height:number,
 ):string {
     if (image_style === 'borderless') {
-        return gen_borderless_passage_image(image, page, ['-pb-edge-left()'], spacing)
+        return gen_borderless_passage_image(image, page, ['-pb-edge-left()'], spacing, line_height)
     }
-    return `#${gen_inflow_passage_image(image, page, image_style)}
-#v(${spaced(PASSAGE_IMAGE_BELOW, spacing)})`
+    return `#${no_spacing_below(gen_inflow_passage_image(image, page, image_style))}
+#v(${image_below(spacing, line_height)})`
 }
 
 
-// Extra space beneath an in-flow passage image, in ems, so the heading or text below doesn't
-// close up against its bottom edge (a borderless image keeps a top margin's gap instead)
-const PASSAGE_IMAGE_BELOW = 1
+// Wrap block content so the flow adds no spacing of its own below it, leaving an explicit `v()`
+// as the whole gap. An inline image (a box in a paragraph) would otherwise also get the
+// paragraph spacing, an extra line advance
+function no_spacing_below(content:string):string {
+    return `block(below: 0pt, ${content})`
+}
+
+
+// The gap from a passage image's bottom edge down to the first baseline below it, in body-line
+// advances, whatever the image style: one blank line slot, so the gap keeps the text's own
+// rhythm. Body lines have no height of their own (see gen_preamble), so the first line's
+// capitals rise into it
+const PASSAGE_IMAGE_BELOW_LINES = 2
+
+
+// The gap below a passage image (see PASSAGE_IMAGE_BELOW_LINES) for the body's line_height,
+// scaled by the document's spacing
+function image_below(spacing:number, line_height:number):string {
+    return spaced(PASSAGE_IMAGE_BELOW_LINES * line_height, spacing)
+}
 
 
 // A gap of `ems` scaled by the document's spacing (see TypographyConfig.spacing), as a Typst length
@@ -97,10 +116,10 @@ function gen_inflow_passage_image(image:TypstPassageImage, page:PageConfig, imag
 // far right of the content area's left edge a page's own left edge lies (expressions needing
 // context, see pb-edge-left in preamble.ts), so a facing document can repeat it on both halves.
 // Full width it reaches the page's sides too; shrunk to its share of the page, it's centred on the
-// page instead. A spacer then reserves its height in the flow, less the top bleed, so the text
-// below keeps a top margin's gap from it
+// page instead. A spacer then reserves its height in the flow, less the top margin it overlaps
+// (bleed included), plus the gap every passage image keeps below it (see image_below)
 function gen_borderless_passage_image(image:TypstPassageImage, page:PageConfig, dxs:string[],
-        spacing:number):string {
+        spacing:number, line_height:number):string {
     const filename = escape_typst_str(image.filename)
     const page_w = bled_width(page)
     const top = bled_margins(page).top
@@ -113,7 +132,7 @@ function gen_borderless_passage_image(image:TypstPassageImage, page:PageConfig, 
     return `#context {
     let img_h = ${plus_bleed_y(typst_pt(size.height), page)}
 ${places.join('\n')}
-    v(img_h - ${top} + ${spacing === 1 ? page.margin_top : `${page.margin_top} * ${spacing}`})
+    v(img_h - ${top} + ${image_below(spacing, line_height)})
 }`
 }
 
@@ -195,7 +214,8 @@ export function gen_passage(
 
     // Optional image, shown before any title/heading/content
     if (passage.image) {
-        parts.push(gen_passage_image(passage.image, page, image_style, passage.spacing))
+        parts.push(gen_passage_image(passage.image, page, image_style, passage.spacing,
+            line_height))
         parts.push('')
     }
 
@@ -258,16 +278,16 @@ export function gen_passage_facing(
     if (passage.image && image_style === 'borderless') {
         parts.push(gen_borderless_passage_image(
             passage.image, page, ['-pb-edge-left()', `${bled_width(page)} - pb-edge-left()`],
-            passage.spacing))
+            passage.spacing, line_height))
         parts.push('')
 
     // Any other image repeats on both halves within their margins, same as the title block below
     } else if (passage.image) {
         const half = gen_inflow_passage_image(passage.image, page, image_style)
-        parts.push(`#grid(columns: (1fr, 1fr), column-gutter: ${gutter},
+        parts.push(`#${no_spacing_below(`grid(columns: (1fr, 1fr), column-gutter: ${gutter},
     ${half},
-    ${half})
-#v(${spaced(PASSAGE_IMAGE_BELOW, passage.spacing)})`)
+    ${half})`)}
+#v(${image_below(passage.spacing, line_height)})`)
         parts.push('')
     }
 

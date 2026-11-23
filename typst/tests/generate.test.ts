@@ -378,7 +378,7 @@ describe('generate_typst_facing', () => {
     it('repeats an in-flow passage image on both halves as plain grid cells', () => {
         const image = {filename: 'passage_img.jpg', bytes: new Uint8Array([1, 2, 3]), shape: 1.5}
         const result = generate_typst_facing(facing_request(), {...facing_passage(), image})
-        const grid = result.slice(result.indexOf('#grid('), result.indexOf('#v(1em)'))
+        const grid = result.slice(result.indexOf('grid(columns'), result.indexOf('#v(3.5em)'))
         expect(grid.match(/layout\(size => \{/g)).toHaveLength(2)
         expect(grid).not.toContain('#layout')
     })
@@ -431,7 +431,7 @@ describe('generate_typst_facing', () => {
     it('repeats a passage image over both halves', () => {
         const image = {filename: 'passage_img_x.jpg', bytes: new Uint8Array([1])}
         const result = generate_typst_facing(facing_request(), {...facing_passage(), image})
-        expect(result).toContain('#grid(columns: (1fr, 1fr), column-gutter: 2 * 10mm,')
+        expect(result).toContain('#block(below: 0pt, grid(columns: (1fr, 1fr), column-gutter: 2 * 10mm,')
         expect(result.split('image("passage_img_x.jpg"')).toHaveLength(3)
         expect(result.indexOf('passage_img_x.jpg')).toBeLessThan(result.indexOf('NIV content'))
     })

@@ -8,7 +8,7 @@ import {gen_locale_args} from '../src/lang.js'
 import {make_passage, make_title, TEST_PAGE, TEST_PAGE_BLEED} from './fixtures.js'
 
 import type {ChapterStyle} from '../src/content_passage.js'
-import type {TypstPassage} from '../src/types.js'
+import type {PageConfig, TypstPassage} from '../src/types.js'
 
 
 // Default font args for tests that don't care about them (most — only the
@@ -670,44 +670,55 @@ describe('gen_passage', () => {
                 .toBeLessThan(result.indexOf('Genesis 1:1-31'))
         })
 
+        // A passage rendered with borderless images on the given page
+        const borderless = (passage:TypstPassage, page:PageConfig) => gen_passage(passage, page,
+            'borderless', FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS, '',
+            LINE_HEIGHT, LINE_HEIGHT2, 'none', false, true)
+
         it('stays in normal flow (no #place) in padded mode, respecting margins', () => {
             const result = gen_passage(make_passage({image}), TEST_PAGE, 'padded',
                 FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
             expect(result).not.toContain('place(top + left')
-            expect(result).toContain('#layout(size => {')
+            // In a block adding no spacing below, so the gap after it is exactly image_below's
+            expect(result).toContain('#block(below: 0pt, layout(size => {')
         })
 
-        it('leaves a gap beneath an in-flow image, before what follows it', () => {
+        it('leaves two body lines beneath an in-flow image, before what follows it', () => {
             const result = call(make_passage({image, passage_title: 'Genesis 1:1-31'}))
-            const gap = result.indexOf('\n#v(1em)')
+            // Two line advances of 1.75, as below a borderless image
+            const gap = result.indexOf('\n#v(3.5em)')
             expect(gap).toBeGreaterThan(result.indexOf('passage_img_test.jpg'))
             expect(gap).toBeLessThan(result.indexOf('Genesis 1:1-31'))
             // and the passage title's own gap, both following the document's spacing
             expect(result).toContain('below: 2.8em')
             const spacious = call(make_passage({image, passage_title: 'Genesis', spacing: 1.5}))
-            expect(spacious).toContain('\n#v(1.5em)')
+            expect(spacious).toContain('\n#v(5.25em)')
             expect(spacious).toContain('below: 4.2em')
         })
 
         it('bleeds past the page margins in borderless mode', () => {
-            const result = gen_passage(make_passage({image}), TEST_PAGE, 'borderless',
-                FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
+            const result = borderless(make_passage({image}), TEST_PAGE)
             expect(result).toContain('place(top + left, dx: -pb-edge-left(), dy: -15mm')
             // 3:2 of the 148mm trim
             expect(result).toContain('let img_h = 279.69pt\n')
             expect(result).toContain('width: 148mm, height: img_h, fit: "cover"')
-            // The text keeps a top margin's gap below it
-            expect(result).toContain('v(img_h - 15mm + 15mm)')
+        })
+
+        it('leaves two body lines below a borderless image, not the top margin', () => {
+            // Two line advances of 1.75, scaled by the document's spacing
+            expect(borderless(make_passage({image}), TEST_PAGE))
+                .toContain('v(img_h - 15mm + 3.5em)')
+            expect(borderless(make_passage({image, spacing: 1.5}), TEST_PAGE))
+                .toContain('v(img_h - 15mm + 5.25em)')
         })
 
         it('reaches into the bleed when the page has one', () => {
-            const result = gen_passage(make_passage({image}), TEST_PAGE_BLEED, 'borderless',
-                FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
+            const result = borderless(make_passage({image}), TEST_PAGE_BLEED)
             // The bleed adds to the image but is taken back off the spacer, so text starts where
             // it would unbled
             expect(result).toContain('let img_h = (279.69pt + 3mm)\n')
             expect(result).toContain('dy: -(15mm + 3mm)')
-            expect(result).toContain('v(img_h - (15mm + 3mm) + 15mm)')
+            expect(result).toContain('v(img_h - (15mm + 3mm) + 3.5em)')
         })
     })
 
