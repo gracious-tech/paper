@@ -717,9 +717,14 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
         ? `#let wj(body, ..rest) = text(${wj_styles.join(', ')}, body)`
         : '#let wj(body, ..rest) = body'
 
-    // The whole preamble, with the computed values substituted in. The chapter/verse/wj
+    // Translators' additions (#add, words not in the original) — italic unless markings are off
+    const add = features.show_markings
+        ? '#let add(c, ..rest) = emph(c)'
+        : '#let add(c, ..rest) = c'
+
+    // The whole preamble, with the computed values substituted in. The chapter/verse/wj/add
     // markers vary with the feature options above; the poetry (#q, #qm), list (#li, #lim) and
-    // character styles (#qc, #qr, #qd, #lh, #lf, #qac, #qs, #bk, #tl, #add, #sig) are static
+    // character styles (#qc, #qr, #qd, #lh, #lf, #qac, #qs, #bk, #tl, #sig) are static
     // and approximate the Paratext USFM default stylesheet.
     return `
 
@@ -820,6 +825,7 @@ ${gen_footnote_entry_width(overrides.footnote_entry_width)}
 ${chapter}
 ${verse}
 ${wj}
+${add}
 // Poetry — a 1em grid: each level indents one more step. A wrapped ("turn") line hangs
 // two steps, so it never lands on the next structural level's position and can't be
 // mistaken for one — the standard print-Bible treatment. Relative to the line's own
@@ -870,7 +876,6 @@ ${gen_pad_start(typography)}
 #let qs(c, ..rest) = emph(c)
 #let bk(c, ..rest) = emph(c)
 #let tl(c, ..rest) = emph(c)
-#let add(c, ..rest) = emph(c)
 #let sig(c, ..rest) = emph(c)
 // Original-language word glosses used by study notes — no special styling for now
 #let greek(c, ..rest) = c

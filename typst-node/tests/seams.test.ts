@@ -111,7 +111,8 @@ function make_request():TypstRequest {
         titlepage: {font: 'serif', frame: null, color_text: '#333333',
             color_frame: '#666666', text_size: 1, icon_size: 1, always: null, blank_back: false},
         features: {show_chapters: false, show_chapters_style: 'divider', show_verses: true,
-            show_wj: false, show_wj_color: null, show_wj_bold: false, show_wj_italic: false},
+            show_wj: false, show_wj_color: null, show_wj_bold: false, show_wj_italic: false,
+            show_markings: true},
         content: [{type: 'custom', content, position: 'top'}],
     } as TypstRequest
 }

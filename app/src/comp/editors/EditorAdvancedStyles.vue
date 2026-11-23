@@ -61,6 +61,10 @@ v-card-text(class='overflow-y-auto')
         v-checkbox(v-model='blue.show_wj_bold' :label='$t("common.bold")' density='compact' hide-details)
         v-checkbox(v-model='blue.show_wj_italic' :label='$t("common.italic")' density='compact' hide-details)
 
+    v-checkbox(v-model='blue.show_markings' :label='$t("editor.advanced.markings")' class='mt-4'
+        hide-details)
+    p(class='hint') {{$t("editor.advanced.markings_note")}}
+
     template(v-if='blue.bibles.length > 1')
 
         v-divider(class='my-8')

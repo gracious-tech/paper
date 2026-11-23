@@ -75,6 +75,7 @@ export const TEST_FEATURES:FeatureConfig = {
     show_wj_color: '#cc0000',
     show_wj_bold: false,
     show_wj_italic: false,
+    show_markings: true,
 }
 
 
@@ -228,6 +229,7 @@ export function make_blueprint(overrides:Partial<Blueprint> = {}):Blueprint {
         show_wj_color: '#cc0000',
         show_wj_bold: false,
         show_wj_italic: false,
+        show_markings: true,
         lines: 'wide',
         notes: null,
         half_blank: null,

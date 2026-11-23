@@ -91,6 +91,8 @@ export interface FeatureConfig {
     show_wj_color:string|null
     show_wj_bold:boolean
     show_wj_italic:boolean
+    // See Blueprint.show_markings
+    show_markings:boolean
 }
 
 
@@ -491,6 +493,10 @@ export interface Blueprint {
     show_wj_color:string|null
     show_wj_bold:boolean
     show_wj_italic:boolean
+    // Styling of the markup translators add to the text, which only some translations use:
+    // italics for words not in the original (USFM \add). One switch for all of it, so whatever
+    // else gets styled this way joins it rather than getting a switch of its own
+    show_markings:boolean
     // Ruling of the handwriting lines on half-blank pages (null = leave them blank)
     lines:LineRuling|null
     notes:string|null

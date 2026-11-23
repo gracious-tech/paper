@@ -231,6 +231,7 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
         titlepage_always: 'left',
         running_pages: false,
         running_position: 'footer',
+        show_markings: false,
     }},
     {id: 'illustrated', image: null, diff: {
         passage_title: 'titlepage',
@@ -240,6 +241,7 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
         show_verses: false,
         running_headings: false,
         running_position: 'footer',
+        show_markings: false,
     }},
 ]
 

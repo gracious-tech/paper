@@ -399,6 +399,8 @@
   "editor.advanced.lines_wide": "Wide",
   "editor.advanced.margin_number": "Margin number",
   "editor.advanced.margin_number_columns_note": "This style is not available when there are two columns of text.",
+  "editor.advanced.markings": "Show translator markings",
+  "editor.advanced.markings_note": "Words a translation adds that aren't in the original text are shown in italics. Only some translations mark them.",
   "editor.advanced.outer_edge": "Outer edge",
   "editor.advanced.page_num_align": "Horizontal alignment",
   "editor.advanced.pd_learn_more": "Learn more about public domain dedication.",

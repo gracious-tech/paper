@@ -566,6 +566,7 @@ export class BibleContent {
                 show_wj_color: blue.show_wj_color,
                 show_wj_bold: blue.show_wj_bold,
                 show_wj_italic: blue.show_wj_italic,
+                show_markings: blue.show_markings,
             },
             content: items,
             max_chapter: max_chapter_in_content(items),

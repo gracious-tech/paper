@@ -77,6 +77,7 @@ function make_request(overrides:Partial<TypstRequest> = {}):TypstRequest {
             show_wj_color: null,
             show_wj_bold: false,
             show_wj_italic: false,
+            show_markings: true,
         },
         content: [{
             type: 'passage',

@@ -518,6 +518,24 @@ describe('gen_preamble', () => {
         })
     })
 
+    describe('translator markings', () => {
+
+        it('italicises added words when markings are shown', () => {
+            const result = gen_preamble(make_request({
+                features: {...TEST_FEATURES, show_markings: true},
+            }))
+            expect(result).toContain('#let add(c, ..rest) = emph(c)')
+        })
+
+        it('leaves added words plain when markings are off', () => {
+            const result = gen_preamble(make_request({
+                features: {...TEST_FEATURES, show_markings: false},
+            }))
+            expect(result).toContain('#let add(c, ..rest) = c')
+            expect(result).not.toContain('#let add(c, ..rest) = emph(c)')
+        })
+    })
+
     describe('image helpers', () => {
 
         it('crops images to their space with the page\'s ratio', () => {
