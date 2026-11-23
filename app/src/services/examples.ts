@@ -11,7 +11,8 @@ import {get_default_blueprint, font_default_for_bibles, guess_paper_size, defaul
 import {seed_cover_preset, apply_title_lines, match_spine_title} from '@/services/cover'
 import {join_title_lines} from '@/services/story_titles'
 import {collection_cover_image, fetch_image_credits} from '@/services/stories'
-import {build_new_blueprint, get_default_draft, wizard_title_case} from '@/services/new_design'
+import {build_new_blueprint, get_default_draft, wizard_title_case, type_bible}
+    from '@/services/new_design'
 import {generate_token} from '@/services/utils'
 import {locale} from '@/services/i18n'
 import {create_design} from '@/services/designs'
@@ -111,7 +112,8 @@ function text_example_blueprint(example:ExampleDesign, title:string, message:Con
 
 
 // A picture example's blueprint, built by the wizard from the draft that would make it (its
-// stories, or its books in its picture style, read in `bible`, printed where it says and titled
+// stories, or its books in its picture style, read in `bible` or the English translation the
+// wizard starts its type in (see type_bible), printed where it says and titled
 // in its own words, cased as the wizard cases its automatic titles, and subtitled as the wizard
 // would if `subtitle` is null), then given the rest of its diff (e.g. colour ink, which the
 // wizard doesn't ask about)
@@ -121,12 +123,14 @@ async function picture_example_blueprint(example:ExampleDesign,
     const content:Partial<NewDesignDraft> & Pick<NewDesignDraft, 'type'> = 'stories' in pictures
         ? {type: 'picture_story', stories: [...pictures.stories]}
         : {type: 'illustrated', books: [...example.books], illustration_style: pictures.style}
+    // In the translation the wizard starts its type in, for an English reader
+    const read_in = type_bible(content.type, bible)
     const draft:NewDesignDraft = {
         ...get_default_draft(),
         ...content,
-        title: wizard_title_case(content, title, bible),
+        title: wizard_title_case(content, title, read_in),
         subtitle,
-        bibles: [bible],
+        bibles: [read_in],
         ...example_print(example),
         cover: example.cover,
     }

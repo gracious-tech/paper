@@ -417,18 +417,23 @@ const PICTURED_ENGLISH_BIBLES:Partial<Record<NewDesignType, string>> = {
 }
 
 
-// The translation a new design of the given type starts in: the user's usual one (see
-// default_bible), except that a pictured type swaps any English one for its own (see
-// PICTURED_ENGLISH_BIBLES), even one the user last used, as their usual Bible was picked for
-// another type of design
-export function wizard_default_bible(type:NewDesignType|null):string{
-    const bible = default_bible()
+// The translation a design of the given type is made in, for one otherwise made in `bible`: a
+// pictured type swaps an English one for its own (see PICTURED_ENGLISH_BIBLES)
+export function type_bible(type:NewDesignType|null, bible:string):string{
     const english = type && PICTURED_ENGLISH_BIBLES[type]
     if (english && content.translations[bible]?.language === 'eng'
             && english in content.translations){
         return english
     }
     return bible
+}
+
+
+// The translation a new design of the given type starts in: the user's usual one (see
+// default_bible), swapped as type_bible says even when the user last used it, as their usual
+// Bible was picked for another type of design
+export function wizard_default_bible(type:NewDesignType|null):string{
+    return type_bible(type, default_bible())
 }
 
 
