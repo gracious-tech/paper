@@ -12,41 +12,46 @@ div.viewport(ref='viewport' :class='[layout, {pannable, panning}]' @wheel='on_wh
         @pointerdown='on_pointer_down' @pointermove='on_pointer_move' @pointerup='on_pointer_up'
         @pointercancel='on_pointer_up')
 
-    div.pages(v-if='layout === "column"' ref='content' :style='{"--width": `${column_width}px`}')
-        img.page(v-for='(url, i) of column' :key='url' :src='url' alt='' draggable='false'
-            :class='{cover: i < urls.covers.length}' :loading='i < 2 ? "eager" : "lazy"'
-            decoding='async')
-        //- More of the document follows the pages shown, which only the built PDF has
-        div.end(v-if='preview.dropped_after')
-            strong {{ $t("display.preview.end_of_preview") }}
-            div {{ $t("display.preview.build_for_rest") }}
+    //- Not until the pane's width is known (on mounting): pages laid out at a placeholder scale
+    //- would have the zoom's anchoring scroll the pane partway down once it's measured
+    template(v-if='available_width > 0')
+        div.pages(v-if='layout === "column"' ref='content'
+                :style='{"--width": `${column_width}px`}')
+            img.page(v-for='(url, i) of column' :key='url' :src='url' alt='' draggable='false'
+                :class='{cover: i < urls.covers.length}' :loading='i < 2 ? "eager" : "lazy"'
+                decoding='async')
+            //- More of the document follows the pages shown, which only the built PDF has
+            div.end(v-if='preview.dropped_after')
+                strong {{ $t("display.preview.end_of_preview") }}
+                div {{ $t("display.preview.build_for_rest") }}
 
-    div.pages(v-else ref='content' :style='{"--pt": `${pt_px}px`}')
-        //- The window left out what comes before it (a preview showing the whole book needs no
-        //- note: it's plainly not a PDF to print from)
-        div.strip(v-if='preview.dropped_before' :style='{width: pt(page_size.width * 0.8)}')
-            strong {{ $t("display.preview.start_of_preview") }}
-            div {{ $t("display.preview.build_for_rest") }}
+        div.pages(v-else ref='content' :style='{"--pt": `${pt_px}px`}')
+            //- The window left out what comes before it (a preview showing the whole book needs
+            //- no note: it's plainly not a PDF to print from)
+            div.strip(v-if='preview.dropped_before' :style='{width: pt(page_size.width * 0.8)}')
+                strong {{ $t("display.preview.start_of_preview") }}
+                div {{ $t("display.preview.build_for_rest") }}
 
-        img.page.cover(v-if='urls.covers[0]' :src='urls.covers[0]' alt='' draggable='false'
-            :style='{width: pt(cover_width)}')
+            img.page.cover(v-if='urls.covers[0]' :src='urls.covers[0]' alt='' draggable='false'
+                :style='{width: pt(cover_width)}')
 
-        template(v-for='(row, r) of rows' :key='r')
-            img.page(v-if='row.kind === "single"' :src='row.url' alt='' draggable='false'
-                :loading='r < 2 ? "eager" : "lazy"' decoding='async'
-                :style='{width: pt(page_size.width)}')
-            //- Left to right whatever the UI's direction, as binding is always on the left
-            div.spread(v-else dir='ltr' :style='{width: pt(page_size.width * 2)}')
-                template(v-for='(slot, s) of row.slots' :key='s')
-                    img(v-if='slot.kind === "page"' :src='slot.url' alt='' draggable='false'
-                        :loading='r < 2 ? "eager" : "lazy"' decoding='async')
-                    //- The inside of a cover: a real surface of the book, with nothing printed
-                    div.inside(v-else :style='{aspectRatio: page_ratio}')
-                        span(v-if='slot.label' dir='auto') {{ $t("display.preview.inside_cover") }}
+            template(v-for='(row, r) of rows' :key='r')
+                img.page(v-if='row.kind === "single"' :src='row.url' alt='' draggable='false'
+                    :loading='r < 2 ? "eager" : "lazy"' decoding='async'
+                    :style='{width: pt(page_size.width)}')
+                //- Left to right whatever the UI's direction, as binding is always on the left
+                div.spread(v-else dir='ltr' :style='{width: pt(page_size.width * 2)}')
+                    template(v-for='(slot, s) of row.slots' :key='s')
+                        img(v-if='slot.kind === "page"' :src='slot.url' alt='' draggable='false'
+                            :loading='r < 2 ? "eager" : "lazy"' decoding='async')
+                        //- The inside of a cover: a real surface of the book, nothing printed
+                        div.inside(v-else :style='{aspectRatio: page_ratio}')
+                            span(v-if='slot.label' dir='auto')
+                                | {{ $t("display.preview.inside_cover") }}
 
-        div.strip(v-if='preview.dropped_after' :style='{width: pt(page_size.width * 0.8)}')
-            strong {{ $t("display.preview.end_of_preview") }}
-            div {{ $t("display.preview.build_for_rest") }}
+            div.strip(v-if='preview.dropped_after' :style='{width: pt(page_size.width * 0.8)}')
+                strong {{ $t("display.preview.end_of_preview") }}
+                div {{ $t("display.preview.build_for_rest") }}
 
 </template>
 
@@ -152,7 +157,7 @@ const available_width = ref(0)
 let resize_observer:ResizeObserver|null = null
 
 onMounted(() => {
-    // Measured now, not when the observer first reports, so the first frame is already to scale
+    // Measured now, not when the observer first reports, so the pages' first frame is to scale
     const element = viewport.value!
     available_width.value = element.clientWidth - PADDING_PX * 2
     resize_observer = new ResizeObserver(() => {
