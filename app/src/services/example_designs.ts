@@ -130,7 +130,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         // rather than over their silhouettes
         cover_picture: {collection: 'wildbible', image_id: 'mrk_11:19'},
         cover_overrides: {title_position: 'top', subtitle_position: 'top'},
-        diff: {service_id: 'lulu', size_id: 'executive', ink_type: 'color'},
+        diff: {service_id: 'lulu', size_id: 'crown_quarto', ink_type: 'color'},
     },
     {
         id: 'matthew_illustrated', pages: 275, books: ['mat'], cover: 'pattern',
