@@ -407,19 +407,25 @@ export function wizard_type_pictured(type:NewDesignType|null):boolean{
 }
 
 
-// The English translation picture stories and illustrated Bibles start in: the OET Readers'
-// Text with traditional names, whose plain, readable English suits pictured books
-const PICTURED_ENGLISH_BIBLE = 'eng_oett'
+// The English translation each pictured type starts in: a picture story the OET Readers' Text
+// with traditional names, whose plain, readable English suits a picture per verse, and an
+// illustrated Bible the BSB
+const PICTURED_ENGLISH_BIBLES:Partial<Record<NewDesignType, string>> = {
+    picture_story: 'eng_oett',
+    illustrated: 'eng_bsb',
+}
 
 
 // The translation a new design of the given type starts in: the user's usual one (see
-// default_bible), except that a pictured type swaps any English one for PICTURED_ENGLISH_BIBLE,
-// even one the user last used, as their usual Bible was picked for a text design
+// default_bible), except that a pictured type swaps any English one for its own (see
+// PICTURED_ENGLISH_BIBLES), even one the user last used, as their usual Bible was picked for
+// another type of design
 export function wizard_default_bible(type:NewDesignType|null):string{
     const bible = default_bible()
-    if (wizard_type_pictured(type) && content.translations[bible]?.language === 'eng'
-            && PICTURED_ENGLISH_BIBLE in content.translations){
-        return PICTURED_ENGLISH_BIBLE
+    const english = type && PICTURED_ENGLISH_BIBLES[type]
+    if (english && content.translations[bible]?.language === 'eng'
+            && english in content.translations){
+        return english
     }
     return bible
 }

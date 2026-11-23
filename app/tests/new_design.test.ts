@@ -144,11 +144,14 @@ describe('wizard_default_bible', () => {
         set_translations(['eng_bsb', 'eng_oett', 'spa_rvr'])
     })
 
-    it('starts a pictured type in OETT instead of another English translation', () => {
+    it('starts a picture story in OETT and an illustrated Bible in BSB, over other English',
+            () => {
         expect(wizard_default_bible('picture_story')).toBe('eng_oett')
-        expect(wizard_default_bible('illustrated')).toBe('eng_oett')
         expect(wizard_default_bible('regular')).toBe('eng_bsb')
         expect(wizard_default_bible(null)).toBe('eng_bsb')
+        // even after the user last used OETT
+        content.collection.get_preferred_resource = () => ({id: 'eng_oett'}) as GetResourcesItem
+        expect(wizard_default_bible('illustrated')).toBe('eng_bsb')
     })
 
     it('keeps a pictured type in the user\'s own language when it isn\'t English', () => {
@@ -158,12 +161,13 @@ describe('wizard_default_bible', () => {
 
     it('keeps the usual English one when fetch.bible no longer has OETT', () => {
         set_translations(['eng_bsb'])
-        expect(wizard_default_bible('illustrated')).toBe('eng_bsb')
+        expect(wizard_default_bible('picture_story')).toBe('eng_bsb')
     })
 
-    it('subtitles a pictured draft by OETT before its translation step', () => {
+    it('subtitles a pictured draft by its translation before its translation step', () => {
+        content.collection.get_preferred_resource = () => ({id: 'eng_oett'}) as GetResourcesItem
         expect(wizard_auto_subtitle(draft({type: 'illustrated', bibles: []})))
-            .toMatch(/^eng_oett/i)
+            .toMatch(/^eng_bsb/i)
     })
 
     it('swaps a translation left at its type\'s default for the new type\'s', () => {
