@@ -27,6 +27,10 @@ svg(viewBox='0 0 160 90' class='chapter-thumb' role='img' :aria-label='label')
     template(v-else-if='style_id === "inline"')
         text(x='14' y='28.5' class='num lead') 2
 
+    template(v-else-if='style_id === "inline_box"')
+        rect(x='14' y='21.5' width='12' height='12' rx='1.1' class='ink')
+        text(x='20' y='27.5' class='num knockout') 2
+
     template(v-else)
         text(x='14' y='37' class='heading') {{ label }}
 
@@ -43,7 +47,7 @@ import {computed} from 'vue'
 
 
 const props = defineProps<{
-    style_id:'divider'|'pill'|'inline'|'float'|'heading'
+    style_id:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'
     label:string  // The heading style's "Chapter 2", in the language the book prints in
 }>()
 
@@ -67,8 +71,8 @@ function bars(top:number, count:number, x = 14, last_width = 70):Bar[] {
 
 
 // The margin and inline numbers take no line of their own, so their chapter follows straight on:
-// the margin number hangs in a wider left margin beside the text, the inline one opens its first
-// line. Every other style takes a line between the chapters for its marker
+// the margin number hangs in a wider left margin beside the text, an inline one (plain or in a
+// box) opens its first line. Every other style takes a line between the chapters for its marker
 const is_float = computed(() => props.style_id === 'float')
 const left = computed(() => is_float.value ? 38 : 14)
 const before = computed(() => bars(8, 2, left.value, 60))
@@ -76,9 +80,10 @@ const after = computed(() => {
     if (is_float.value){
         return bars(26, 7, left.value, 70)
     }
-    if (props.style_id === 'inline'){
+    if (props.style_id === 'inline' || props.style_id === 'inline_box'){
         const lines = bars(26, 7, left.value, 70)
-        return [{...lines[0]!, x: 25, width: 121}, ...lines.slice(1)]
+        const x = props.style_id === 'inline_box' ? 29 : 25
+        return [{...lines[0]!, x, width: 146 - x}, ...lines.slice(1)]
     }
     return bars(props.style_id === 'heading' ? 47 : 49, 4, left.value, 90)
 })

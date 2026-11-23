@@ -28,6 +28,12 @@ export function is_divider_style(style:string):boolean {
     return style === 'divider' || style === 'pill'
 }
 
+// Whether a chapter style opens the chapter's first verse with its number (#ch_inline). The
+// 'inline' and 'inline_box' styles differ only in how the number looks (see gen_preamble)
+export function is_inline_style(style:string):boolean {
+    return style === 'inline' || style === 'inline_box'
+}
+
 // The levels the fetched content's own section headings use — the ones show_headings governs.
 // 5/6 are included so a source heading deeper than expected is still hidden with the rest
 export const SECTION_HEADING_LEVELS = [1, 2, 3, 5, 6]

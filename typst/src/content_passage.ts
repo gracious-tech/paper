@@ -2,8 +2,8 @@
 import {escape_typst_str} from 'typst-utils'
 
 import {CHAPTER_HEADING_LEVEL, LARGE_POETRY, LOTS_OF_POETRY, SECTION_HEADING_LEVELS, TITLE_MARKER,
-    escape_typst, escape_svg_for_typst, gen_fitted_image, is_divider_style, parse_unit}
-    from './helpers.js'
+    escape_typst, escape_svg_for_typst, gen_fitted_image, is_divider_style, is_inline_style,
+    parse_unit} from './helpers.js'
 import {build_aligned_rows} from './bilingual.js'
 import {gen_detected_dir_arg} from './lang.js'
 import {bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
@@ -17,7 +17,8 @@ import type {ImageStyle, PageConfig, TypstContentItem, TypstPassage, TypstPassag
 // is: the bilingual columns layout, where it would otherwise draw once inside each translation's
 // cell (see gen_multi_bible_grids), and two-column passages, which have no margin for the 'float'
 // style's numeral (see gen_passage_inner)
-export type ChapterStyle = 'divider' | 'pill' | 'inline' | 'float' | 'heading' | 'none'
+export type ChapterStyle = 'divider' | 'pill' | 'inline' | 'inline_box' | 'float' | 'heading'
+    | 'none'
 
 
 // The chapter marker the USX->Typst converter emits at each chapter's opening verse
@@ -412,7 +413,7 @@ function gen_passage_inner(
         }
         // Only worth rewriting when headings actually render — with them hidden the flag would
         // be set and never consumed, and could then flatten the first heading of a later passage
-        const body = chapter_style === 'inline' ? inline_chapter_numbers(content) : content
+        const body = is_inline_style(chapter_style) ? inline_chapter_numbers(content) : content
         lines.push(mark_opening_chapter_marker(
             passage.show_headings ? tighten_chapter_before_heading(body) : body))
     }
@@ -703,7 +704,7 @@ function gen_multi_bible_grids(
         // alone it renders twice — once per column. For the divider styles, quiet both in-cell
         // markers and draw one divider across the full grid width instead; for the 'float'
         // (margin number) style, keep the primary translation's numeral and quiet the second's
-        // (it would otherwise land in the column gutter); for the 'inline' style, each
+        // (it would otherwise land in the column gutter); for the inline styles, each
         // translation opens its own first verse with the number. 'heading' and 'none' are left
         // as-is.
         let cell_a = a
@@ -721,7 +722,7 @@ function gen_multi_bible_grids(
             }
         } else if (chapter_style === 'float') {
             cell_b = quiet_chapter_markers(b)
-        } else if (chapter_style === 'inline') {
+        } else if (is_inline_style(chapter_style)) {
             cell_a = inline_chapter_numbers(a)
             cell_b = inline_chapter_numbers(b)
         }
@@ -786,7 +787,7 @@ function quiet_chapter_markers(markup:string):string {
 const BLOCK_LINE = /^\s*(={1,6}\s|#(q|qm|li|lim|qc|qr)\()/
 
 
-// For the 'inline' chapter style: move each drawn chapter marker's number onto the chapter's
+// For the inline chapter styles: move each drawn chapter marker's number onto the chapter's
 // first verse, past any headings or a psalm's title, as #ch_inline (see preamble.ts). The marker
 // becomes the state-only #ch_quiet, and verse 1's own number is dropped since the chapter's takes
 // its place; a chapter opening on a later verse keeps that verse's number after it. Markers

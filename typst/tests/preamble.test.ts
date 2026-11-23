@@ -288,6 +288,18 @@ describe('gen_preamble', () => {
             expect(result).toContain('#let ch_tight(n, ..rest) = ch(n)')
         })
 
+        it('generates inline box style: the inline layout, the number in a solid box', () => {
+            const result = gen_preamble(make_request({
+                features: {...TEST_FEATURES, show_chapters: true,
+                    show_chapters_style: 'inline_box'},
+            }))
+            expect(result).toContain('#let ch(n, ..rest) = state("running-chapter", 0).update(n)')
+            expect(result).toContain('#let ch_inline(n, flush: false) =')
+            expect(result).toContain('radius: 0.12em, fill: text.fill')
+            expect(result).toContain('fill: white')
+            expect(result).not.toContain('baseline: 0.16em')
+        })
+
         it('scales the divider\'s margins with the spacing, in half leadings', () => {
             const margins = (spacing:number) => {
                 const result = gen_preamble(make_request({

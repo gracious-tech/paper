@@ -79,7 +79,7 @@ export interface TypstRequest {
 // markers. These drive global function definitions in the preamble rather than per-passage.
 export interface FeatureConfig {
     show_chapters:boolean
-    show_chapters_style:'divider'|'pill'|'inline'|'float'|'heading'
+    show_chapters_style:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'
     // See Blueprint.show_chapters_first
     show_chapters_first:boolean
     // The 'heading' style's text, with {n} where the number goes (e.g. "Chapter {n}"), already in
@@ -447,7 +447,7 @@ export interface Blueprint {
     // Section headings at the start of the line (left, or right in RTL text) or centred
     show_headings_align:'start'|'center'
     show_chapters:boolean
-    show_chapters_style:'divider'|'pill'|'inline'|'float'|'heading'
+    show_chapters_style:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'
     // Mark the chapter a passage opens on (chapter 1 of a whole book) like any other, rather than
     // leaving it to the passage's title to announce
     show_chapters_first:boolean
