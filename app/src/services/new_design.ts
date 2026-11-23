@@ -166,7 +166,7 @@ export function clean_wizard_draft(value:unknown):NewDesignDraft|null{
     if (chosen.length){
         draft.bibles = replace_missing_bibles(chosen)
         if (!draft.bibles.length){
-            draft.bibles.push(default_bible())
+            draft.bibles.push(wizard_default_bible(draft.type))
         }
     }
     return draft
@@ -259,9 +259,8 @@ const TWO_TRANSLATIONS:Partial<Blueprint> = {
 function preset_blueprint(draft:NewDesignDraft):Blueprint{
     const blueprint = get_default_blueprint()
     Object.assign(blueprint, TYPE_PRESETS.find(preset => preset.id === draft.type)?.diff ?? {})
-    if (draft.bibles.length){
-        blueprint.bibles = [...draft.bibles] as [string, ...string[]]
-    }
+    blueprint.bibles = draft.bibles.length ? [...draft.bibles] as [string, ...string[]]
+        : [wizard_default_bible(draft.type)]
     if (blueprint.bibles.filter(id => id).length > 1){
         Object.assign(blueprint, TWO_TRANSLATIONS)
     }
@@ -405,6 +404,33 @@ export function wizard_cover_ids(draft:NewDesignDraft):NewDesignCover[]{
 // Whether a design type's covers show one of its own pictures (see wizard_cover_photo)
 export function wizard_type_pictured(type:NewDesignType|null):boolean{
     return type === 'picture_story' || type === 'illustrated'
+}
+
+
+// The English translation picture stories and illustrated Bibles start in: the OET Readers'
+// Text with traditional names, whose plain, readable English suits pictured books
+const PICTURED_ENGLISH_BIBLE = 'eng_oett'
+
+
+// The translation a new design of the given type starts in: the user's usual one (see
+// default_bible), except that a pictured type swaps any English one for PICTURED_ENGLISH_BIBLE,
+// even one the user last used, as their usual Bible was picked for a text design
+export function wizard_default_bible(type:NewDesignType|null):string{
+    const bible = default_bible()
+    if (wizard_type_pictured(type) && content.translations[bible]?.language === 'eng'
+            && PICTURED_ENGLISH_BIBLE in content.translations){
+        return PICTURED_ENGLISH_BIBLE
+    }
+    return bible
+}
+
+
+// Swap a draft's lone translation for the given type's default when it's still the current
+// type's (so it was never picked by hand), before the type changes to it
+export function follow_type_bible(draft:NewDesignDraft, type:NewDesignType):void{
+    if (draft.bibles.length === 1 && draft.bibles[0] === wizard_default_bible(draft.type)){
+        draft.bibles[0] = wizard_default_bible(type)
+    }
 }
 
 

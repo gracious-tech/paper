@@ -6,7 +6,7 @@
 
 import {describe, it, expect, beforeEach, vi} from 'vitest'
 
-import {reset_content, set_books, set_translations} from './stubs/content'
+import {content, reset_content, set_books, set_translations} from './stubs/content'
 
 
 // The cover preset, the predefined stories and their title layouts are stand-ins (they render
@@ -51,7 +51,8 @@ import {
     build_new_blueprint, clean_wizard_draft, fit_subtitle_lines, get_default_draft,
     is_wizard_step_valid, read_wizard_state, type_preset_image, wizard_auto_title,
     wizard_cover_photo, wizard_first_story, wizard_subtitle_lines, wizard_subtitle,
-    wizard_auto_subtitle, wizard_cover_ids, wizard_cover_label,
+    wizard_auto_subtitle, wizard_cover_ids, wizard_cover_label, wizard_default_bible,
+    follow_type_bible,
 } from '@/services/new_design'
 import {seed_cover_preset, apply_title_lines} from '@/services/cover'
 import {story_reference_label} from '@/services/stories'
@@ -59,6 +60,7 @@ import {story_title_lines} from '@/services/story_titles'
 
 import type {DraftPassage, NewDesignCover, NewDesignDraft} from '@/services/new_design'
 import type {ContentPictureStory} from '@/services/types'
+import type {GetResourcesItem} from '@gracious.tech/fetch-client'
 
 
 // A free-text passage line, parsed (or not, without a book)
@@ -123,6 +125,54 @@ describe('clean_wizard_draft', () => {
     it('reads a draft from before illustrated Bibles as having no picture style', () => {
         const {illustration_style: _, ...older} = draft()
         expect(clean_wizard_draft(older)!.illustration_style).toBe(null)
+    })
+
+})
+
+
+describe('wizard_default_bible', () => {
+
+    beforeEach(() => {
+        set_translations(['eng_bsb', 'eng_oett', 'spa_rvr'])
+    })
+
+    it('starts a pictured type in OETT instead of another English translation', () => {
+        expect(wizard_default_bible('picture_story')).toBe('eng_oett')
+        expect(wizard_default_bible('illustrated')).toBe('eng_oett')
+        expect(wizard_default_bible('regular')).toBe('eng_bsb')
+        expect(wizard_default_bible(null)).toBe('eng_bsb')
+    })
+
+    it('keeps a pictured type in the user\'s own language when it isn\'t English', () => {
+        content.collection.get_preferred_resource = () => ({id: 'spa_rvr'}) as GetResourcesItem
+        expect(wizard_default_bible('picture_story')).toBe('spa_rvr')
+    })
+
+    it('keeps the usual English one when fetch.bible no longer has OETT', () => {
+        set_translations(['eng_bsb'])
+        expect(wizard_default_bible('illustrated')).toBe('eng_bsb')
+    })
+
+    it('subtitles a pictured draft by OETT before its translation step', () => {
+        expect(wizard_auto_subtitle(draft({type: 'illustrated', bibles: []})))
+            .toMatch(/^eng_oett/i)
+    })
+
+    it('swaps a translation left at its type\'s default for the new type\'s', () => {
+        const left = draft({type: 'regular', bibles: ['eng_bsb']})
+        follow_type_bible(left, 'picture_story')
+        expect(left.bibles).toEqual(['eng_oett'])
+        follow_type_bible({...left, type: 'picture_story'}, 'regular')
+        expect(left.bibles).toEqual(['eng_bsb'])
+    })
+
+    it('keeps a translation picked by hand, or two, when the type changes', () => {
+        const picked = draft({type: 'regular', bibles: ['spa_rvr']})
+        follow_type_bible(picked, 'picture_story')
+        expect(picked.bibles).toEqual(['spa_rvr'])
+        const two = draft({type: 'regular', bibles: ['eng_bsb', 'spa_rvr']})
+        follow_type_bible(two, 'illustrated')
+        expect(two.bibles).toEqual(['eng_bsb', 'spa_rvr'])
     })
 
 })
