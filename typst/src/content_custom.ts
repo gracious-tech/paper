@@ -1,4 +1,6 @@
 
+import {heading_spacing} from './helpers.js'
+
 import type {TypstCustomPage} from './types.js'
 
 
@@ -20,13 +22,16 @@ import type {TypstCustomPage} from './types.js'
 //    to be expressed against `font_size` rather than in `em`: within a heading show rule an em
 //    resolves against the heading's already-scaled size, so `1.4em` would compound on top of the
 //    very default it means to replace (Typst's level-1 default of 14pt would land at 19.6pt)
-//  * spacing — the gaps around a heading follow the document's spacing (TypographyConfig.spacing)
+//  * spacing — the gaps around a heading follow the document's spacing (TypographyConfig.spacing),
+//    weighted towards the gap below (see heading_spacing)
 // Applied inside a scope in both paths below, so they can't leak into the rest of the document.
 // Blanket rules come first (they cover every level), then the per-level sizes that override them
 function gen_prose_rules(font_size:string, spacing:number):string {
-    const gap = (ems:number) => `${Number((ems * spacing).toFixed(3))}em`
+    const scales = heading_spacing(spacing)
+    const gap = (ems:number, side:'above'|'below') =>
+        `${Number((ems * scales[side]).toFixed(3))}em`
     return `#set par(first-line-indent: 0pt)
-#show heading: set block(above: ${gap(1.5)}, below: ${gap(1.1)})
+#show heading: set block(above: ${gap(1.5, 'above')}, below: ${gap(1.1, 'below')})
 #show heading: set text(weight: "regular")
 #show heading.where(level: 1): set text(size: 1.4 * ${font_size})
 #show heading.where(level: 2): set text(size: 1.2 * ${font_size})`

@@ -2,7 +2,8 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 
 import {escape_typst, indent, parse_unit, estimate_bytes, LruCache, LARGE_POETRY,
-    LOTS_OF_POETRY, emphasize_sentences, to_mm, to_pt} from '../src/helpers.js'
+    LOTS_OF_POETRY, emphasize_sentences, heading_spacing, to_mm, to_pt} from '../src/helpers.js'
+import {SPACING_SCALE} from '../src/consts.js'
 
 
 describe('escape_typst', () => {
@@ -318,5 +319,34 @@ describe('constants', () => {
         expect(LOTS_OF_POETRY).toContain('hos')
         expect(LOTS_OF_POETRY).toContain('amo')
         expect(LOTS_OF_POETRY).toContain('mic')
+    })
+})
+
+
+describe('heading_spacing', () => {
+
+    it('leaves normal spacing unchanged', () => {
+        expect(heading_spacing(SPACING_SCALE.normal)).toEqual({above: 1, below: 1})
+    })
+
+    it('widens the gap below faster than the gap above', () => {
+        for (const scale of [SPACING_SCALE.relaxed, SPACING_SCALE.spacious]) {
+            const {above, below} = heading_spacing(scale)
+            expect(below - 1).toBeGreaterThan(above - 1)
+            expect(above).toBeGreaterThan(1)
+        }
+    })
+
+    it('tightens only the gap above at compact', () => {
+        const {above, below} = heading_spacing(SPACING_SCALE.compact)
+        expect(above).toBeLessThan(1)
+        expect(below).toBe(1)
+    })
+
+    it('about doubles the gap below at spacious while the gap above grows by half', () => {
+        const {above, below} = heading_spacing(SPACING_SCALE.spacious)
+        expect(below).toBeCloseTo(2, 1)
+        expect(above).toBeGreaterThan(1.5)
+        expect(above).toBeLessThan(1.75)
     })
 })

@@ -355,11 +355,12 @@ describe('gen_passage', () => {
             expect(loose).toContain(`v(${(1.09 * 3.0).toFixed(3)}em)`)
         })
 
-        it('scales heading margins with the document\'s spacing', () => {
+        it('scales heading margins with the document\'s spacing, the gap below the most', () => {
             const spacious = call(make_passage({show_headings: true, spacing: 1.5}),
                 FONT_TEXT2, FONT_HEADINGS2, FONT_FALLBACKS, FONT_SIZE2, 2)
-            // Level-2 leading gap: 1.09 lines × line_height × spacing
-            expect(spacious).toContain(`v(${(1.09 * 2 * 1.5).toFixed(3)}em)`)
+            // Level-2 gaps: lines × line_height × the spacing's above (1.4) / below (1.7) factor
+            expect(spacious).toContain(`v(${(1.09 * 2 * 1.4).toFixed(3)}em)`)
+            expect(spacious).toContain(`v(${(0.49 * 2 * 1.7).toFixed(3)}em)`)
         })
 
         it('centres section headings and their reference ranges when the design asks', () => {

@@ -384,3 +384,15 @@ export function bracket_depth(text:string):number {
     }
     return depth
 }
+
+
+// The document's spacing scale (see TypographyConfig.spacing) split into separate factors for the
+// gaps above and below a heading. Each moves off normal (1) at its own rate, the gap below
+// faster than the gap above, so a roomier setting mostly opens up the space between a heading and
+// the text it introduces: spacious about doubles the gap below but adds only about half again
+// above. The heading's total space stays close to what an even scale would give, because the gap
+// above starts out about twice as large as the gap below. A tighter setting than normal only
+// tightens the gap above, since a heading already sits close to its text at normal
+export function heading_spacing(spacing:number):{above:number, below:number} {
+    return {above: 1 + (spacing - 1) * 0.8, below: Math.max(1, 1 + (spacing - 1) * 1.4)}
+}

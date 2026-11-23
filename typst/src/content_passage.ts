@@ -2,8 +2,8 @@
 import {escape_typst_str} from 'typst-utils'
 
 import {CHAPTER_HEADING_LEVEL, LARGE_POETRY, LOTS_OF_POETRY, SECTION_HEADING_LEVELS, TITLE_MARKER,
-    escape_typst, escape_svg_for_typst, gen_fitted_image, is_divider_style, is_inline_style,
-    parse_unit} from './helpers.js'
+    escape_typst, escape_svg_for_typst, gen_fitted_image, heading_spacing, is_divider_style,
+    is_inline_style, parse_unit} from './helpers.js'
 import {build_aligned_rows} from './bilingual.js'
 import {gen_detected_dir_arg} from './lang.js'
 import {bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
@@ -472,9 +472,12 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     // A vertical gap around a heading: `lines` body-line advances, scaled by the user's
     // heading-size multiplier (relative to HEADING_MARGIN_REF_SIZE, so the default design is
     // unchanged) so a larger subheading gets proportionately more breathing room on both sides,
-    // and by the document's spacing. Expressed as an em of the body text size.
-    const size_scale = passage.headings_size / HEADING_MARGIN_REF_SIZE * passage.spacing
-    const gap = (lines:number) => `${(lines * line_height * size_scale).toFixed(3)}em`
+    // and by the document's spacing, weighted towards the gap below (see heading_spacing).
+    // Expressed as an em of the body text size.
+    const size_scale = passage.headings_size / HEADING_MARGIN_REF_SIZE
+    const spacing = heading_spacing(passage.spacing)
+    const gap = (lines:number, side:'above'|'below') =>
+        `${(lines * line_height * size_scale * spacing[side]).toFixed(3)}em`
 
     // Reset the heading base size to the document text size (absolute, so Typst's built-in
     // per-level em scaling — 1.4em/1.2em/1em — can't compound with the em sizes below).
@@ -530,7 +533,7 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     let tight = state("heading-tight", false).get()
     state("heading-tight", false).update(false)
     let flatten = cell_top or (tight and not open)
-    if not open and not cell_top and not tight { v(${gap(before)}) }
+    if not open and not cell_top and not tight { v(${gap(before, 'above')}) }
     block(above: 0pt, sticky: true${centre ? ', width: 100%' : ''}, {
         set par(justify: false)
         set text(hyphenate: false)
@@ -544,7 +547,7 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     const rule = (level:number, margins:{before:number, after:number}, mult:number,
             centre = false) =>
         `#show heading.where(level: ${level}): ${lead(margins.before, mult, centre)}
-    v(${gap(margins.after)})
+    v(${gap(margins.after, 'below')})
 }`
 
     // The reference range fetch.bible emits on the line after a heading — #mr (USFM \mr) under a
@@ -555,13 +558,13 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     // would from the heading alone. Sticky like the heading, so neither is stranded at the foot of
     // a page/column apart from the text it introduces
     const range = (name:string, level:1|2, centre:boolean) => `#let ${name}(c, ..rest) = {
-    v(-${gap(m[level].after)})
+    v(-${gap(m[level].after, 'below')})
     block(above: 0pt, below: 0.54em, width: 100%, sticky: true, {
         set par(justify: false)
         set text(hyphenate: false)${centre ? '\n        set align(center)' : ''}
         emph(c)
     })
-    v(${gap(m[level].after)})
+    v(${gap(m[level].after, 'below')})
 }`
 
     // Reset the base size for every heading, then style the 'heading' chapter style's own level
@@ -680,7 +683,8 @@ function gen_multi_bible_grids(
     // heading's top margin (see the HEADING_MARGIN_LINES / GRID_LEAD_EXTRA_LINES notes) and
     // scales with line_height and heading size the same way. Weak so it collapses away at a
     // page top.
-    const size_scale = passage.headings_size / HEADING_MARGIN_REF_SIZE * passage.spacing
+    const size_scale = passage.headings_size / HEADING_MARGIN_REF_SIZE
+        * heading_spacing(passage.spacing).above
     const row_lead_em =
         ((HEADING_MARGIN_LINES[2].before + GRID_LEAD_EXTRA_LINES) * line_height * size_scale)
             .toFixed(3)
