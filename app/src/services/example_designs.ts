@@ -61,7 +61,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         cover_overrides: {bg_color: '#f7e7e3', bg_vector_id: 'church-v2'},
         diff: {
             font_size: 9, line_height: 1.2, show_headings: false, show_footnotes: false,
-            bibles_align: 'verse',
+            bibles_align: 'verse', show_chapters_style: 'pill',
         },
     },
     {
