@@ -1059,13 +1059,21 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   - Text examples (`examples.ts`) aren't built by the wizard, so each sets its own
     `passage_title` in its diff, while `wants_toc()` gives them the wizard's contents page rule.
     The journal deliberately has no passage titles at all
-- **An image's shape is the design's `image_ratio`, applied in Typst at layout time.** Every image
-  is sized through the preamble's two helpers, never by the generators directly, since an image's
-  shape is only known once Typst reads it. A passage's image and a picture-story slide's image
-  beside text take `pb-image-height()`: half the page (`'page'`), or their own height at full
-  width, cropped to half the page if taller (`'own'`), the text taking the rest. Image-only slides
-  and grid cells take `pb-image()`: cropped to their box, or shown whole in it, kept toward the
-  page edges a borderless one bleeds off. Painted/torn images are cropped to their space first
+- **An image beside text is laid out at one shape, read in TypeScript, never cropped to the page.**
+  `BibleContent` reads each image's shape from its header as it's fetched (`image_shape()`, EXIF
+  rotation included) and stamps the shape it's laid out at on it (`TypstPassageImage.shape`): with
+  the design cropping images (`image_crop`, "Crop images to fit", the default) every
+  image takes the book's one shape, its first image's (`book_image_shape()`), except that a
+  collection can force its own (`COLLECTION_SHAPES`: Wild Bible's 16:9 stills are trimmed to
+  16:10, taller); without it each keeps its own. The generators then size it from that shape
+  (`image_layout.ts`): the page's full width (single layout, passages) or a grid row's full
+  height, up to 60% of the page's height or the row's width, past which it shrinks and centres
+  rather than being cropped. Images alone (image-only slides, full grid rows) take the preamble's
+  `pb-image()`: cropped to fill their box when cropping, else shown whole and centred in it. In
+  the four-per-page grid a borderless image stays within the margins (bled off, the cells reaching
+  a page edge were cut unevenly against those that don't), square-cornered with its rows touching;
+  every other style leaves a small gap between rows (`GRID_ROW_GAP`).
+  Painted/torn images are cropped to their space first
   (`framed_image_crops()`, from the same geometry, see the framing gotcha) and flattened onto
   white, so Typst always shows them whole
 - **Collection images are built from their best copy and previewed from a smaller one.** Story

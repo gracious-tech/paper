@@ -46,51 +46,43 @@ function blueprint(overrides:Partial<Blueprint>):Blueprint {
 
 // Each crop's ratio to 3 places, for comparing without float noise
 function rounded(crops:ReturnType<typeof framed_image_crops>) {
-    return crops.map(crop => crop && {...crop, ratio: Number(crop.ratio.toFixed(3))})
+    return crops.map(crop => crop && {ratio: Number(crop.ratio.toFixed(3))})
 }
 
 
 describe('framed_image_crops', () => {
 
-    it('fills each space exactly with the page\'s shape', () => {
-        const blue = blueprint({image_ratio: 'page', content: [
+    it('crops an image beside text to the book\'s shape, and one alone to its page', () => {
+        const blue = blueprint({content: [
             passage(), story(slide(IMAGE), slide(IMAGE, ''), slide(null))]})
-        expect(rounded(framed_image_crops(blue))).toEqual([
-            {ratio: 1.401, exact: true},    // passage: 180 x 128.5
-            {ratio: 1.401, exact: true},    // slide with text: half the content area
-            {ratio: 0.700, exact: true},    // slide with an empty text: the whole content area
+        expect(rounded(framed_image_crops(blue, 1.6))).toEqual([
+            {ratio: 1.6},      // passage
+            {ratio: 1.6},      // slide with text
+            {ratio: 0.700},    // slide with an empty text: the whole content area, 180 x 257
         ])
     })
 
-    it('only caps tall images with their own shape, and keeps a page to itself whole', () => {
-        const blue = blueprint({image_ratio: 'own', content: [
+    it('shows every image whole when the design doesn\'t crop', () => {
+        const blue = blueprint({image_crop: false, content: [
             passage(), story(slide(IMAGE), slide(IMAGE, ''))]})
-        expect(rounded(framed_image_crops(blue))).toEqual([
-            {ratio: 1.401, exact: false},
-            {ratio: 1.401, exact: false},
-            null,
-        ])
+        expect(framed_image_crops(blue, null)).toEqual([null, null, null])
     })
 
-    it('fits grid cells: half the row beside text, the whole row alone', () => {
+    it('fills a grid row with an image alone', () => {
         const content = [story(slide(IMAGE, 'Words'), slide(IMAGE, ''))]
-        const page = blueprint({story_layout: 'grid', image_ratio: 'page', content})
-        expect(rounded(framed_image_crops(page))).toEqual([
-            {ratio: 1.401, exact: true},    // 90 x 64.25
-            {ratio: 2.802, exact: true},    // 180 x 64.25
-        ])
-        const own = blueprint({story_layout: 'grid', image_ratio: 'own', content})
-        expect(framed_image_crops(own)).toEqual([null, null])
+        expect(rounded(framed_image_crops(blueprint({story_layout: 'grid', content}), 1.5)))
+            .toEqual([
+                {ratio: 1.5},      // beside text: the book's shape
+                {ratio: 2.93},     // alone: the whole row, 180 x (64.25 less the 8pt gap)
+            ])
     })
 
     it('skips items and slides without an image, keeping content order', () => {
-        const blue = blueprint({image_ratio: 'page', content: [
+        const blue = blueprint({content: [
             passage(null), story(slide(null), slide(IMAGE, '')), passage()]})
-        expect(rounded(framed_image_crops(blue))).toEqual([
-            {ratio: 0.700, exact: true}, {ratio: 1.401, exact: true}])
+        expect(rounded(framed_image_crops(blue, 1.5))).toEqual([{ratio: 0.700}, {ratio: 1.5}])
     })
 })
-
 
 
 describe('framed_image_variants', () => {
@@ -109,20 +101,13 @@ describe('framed_image_variants', () => {
 describe('crop_region', () => {
 
     it('trims a wider photo at the sides to fill exactly', () => {
-        expect(crop_region(2000, 1000, {ratio: 1.5, exact: true}))
+        expect(crop_region(2000, 1000, {ratio: 1.5}))
             .toEqual({x: 250, y: 0, width: 1500, height: 1000})
     })
 
     it('trims a taller photo top and bottom to fill exactly', () => {
-        expect(crop_region(1000, 1000, {ratio: 2, exact: true}))
+        expect(crop_region(1000, 1000, {ratio: 2}))
             .toEqual({x: 0, y: 250, width: 1000, height: 500})
-    })
-
-    it('only shortens a photo taller than a capped space', () => {
-        expect(crop_region(1000, 2000, {ratio: 1, exact: false}))
-            .toEqual({x: 0, y: 500, width: 1000, height: 1000})
-        expect(crop_region(2000, 1000, {ratio: 1, exact: false}))
-            .toEqual({x: 0, y: 0, width: 2000, height: 1000})
     })
 
     it('keeps the whole photo without a crop', () => {

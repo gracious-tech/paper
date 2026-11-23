@@ -69,7 +69,7 @@ async function font_paths_passed():Promise<string[]>{
 function image_request(){
     const filename = 'passage_img_p1.png'
     return make_request({
-        content: [make_passage({image: {filename, bytes: PNG}})],
+        content: [make_passage({image: {filename, bytes: PNG, shape: 1}})],
         assets: {[filename]: PNG},
     })
 }

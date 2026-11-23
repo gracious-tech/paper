@@ -163,7 +163,7 @@ export function build_blueprint(tier:Tier, overrides:Partial<Blueprint> = {}):Bl
 
         // Images
         image_style: 'padded',
-        image_ratio: 'page',
+        image_crop: true,
 
         // Spacing
         margin_unit: 'mm',

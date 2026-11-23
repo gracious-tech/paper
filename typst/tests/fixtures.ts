@@ -269,7 +269,7 @@ export function make_blueprint(overrides:Partial<Blueprint> = {}):Blueprint {
 
         // Images
         image_style: 'padded',
-        image_ratio: 'page',
+        image_crop: true,
 
         // Spacing
         margin_unit: 'mm',
@@ -308,11 +308,36 @@ export function make_request(overrides:Partial<TypstRequest> = {}):TypstRequest 
         running_align: 'center',
         booklet_portrait: false,
         image_style: 'padded',
-        image_ratio: 'page',
+        image_crop: true,
         story_layout: 'single',
         story_alternate: false,
         story_min_font_size: 14,
         assets: {},
         ...overrides,
     }
+}
+
+
+// A big-endian 4-byte integer, as image headers store sizes
+function u32(n:number):number[] {
+    return [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255]
+}
+
+
+// The head of a PNG of the given size: enough for a reader of its header (no pixels)
+export function png_header(width:number, height:number):Uint8Array {
+    return new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13,
+        0x49, 0x48, 0x44, 0x52, ...u32(width), ...u32(height), 8, 2, 0, 0, 0, 0, 0, 0, 0])
+}
+
+
+// A JPEG of the given stored size with an EXIF orientation (1-8), and no pixels: its EXIF block
+// (one IFD entry, tag 0x0112) then its frame header
+export function jpeg_header(width:number, height:number, orientation:number):Uint8Array {
+    return new Uint8Array([0xff, 0xd8,
+        0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0,
+        0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0,
+        0, 0, 0, 0,
+        0xff, 0xc0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255, 3,
+        1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1, 0xff, 0xd9])
 }

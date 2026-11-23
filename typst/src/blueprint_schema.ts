@@ -288,7 +288,7 @@ export function make_blueprint_schema(defaults:Blueprint):z.ZodType<Blueprint>{
 
         // Images
         image_style: z.enum(['borderless', 'padded', 'painted', 'torn']).catch(defaults.image_style),
-        image_ratio: z.enum(['page', 'own']).catch(defaults.image_ratio),
+        image_crop: z.boolean().catch(defaults.image_crop),
 
         // Spacing
         margin_unit: z.enum(['mm', 'inch']).catch(defaults.margin_unit),

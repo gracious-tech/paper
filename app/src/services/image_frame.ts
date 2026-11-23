@@ -142,7 +142,7 @@ export const frame_preview_image:FrameImageFn = (bytes, style, variant, crop) =>
         framed = new Map()
         framed_cache.set(bytes, framed)
     }
-    const key = `${style}:${variant}:${crop ? `${crop.exact}:${crop.ratio}` : 'whole'}`
+    const key = `${style}:${variant}:${crop ? crop.ratio : 'whole'}`
     let promise = framed.get(key)
     if (!promise) {
         promise = apply_image_frame(new Blob([bytes as Uint8Array<ArrayBuffer>]), style, variant,

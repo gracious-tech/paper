@@ -115,42 +115,34 @@ export function gen_furniture_slots(request:TypstRequest, number:string, heading
 
 
 // The preamble's image helpers, following the design's choice of images' shape
-// (Blueprint.image_ratio). An image's natural size gives only its shape, so whatever resolution
-// it declares doesn't matter.
-// pb-image-height(path, width, max): how tall an image is shown at `width`, for the images that
-// take their own space at the top or bottom of a page (passages', picture-story slides with
-// text): `max` with the page's ratio, or the image's own height at that width, cropped to `max`
-// if taller, with its own. Needs context.
-// pb-image(path, width, height, alignment, rounded): an image filling a fixed box of that size
-// (an image-only slide, a grid cell, see gen_box_image in helpers.ts): cropped to the box with the
-// page's ratio, or shown whole, as large as fits and aligned within the box, with its own. Rounded
-// (a padded image) clips the image's own corners, wherever it ends up (see pb-rounded).
+// (Blueprint.image_crop). An image beside text is sized by its generator, from the shape it's
+// laid out at (see image_layout.ts); these are for the images that fill a space of their own.
+// pb-image(path, width, height, rounded): an image filling a fixed box of that size (an image-only
+// slide, a grid row, see gen_box_image in helpers.ts): cropped to the box when the design crops
+// images, or shown whole, as large as fits and centred in the box, when it doesn't. An image's
+// natural size gives only its shape, so whatever resolution it declares doesn't matter. Rounded (a
+// padded image) clips the image's own corners, wherever it ends up (see pb-rounded).
 // pb-rounded(body): body filling the space it's given, clipped with subtly rounded corners — 4% of
 // the shorter side, as the cover's feature picture has
-function gen_image_fill(ratio:'page'|'own'):string {
+function gen_image_fill(crop:boolean):string {
     const rounded = `#let pb-rounded(body) = layout(size => box(width: size.width, height: size.height,
     radius: calc.min(size.width, size.height) * 0.04, clip: true, body))`
-    if (ratio === 'page') {
+    if (crop) {
         return `${rounded}
-#let pb-image-height(path, width, max) = max
-#let pb-image(path, width, height, alignment, rounded) = block(width: width, height: height, {
+#let pb-image(path, width, height, rounded) = block(width: width, height: height, {
     let img = image(path, width: 100%, height: 100%, fit: "cover")
     if rounded { pb-rounded(img) } else { img }
 })`
     }
     return `${rounded}
-#let pb-image-height(path, width, max) = {
-    let natural = measure(image(path))
-    calc.min(width * (natural.height / natural.width), max)
-}
-#let pb-image(path, width, height, alignment, rounded) = block(width: width, height: height,
+#let pb-image(path, width, height, rounded) = block(width: width, height: height,
     layout(size => {
         let natural = measure(image(path))
         let scale = calc.min(size.width / natural.width, size.height / natural.height)
         let (w, h) = (natural.width * scale, natural.height * scale)
         let img = image(path, width: w)
         // A block filling the space, since layout's own content is only as tall as the image
-        block(width: size.width, height: size.height, align(alignment,
+        block(width: size.width, height: size.height, align(center + horizon,
             if rounded { box(width: w, height: h, pb-rounded(img)) } else { img }))
     }))`
 }
@@ -751,7 +743,10 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
 #let pb-edge-right() = ${edge_right}
 // Whether the page's inside (binding) edge is on its left. Needs context
 #let pb-inside-left() = ${inside_left}
-${gen_image_fill(request.image_ratio)}
+${gen_image_fill(request.image_crop)}
+// How much picture-story prose enlarges emphasized sentences (see emphasize_sentences): not at all
+// in the four-per-page grid
+#let pb-emphasis-size = ${request.story_layout === 'grid' ? '1em' : '1.4em'}
 #set text(font: (${fonts}), size: ${typography.font_size}, lang: "${typography.lang}", dir: ${
         typography.dir}, hyphenate: ${typography.hyphenate}${
         typography.text_color ? `, fill: rgb("${typography.text_color}")` : ''})

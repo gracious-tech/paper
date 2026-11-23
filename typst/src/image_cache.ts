@@ -7,9 +7,27 @@
 // so this relies only on the global fetch — same as icon_cache.ts — and needs no Firebase/
 // Storage awareness. Used by both the in-browser and Node (server) pipelines.
 
+import {imageSize} from 'image-size'
+
 import {LruCache} from './helpers.js'
 
 import type {ContentPassageImage, TypstPassageImage} from './types.js'
+
+
+// An image's shape (width / height) as it's shown, from its header: a JPEG's EXIF orientation
+// turning it a quarter (5-8) swaps its sides, as Typst honours it. A square when unreadable, which
+// only matters for layout, since Typst rejects an image it can't decode anyway
+export function image_shape(bytes:Uint8Array):number {
+    try {
+        const {width, height, orientation} = imageSize(bytes)
+        if (!width || !height) {
+            return 1
+        }
+        return orientation && orientation >= 5 ? height / width : width / height
+    } catch {
+        return 1
+    }
+}
 
 
 // Content-type -> file extension, for the virtual filename Typst references
@@ -206,7 +224,8 @@ export async function prefetch_images(urls:string[]):Promise<void> {
 
 
 // Resolve a passage's image config to its Typst-embeddable form (bytes + a stable virtual
-// filename keyed off the content item's id, so it never collides with another item's image)
+// filename keyed off the content item's id, so it never collides with another item's image), shaped
+// as it is (BibleContent swaps in the book's shape when the design crops images)
 export async function resolve_passage_image(
     image:ContentPassageImage, item_id:string,
 ):Promise<TypstPassageImage|null> {
@@ -214,5 +233,5 @@ export async function resolve_passage_image(
         return null
     }
     const {bytes, ext} = await fetch_image_bytes(image.url)
-    return {filename: `passage_img_${item_id}.${ext}`, bytes}
+    return {filename: `passage_img_${item_id}.${ext}`, bytes, shape: image_shape(bytes)}
 }

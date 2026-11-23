@@ -194,7 +194,7 @@ v-card-text(class='overflow-y-auto')
     AppOptionToggle(v-model='blue.image_style' :label='$t("editor.advanced.image_border")'
         :items='image_style_items')
 
-    v-checkbox(v-model='image_crop' :label='$t("editor.advanced.image_crop")' class='mt-4'
+    v-checkbox(v-model='blue.image_crop' :label='$t("editor.advanced.image_crop")' class='mt-4'
         hide-details)
     p(class='hint') {{$t("editor.advanced.image_crop_note")}}
 
@@ -310,15 +310,6 @@ const image_style_items = computed(() => [
     {value: 'painted', title: t("editor.advanced.image_painted")},
     {value: 'torn', title: t("editor.advanced.image_torn")},
 ])
-
-
-// Every image cropped to fit the page's layout ('page'), or shown whole at its own shape ('own')
-const image_crop = computed({
-    get: () => blue.image_ratio === 'page',
-    set: value => {
-        blue.image_ratio = value ? 'page' : 'own'
-    },
-})
 
 
 // Handwriting lines on blank pages: none, or the spacing of standard ruled paper

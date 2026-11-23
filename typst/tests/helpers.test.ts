@@ -223,28 +223,28 @@ describe('emphasize_sentences', () => {
     // A question is italic, an exclamation bold, both enlarged; plain narration is left alone
     it('emphasizes questions and exclamations by their terminator', () => {
         expect(emphasize_sentences('Why? Stop! Then he left.', null)).toBe(
-            '#text(size: 1.4em, style: "italic")[Why?]; '
-            + '#text(size: 1.4em, weight: "bold")[Stop!]; Then he left.')
+            '#text(size: pb-emphasis-size, style: "italic")[Why?]; '
+            + '#text(size: pb-emphasis-size, weight: "bold")[Stop!]; Then he left.')
     })
 
     // A run of terminators belongs to one sentence, judged by its last
     it('keeps a run of terminators together', () => {
         expect(emphasize_sentences('Why?! Who?!', null)).toBe(
-            '#text(size: 1.4em, weight: "bold")[Why?!]; #text(size: 1.4em, weight: "bold")[Who?!];')
+            '#text(size: pb-emphasis-size, weight: "bold")[Why?!]; #text(size: pb-emphasis-size, weight: "bold")[Who?!];')
     })
 
     // Narration either side of a quote stays unemphasized, the quote alone is wrapped
     it('splits narration off before a quote opens and after it closes', () => {
         expect(emphasize_sentences('He said “Go now.” and went', null)).toBe(
-            'He said #text(size: 1.4em)[“Go now.”]; and went')
+            'He said #text(size: pb-emphasis-size)[“Go now.”]; and went')
         expect(emphasize_sentences('“Stop” he said.', null)).toBe(
-            '#text(size: 1.4em)[“Stop”]; he said.')
+            '#text(size: pb-emphasis-size)[“Stop”]; he said.')
     })
 
     // The colour applies to every emphasized chunk, never to plain narration
     it('colours emphasized chunks only', () => {
         expect(emphasize_sentences('Narration “Is it me?” she asked.', '#ff0000')).toBe(
-            'Narration #text(size: 1.4em, style: "italic", fill: rgb("#ff0000"))[“Is it me?”];'
+            'Narration #text(size: pb-emphasis-size, style: "italic", fill: rgb("#ff0000"))[“Is it me?”];'
             + ' she asked.')
     })
 
@@ -252,18 +252,18 @@ describe('emphasize_sentences', () => {
     // the exclamation after it, and fullwidth or Urdu ones
     it('recognises other scripts\' terminators', () => {
         expect(emphasize_sentences('«لماذا هكذا؟ إنه كفر!»', null)).toBe(
-            '#text(size: 1.4em, style: "italic")[«لماذا هكذا؟]; '
-            + '#text(size: 1.4em, weight: "bold")[إنه كفر!»];')
+            '#text(size: pb-emphasis-size, style: "italic")[«لماذا هكذا؟]; '
+            + '#text(size: pb-emphasis-size, weight: "bold")[إنه كفر!»];')
         expect(emphasize_sentences('为什么？走吧！', null)).toBe(
-            '#text(size: 1.4em, style: "italic")[为什么？];#text(size: 1.4em, weight: "bold")[走吧！];')
+            '#text(size: pb-emphasis-size, style: "italic")[为什么？];#text(size: pb-emphasis-size, weight: "bold")[走吧！];')
         expect(emphasize_sentences('وہ گیا۔ کیوں؟', null)).toBe(
-            'وہ گیا۔ #text(size: 1.4em, style: "italic")[کیوں؟];')
+            'وہ گیا۔ #text(size: pb-emphasis-size, style: "italic")[کیوں؟];')
     })
 
     // A guillemet closing a quote stays with the sentence it ends, so it takes the same emphasis
     it('keeps a closing guillemet with its sentence', () => {
         expect(emphasize_sentences('قال: «قم!» ثم مشى.', null)).toBe(
-            'قال: #text(size: 1.4em, weight: "bold")[«قم!»]; ثم مشى.')
+            'قال: #text(size: pb-emphasis-size, weight: "bold")[«قم!»]; ثم مشى.')
     })
 
     // An ASCII semicolon isn't the Greek question mark
@@ -275,10 +275,10 @@ describe('emphasize_sentences', () => {
     it('carries quote depth across calls through a shared stack', () => {
         const stack:string[] = []
         expect(emphasize_sentences('He said “Come', null, stack))
-            .toBe('He said #text(size: 1.4em)[“Come];')
+            .toBe('He said #text(size: pb-emphasis-size)[“Come];')
         expect(stack).toEqual(['”'])
         expect(emphasize_sentences('here.” Then.', null, stack))
-            .toBe('#text(size: 1.4em)[here.”]; Then.')
+            .toBe('#text(size: pb-emphasis-size)[here.”]; Then.')
         expect(stack).toEqual([])
     })
 })

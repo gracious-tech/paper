@@ -1,8 +1,9 @@
 
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest'
 
-import {is_fetchable_image_url, sniff_image_mime, resolve_passage_image, MAX_IMAGE_BYTES}
-    from '../src/image_cache.js'
+import {is_fetchable_image_url, sniff_image_mime, resolve_passage_image, image_shape,
+    MAX_IMAGE_BYTES} from '../src/image_cache.js'
+import {jpeg_header, png_header} from './fixtures.js'
 
 import type {ContentPassageImage} from '../src/types.js'
 
@@ -29,6 +30,25 @@ describe('sniff_image_mime', () => {
         expect(sniff_image_mime(new Uint8Array())).toBe(null)
     })
 
+})
+
+
+describe('image_shape', () => {
+
+    it('reads an image\'s width over its height from its header', () => {
+        expect(image_shape(png_header(300, 200))).toBe(1.5)
+    })
+
+    it('swaps the sides of a JPEG its EXIF orientation turns a quarter', () => {
+        expect(image_shape(jpeg_header(300, 200, 1))).toBe(1.5)
+        expect(image_shape(jpeg_header(300, 200, 3))).toBe(1.5)
+        expect(image_shape(jpeg_header(300, 200, 6))).toBeCloseTo(2 / 3)
+        expect(image_shape(jpeg_header(300, 200, 8))).toBeCloseTo(2 / 3)
+    })
+
+    it('takes an unreadable image as a square', () => {
+        expect(image_shape(new Uint8Array([1, 2, 3, 4]))).toBe(1)
+    })
 })
 
 

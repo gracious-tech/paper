@@ -635,19 +635,19 @@ describe('gen_passage', () => {
 
     describe('passage image', () => {
 
-        const image = {filename: 'passage_img_test.jpg', bytes: new Uint8Array([1, 2, 3])}
+        const image = {filename: 'passage_img_test.jpg', bytes: new Uint8Array([1, 2, 3]),
+            shape: 1.5}
 
         it('omits image markup when null', () => {
             const result = call(make_passage({image: null}))
             expect(result).not.toContain('passage_img_test.jpg')
         })
 
-        it('renders the image before any title/content, as tall as pb-image-height says', () => {
+        it('renders the image before any title/content, full width in its shape', () => {
             const result = call(make_passage({image, passage_title: 'Genesis 1:1-31'}))
-            // Down to the half-way line, or its own height with the design's image_ratio 'own'
-            expect(result).toContain(
-                'pb-image-height("passage_img_test.jpg", size.width, 105.00mm - 15mm)')
-            expect(result).toContain('box(width: 100%, height: img_h, clip: true,')
+            // Up to 60% of the content area's height, and centred when that makes it narrower
+            expect(result).toContain('let img_h = calc.min(size.width / 1.5, 306.14pt)')
+            expect(result).toContain('align(center, box(width: img_h * 1.5, height: img_h, clip: true,')
             expect(result).toContain('fit: "cover"')
             expect(result.indexOf('passage_img_test.jpg'))
                 .toBeLessThan(result.indexOf('Genesis 1:1-31'))
@@ -676,7 +676,8 @@ describe('gen_passage', () => {
             const result = gen_passage(make_passage({image}), TEST_PAGE, 'borderless',
                 FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
             expect(result).toContain('place(top + left, dx: -pb-edge-left(), dy: -15mm')
-            expect(result).toContain('pb-image-height("passage_img_test.jpg", 148mm, 105.00mm)')
+            // 3:2 of the 148mm trim
+            expect(result).toContain('let img_h = 279.69pt\n')
             expect(result).toContain('width: 148mm, height: img_h, fit: "cover"')
             // The text keeps a top margin's gap below it
             expect(result).toContain('v(img_h - 15mm + 15mm)')
@@ -687,8 +688,7 @@ describe('gen_passage', () => {
                 FONT_SIZE, FONT_TEXT2, FONT_HEADINGS2, FONT_SIZE2, FONT_FALLBACKS)
             // The bleed adds to the image but is taken back off the spacer, so text starts where
             // it would unbled
-            expect(result).toContain('pb-image-height("passage_img_test.jpg", '
-                + '(148mm + 3mm + 3mm), (105.00mm + 3mm))')
+            expect(result).toContain('let img_h = (279.69pt + 3mm)\n')
             expect(result).toContain('dy: -(15mm + 3mm)')
             expect(result).toContain('v(img_h - (15mm + 3mm) + 15mm)')
         })

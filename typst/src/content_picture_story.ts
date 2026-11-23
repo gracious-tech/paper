@@ -2,13 +2,11 @@
 import {escape_typst_str} from 'typst-utils'
 
 import {gen_box_image, gen_fitted_image, parse_unit} from './helpers.js'
+import {GRID_ROWS, beside_text_size, content_size, grid_image_height, grid_image_size,
+    grid_row_height, length_pt, typst_pt} from './image_layout.js'
 import {bled_height, bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
 import type {ImageStyle, PageConfig, TypstPictureStory, TypstPictureStorySlide} from './types.js'
-
-
-// Number of rows (= slides) per page in the grid layout (2 columns × 4 rows)
-export const GRID_ROWS = 4
 
 // Picture-story body text is sized dynamically (per slide) to read large, like a children's
 // book, without knowing the trim size in advance or overflowing its box. FIT_TARGET_RATIO_* is
@@ -184,13 +182,9 @@ function gen_slide(
     image_position:'top'|'bottom', line_height:number, font_size:string, font_text2:string,
     font_size2:string, font_fallbacks2:string[], locale2:string, min_size:number,
 ):string {
-    // Half the trim's height (where a borderless half image ends)
-    const page_h = parse_unit(page.height)
-    const half_page = `${(page_h.num / 2).toFixed(2)}${page_h.unit}`
-    // The content area (within the margins) and half of it — the region places are measured in
+    // The content area (within the margins), the region places are measured in
     const content_w = `(${page.width}) - (${page.margin_left}) - (${page.margin_right})`
     const content_h = `${page.height} - ${page.margin_top} - ${page.margin_bottom}`
-    const half_content = `(${content_h}) / 2`
     // An empty full-height block that makes the page fill exactly one page
     const reserve = `#block(width: 100%, height: ${content_h})`
 
@@ -213,25 +207,25 @@ function gen_slide(
         return `${reserve}\n${gen_full_image(filename, page, image_style, content_h)}`
     }
 
-    // Image + body: the image takes the top or bottom of the page, at most half of it (exactly
-    // half with the page's ratio, its own height with its own, see pb-image-height), and the body
-    // the rest, sized to fill ~half that area (see gen_fit_body) and clipped as a last-resort
-    // overflow guard. A borderless image starts at the page's edge, so its height is from there
-    // and only the part past the margin takes from the body's area
+    // Image + body: the image takes the top or bottom of the page in the shape it's laid out at
+    // (see beside_text_size), and the body the rest, sized to fill ~half that area (see
+    // gen_fit_body) and clipped as a last-resort overflow guard. A borderless image starts at the
+    // page's edge, so its height is from there and only the part past the margin takes from the
+    // body's area
     const image_top = image_position === 'top'
     const padded = image_style !== 'borderless'
     const margin = bled_margins(page)[image_top ? 'top' : 'bottom']
-    const image_w = padded ? content_w : bled_width(page)
-    const max_h = padded ? half_content : plus_bleed_y(half_page, page)
+    const size = beside_text_size(page, image_style, slide.image.shape)
+    const img_h = padded ? typst_pt(size.height) : plus_bleed_y(typst_pt(size.height), page)
     const covered = padded ? 'img_h' : `calc.max(0pt, img_h - ${margin})`
     const image_place = gen_half_image(filename, page, image_style, image_top ? 'top' : 'bottom',
-        content_h)
+        content_h, size.width)
     const fit = gen_fit_body(
         slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
         locale2, content_w, 'text_h', min_size, FIT_TARGET_RATIO_SINGLE)
     return `${reserve}
 #context {
-    let img_h = pb-image-height("${filename}", ${image_w}, ${max_h})
+    let img_h = ${img_h}
     let text_h = (${content_h}) - ${covered}
     ${image_place}
     place(top + left, dy: ${image_top ? covered : '0pt'},
@@ -241,22 +235,27 @@ function gen_slide(
 
 
 // Absolutely-placed image at the top or bottom of a slide, `img_h` tall (a variable in scope,
-// see gen_slide), as a code-mode expression needing context. Padded (plain/painted/torn) keeps
-// the image within the margins; 'borderless' takes it out to the printed page's edges, bleed
-// included. How a padded image fills its space follows its style (see gen_fitted_image)
+// see gen_slide) and `width` (pt) wide, centred, as a code-mode expression needing context.
+// Padded (plain/painted/torn) keeps the image within the margins; 'borderless' takes it out to the
+// printed page's edges, bleed included, reaching its sides too when it's the trim's full width.
+// How a padded image fills its space follows its style (see gen_fitted_image)
 function gen_half_image(
     filename:string, page:PageConfig, image_style:ImageStyle,
-    which:'top'|'bottom', content_h:string,
+    which:'top'|'bottom', content_h:string, width:number,
 ):string {
     if (image_style !== 'borderless') {
         const dy = which === 'top' ? '0pt' : `(${content_h}) - img_h`
         return `place(top + left, dy: ${dy},
-        block(width: 100%, height: img_h, clip: true,
-            ${gen_fitted_image(filename, image_style)}))`
+        block(width: 100%, height: img_h, align(center,
+            block(width: ${typst_pt(width)}, height: img_h, clip: true,
+                ${gen_fitted_image(filename, image_style)}))))`
     }
     // Borderless: offset out past the margins and bleed to the page's edges
     const margins = bled_margins(page)
-    const sized = `image("${filename}", width: ${bled_width(page)}, height: img_h, fit: "cover")`
+    const page_w = bled_width(page)
+    const image_w = width >= length_pt(page.width) ? page_w : typst_pt(width)
+    const sized = `block(width: ${page_w}, align(center,
+            image("${filename}", width: ${image_w}, height: img_h, fit: "cover")))`
     return which === 'top'
         ? `place(top + left, dx: -pb-edge-left(), dy: -${margins.top},\n        ${sized})`
         : `place(bottom + left, dx: -pb-edge-left(), dy: ${margins.bottom},\n        ${sized})`
@@ -286,10 +285,7 @@ function gen_grid_pages(
     story_alternate:boolean, line_height:number, font_size:string, font_text2:string,
     font_size2:string, font_fallbacks2:string[], locale2:string, min_size:number,
 ):string {
-    const content_w = `(${page.width}) - (${page.margin_left}) - (${page.margin_right})`
     const content_h = `${page.height} - ${page.margin_top} - ${page.margin_bottom}`
-    const cell_w = `((${content_w}) / 2)`
-    const cell_h = `((${content_h}) / ${GRID_ROWS})`
     const reserve = `#block(width: 100%, height: ${content_h})`
 
     const pages:string[] = []
@@ -299,8 +295,8 @@ function gen_grid_pages(
             // globally across the whole story (not restarting each page)
             const image_left = !story_alternate || (start + row) % 2 === 0
             return gen_grid_row(
-                slide, row, image_left, page, image_style, cell_w, cell_h, content_w, line_height,
-                font_size, font_text2, font_size2, font_fallbacks2, locale2, min_size)
+                slide, row, image_left, page, image_style, line_height, font_size, font_text2,
+                font_size2, font_fallbacks2, locale2, min_size)
         })
         pages.push(`${reserve}\n${rows.join('\n')}`)
     }
@@ -312,13 +308,13 @@ function gen_grid_pages(
 // the slide is missing one of them (mirrors gen_slide's image-only/body-only/blank handling)
 function gen_grid_row(
     slide:TypstPictureStorySlide, row:number, image_left:boolean, page:PageConfig,
-    image_style:ImageStyle, cell_w:string, cell_h:string, content_w:string,
-    line_height:number, font_size:string, font_text2:string, font_size2:string,
-    font_fallbacks2:string[], locale2:string, min_size:number,
+    image_style:ImageStyle, line_height:number, font_size:string, font_text2:string,
+    font_size2:string, font_fallbacks2:string[], locale2:string, min_size:number,
 ):string {
-    const dy = `(${cell_h}) * ${row}`
-    const is_top = row === 0
-    const is_bottom = row === GRID_ROWS - 1
+    const row_h = grid_row_height(page)
+    const content_w = typst_pt(content_size(page).width)
+    const cell_h = typst_pt(row_h)
+    const dy = typst_pt(row_h * row)
 
     // No image: the body (if any) spans the full row width, centred and fit-sized to the row's
     // area; blank row otherwise
@@ -334,29 +330,34 @@ function gen_grid_row(
 
     const filename = escape_typst_str(slide.image.filename)
 
-    // Image only: fills the whole row, bleeding both the left and right page edge
+    // Image only: fills the whole row's width, and its height less the gap between rows
     if (!slide.body) {
-        return gen_grid_cell_image(
-            filename, page, image_style, '0pt', dy, content_w, cell_h, true, true, is_top,
-            is_bottom)
+        const alone_h = grid_image_height(page, image_style)
+        return gen_grid_cell_image(filename, image_style, '0pt',
+            typst_pt(row_h * row + (row_h - alone_h) / 2), content_w, typst_pt(alone_h))
     }
 
-    // Image + body: split the row into image/text cells, on whichever side image_left picks. The
-    // text's edge touching the image gets inset by that side's page margin, so it isn't flush
-    // against the image and reads with the same breathing room as the page's own margins
-    const image_dx = image_left ? '0pt' : cell_w
-    const text_dx = image_left ? cell_w : '0pt'
+    // Image + body: split the row into image/text cells, on whichever side image_left picks, the
+    // image's cell as wide as its shape needs at the row's height (see grid_image_size), and
+    // centred in the row's height when shrunk to its share of the row instead. The text's edge
+    // touching the image gets inset by that side's page margin, so it isn't flush against the
+    // image and reads with the same breathing room as the page's own margins
+    const size = grid_image_size(page, image_style, slide.image.shape)
+    const image_w = typst_pt(size.width)
+    const text_cell_w = typst_pt(content_size(page).width - size.width)
+    const image_dx = image_left ? '0pt' : text_cell_w
+    const text_dx = image_left ? image_w : '0pt'
+    const image_dy = typst_pt(row_h * row + (row_h - size.height) / 2)
     const image_place = gen_grid_cell_image(
-        filename, page, image_style, image_dx, dy, cell_w, cell_h, image_left, !image_left,
-        is_top, is_bottom)
+        filename, image_style, image_dx, image_dy, image_w, typst_pt(size.height))
     const inset_side = image_left ? page.margin_left : page.margin_right
     const text_inset = image_left ? `(left: ${inset_side})` : `(right: ${inset_side})`
     // The text's available width is its cell minus the inset carved out of the image-facing edge
-    const text_w = `(${cell_w}) - (${inset_side})`
+    const text_w = `(${text_cell_w}) - (${inset_side})`
     const fit = gen_fit_body(
         slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
         locale2, text_w, cell_h, min_size, FIT_TARGET_RATIO_GRID)
-    const text_place = gen_grid_text_place(text_dx, dy, cell_w, cell_h, text_inset, fit)
+    const text_place = gen_grid_text_place(text_dx, dy, text_cell_w, cell_h, text_inset, fit)
     return `${image_place}\n${text_place}`
 }
 
@@ -372,44 +373,13 @@ function gen_grid_text_place(
 }
 
 
-// Absolutely-placed image for one cell of the grid. Padded (plain/painted/torn) keeps the image
-// within its cell; 'borderless' reaches past the margin to the printed page's edge (bleed
-// included) on any edge of the cell that's also a page edge — the left and/or right edge of the
-// cell that touches the page side (an image spanning the full row width reaches both), and/or the
-// top/bottom edge of the row when it's the first/last on the page. Shown whole, it keeps to the
-// page edges it reaches (see gen_box_image)
+// Absolutely-placed image for one cell of the grid, always within the margins: a borderless one
+// too, square-cornered with its rows touching, since bled off the page the cells that reach an
+// edge would be cut unevenly against those that don't
 function gen_grid_cell_image(
-    filename:string, page:PageConfig, image_style:ImageStyle,
-    dx:string, dy:string, width:string, height:string,
-    bleed_left:boolean, bleed_right:boolean, is_top:boolean, is_bottom:boolean,
+    filename:string, image_style:ImageStyle, dx:string, dy:string, width:string, height:string,
 ):string {
-    if (image_style !== 'borderless') {
-        return `#place(top + left, dx: ${dx}, dy: ${dy},
+    return `#place(top + left, dx: ${dx}, dy: ${dy},
     block(width: ${width}, height: ${height}, clip: true,
         ${gen_box_image(filename, image_style, '100%', '100%')}))`
-    }
-    let bleed_dx = dx
-    let bleed_w = width
-    if (bleed_left) {
-        bleed_dx = '-pb-edge-left()'
-        bleed_w = `(${bleed_w}) + pb-edge-left()`
-    }
-    if (bleed_right) {
-        bleed_w = `(${bleed_w}) + pb-edge-right()`
-    }
-    const margins = bled_margins(page)
-    let bleed_dy = dy
-    let bleed_h = height
-    if (is_top) {
-        bleed_dy = `-${margins.top}`
-        bleed_h = `(${bleed_h}) + ${margins.top}`
-    }
-    if (is_bottom) {
-        bleed_h = `(${bleed_h}) + ${margins.bottom}`
-    }
-    // Toward the edges it bleeds off: a side if only one, the top or bottom if the row is
-    const align_x = bleed_left === bleed_right ? 'center' : bleed_left ? 'left' : 'right'
-    const align_y = is_top ? 'top' : is_bottom ? 'bottom' : 'horizon'
-    return `#context place(top + left, dx: ${bleed_dx}, dy: ${bleed_dy},
-    ${gen_box_image(filename, image_style, bleed_w, bleed_h, `${align_y} + ${align_x}`)})`
 }

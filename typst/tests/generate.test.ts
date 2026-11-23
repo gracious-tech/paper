@@ -376,7 +376,7 @@ describe('generate_typst_facing', () => {
 
     // A `#` is invalid in code, so the image must enter the grid as a bare expression
     it('repeats an in-flow passage image on both halves as plain grid cells', () => {
-        const image = {filename: 'passage_img.jpg', bytes: new Uint8Array([1, 2, 3])}
+        const image = {filename: 'passage_img.jpg', bytes: new Uint8Array([1, 2, 3]), shape: 1.5}
         const result = generate_typst_facing(facing_request(), {...facing_passage(), image})
         const grid = result.slice(result.indexOf('#grid('), result.indexOf('#v(1em)'))
         expect(grid.match(/layout\(size => \{/g)).toHaveLength(2)

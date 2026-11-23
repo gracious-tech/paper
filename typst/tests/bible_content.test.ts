@@ -3,7 +3,7 @@ import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest'
 
 import {BibleContent, resolve_declared_cjk_variant, repair_manifest}
     from '../src/bible_content.js'
-import {make_blueprint} from './fixtures.js'
+import {make_blueprint, png_header} from './fixtures.js'
 
 import type {BibleCollection, GetResourcesItem} from '@gracious.tech/fetch-client'
 import type {Blueprint, ContentPassage, ContentPictureStory, ContentTitle, ContentToc,
@@ -325,6 +325,12 @@ describe('BibleContent.resolve', () => {
                 verses: {'1': {'1': 'A study note'}},
             })))
         }
+        // An image of a size its name gives, e.g. shape_300x200.png
+        const sized = /shape_(\d+)x(\d+)\.png$/.exec(url)
+        if (sized) {
+            return Promise.resolve(new Response(png_header(Number(sized[1]), Number(sized[2])),
+                {headers: {'content-type': 'image/png'}}))
+        }
         if (url.endsWith('.png')) {
             return Promise.resolve(new Response(PNG, {headers: {'content-type': 'image/png'}}))
         }
@@ -543,6 +549,52 @@ describe('BibleContent.resolve', () => {
         expect(Object.keys(request.assets).sort())
             .toEqual(['passage_img_p1.jpg', 'passage_img_s1_0.jpg'])
         expect(request.assets['passage_img_p1.jpg']).toEqual(framed)
+    })
+
+    describe('image shapes', () => {
+
+        // Every resolved image's shape, in content order
+        const shapes = (request:Awaited<ReturnType<BibleContent['resolve']>>) =>
+            request.content.flatMap(item => item.type === 'passage' ? [item.image?.shape]
+                : item.type === 'picture_story' ? item.slides.map(slide => slide.image?.shape)
+                : [])
+
+        // A passage then a story, each with an image (the first one's credit given)
+        const blueprint = (first:ContentPassage['image'], image_crop = true) =>
+            make_blueprint({titlepage_frame: null, image_crop, content: [
+                make_passage({id: 'p1', image: first} as Partial<ContentPassage>),
+                make_story([make_slide('sl1', null, 'https://img.invalid/shape_100x100.png')]),
+            ]})
+
+        it('crops every image to the first one\'s shape', async () => {
+            const request = await make_content().resolve(blueprint(
+                {url: 'https://img.invalid/shape_300x200.png'} as ContentPassage['image']))
+            expect(shapes(request)).toEqual([1.5, 1.5])
+        })
+
+        it('takes a collection\'s own shape for its images, Wild Bible\'s taller than 16:9', async () => {
+            const request = await make_content().resolve(blueprint({
+                url: 'https://img.invalid/shape_1920x1080.png',
+                credit: {collection: 'wildbible', attribution: '', license: '', license_name: ''},
+            } as ContentPassage['image']))
+            expect(shapes(request)).toEqual([1.6, 1.6])
+        })
+
+        it('keeps each image\'s own shape when the design doesn\'t crop', async () => {
+            const request = await make_content().resolve(blueprint(
+                {url: 'https://img.invalid/shape_300x200.png'} as ContentPassage['image'], false))
+            expect(shapes(request)).toEqual([1.5, 1])
+        })
+
+        it('frames each painted/torn image to the book\'s shape', async () => {
+            const content = make_content()
+            const frame_image = vi.fn(async () => new Uint8Array([0xff, 0xd8, 0xff]))
+            content.frame_image = frame_image
+            await content.resolve({...blueprint(
+                {url: 'https://img.invalid/shape_300x200.png'} as ContentPassage['image']),
+                image_style: 'painted'})
+            expect(frame_image.mock.calls.map(call => call[3])).toEqual([{ratio: 1.5}, {ratio: 1.5}])
+        })
     })
 
     // An image that's already a framed copy (it names its original) isn't framed again, and no

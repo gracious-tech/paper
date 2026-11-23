@@ -12,7 +12,7 @@
 
 import {bracket_depth} from './helpers.js'
 import {assets_for, item_image_files} from './assemble.js'
-import {GRID_ROWS} from './content_picture_story.js'
+import {GRID_ROWS} from './image_layout.js'
 
 import type {TypstRequest, TypstContentItem, TypstPassage} from './types.js'
 

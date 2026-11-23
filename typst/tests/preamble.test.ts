@@ -536,13 +536,18 @@ describe('gen_preamble', () => {
         })
     })
 
+    it('enlarges picture stories\' emphasized sentences, except in the grid', () => {
+        expect(gen_preamble(make_request({story_layout: 'single'})))
+            .toContain('#let pb-emphasis-size = 1.4em')
+        expect(gen_preamble(make_request({story_layout: 'grid'})))
+            .toContain('#let pb-emphasis-size = 1em')
+    })
+
     describe('image helpers', () => {
 
-        it('crops images to their space with the page\'s ratio', () => {
-            const preamble = gen_preamble(make_request({image_ratio: 'page'}))
-            // A top/bottom image always takes its whole space
-            expect(preamble).toContain('#let pb-image-height(path, width, max) = max')
-            expect(preamble).toContain('#let pb-image(path, width, height, alignment, rounded)')
+        it('crops an image alone to its space when the design crops images', () => {
+            const preamble = gen_preamble(make_request({image_crop: true}))
+            expect(preamble).toContain('#let pb-image(path, width, height, rounded)')
             expect(preamble).toContain('fit: "cover"')
             expect(preamble).not.toContain('measure(image(path))')
         })
@@ -552,15 +557,13 @@ describe('gen_preamble', () => {
             expect(preamble).toContain('radius: calc.min(size.width, size.height) * 0.04')
         })
 
-        it('shows images whole, aligned in their space, with their own ratio', () => {
-            const preamble = gen_preamble(make_request({image_ratio: 'own'}))
-            // A top/bottom image takes its own height, cropped to its space if taller
-            expect(preamble).toContain(
-                'calc.min(width * (natural.height / natural.width), max)')
-            expect(preamble).toContain('#let pb-image(path, width, height, alignment, rounded)')
+        it('shows an image alone whole, centred in its space, when the design doesn\'t crop', () => {
+            const preamble = gen_preamble(make_request({image_crop: false}))
+            expect(preamble).toContain('#let pb-image(path, width, height, rounded)')
             expect(preamble).toContain('measure(image(path))')
             expect(preamble).toContain('block(width: size.width, height: size.height,')
-            // A rounded image has its own corners rounded, wherever it's aligned to
+            expect(preamble).toContain('align(center + horizon,')
+            // A rounded image has its own corners rounded, wherever it ends up
             expect(preamble).toContain(
                 'if rounded { box(width: w, height: h, pb-rounded(img)) } else { img }')
             expect(preamble).not.toContain('fit: "cover"')

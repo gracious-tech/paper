@@ -48,7 +48,7 @@ describe('frame_preview_image', () => {
         await frame_preview_image(bytes, 'painted', 0, null)
         await frame_preview_image(bytes, 'torn', 0, null)
         await frame_preview_image(bytes, 'painted', 1, null)
-        await frame_preview_image(bytes, 'painted', 0, {ratio: 1.5, exact: true})
+        await frame_preview_image(bytes, 'painted', 0, {ratio: 1.5})
         await frame_preview_image(new Uint8Array([9]), 'painted', 0, null)
         expect(drawn).toBe(5)
     })

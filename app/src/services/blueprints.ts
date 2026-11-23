@@ -149,7 +149,7 @@ export function get_default_blueprint():Blueprint{
 
         // Images
         image_style: 'padded',
-        image_ratio: 'page',
+        image_crop: true,
 
         // Spacing. Top/bottom margins are deeper than the sides: the foot needs thumb room to
         // hold the book (more even than the fore-edge), and the head has to fit the running

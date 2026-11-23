@@ -41,18 +41,17 @@ export const SECTION_HEADING_LEVELS = [1, 2, 3, 5, 6]
 
 // A content image filling a `width` by `height` box (Typst lengths; `filename` already escaped).
 // Padded and borderless images go through the preamble's pb-image, which crops them to the box
-// or shows them whole at their own shape, as the design chooses (Blueprint.image_ratio), aligned
-// toward `alignment`: the page edges a borderless image bleeds off, else the centre.
+// or shows them whole at their own shape and centred, as the design chooses (Blueprint.image_crop).
 // Painted/torn images arrive already cropped to the box's shape with their edge painted on (see
 // framed_images.ts), so they're shown whole and centred: a slightly different box (the binding
 // gutter changes with the page count) then leaves a white sliver rather than cutting the edge off.
-// A padded image has its corners rounded (see pb-rounded in preamble.ts)
+// A padded image has its corners rounded (see pb-rounded in preamble.ts) unless `rounded` says not
 export function gen_box_image(filename:string, image_style:ImageStyle, width:string,
-        height:string, alignment = 'center + horizon'):string {
+        height:string, rounded = image_style === 'padded'):string {
     if (image_style === 'painted' || image_style === 'torn') {
         return `image("${filename}", width: ${width}, height: ${height}, fit: "contain")`
     }
-    return `pb-image("${filename}", ${width}, ${height}, ${alignment}, ${image_style === 'padded'})`
+    return `pb-image("${filename}", ${width}, ${height}, ${rounded})`
 }
 
 
@@ -180,10 +179,10 @@ function split_sentences(text:string, quote_stack:QuoteState):{text:string, in_q
 // so a whole quote reads consistently even when only part of it is a question/exclamation. Color
 // (if given) applies to any of the above. Runs on plain text (not Typst markup) so sentence
 // detection stays reliable — leading whitespace/paragraph breaks are kept outside the emphasis
-// wrapper so paragraphs still break. Used for picture-story passage prose. "em" sizes scale
-// relative to whatever text size is active where this markup is placed (see gen_fit_body), so
-// they stay proportionally the same even though picture-story body text itself is dynamically
-// sized per slide. quote_stack defaults to a fresh (empty) stack; pass one in (and reuse it across
+// wrapper so paragraphs still break. Used for picture-story passage prose. How much it's enlarged
+// is the preamble's pb-emphasis-size, an "em" size, so it follows the layout (decided at generate
+// time, see gen_preamble) and scales relative to whatever text size is active where this markup
+// is placed (see gen_fit_body), even though picture-story body text is dynamically sized. quote_stack defaults to a fresh (empty) stack; pass one in (and reuse it across
 // calls) to carry quote depth across a continuous run of separately-emphasized text — e.g. one
 // call per picture-story slide, where a slide can open a quote its own text never closes
 export function emphasize_sentences(
@@ -204,9 +203,10 @@ export function emphasize_sentences(
         }
         const terminator = core[end - 1] ?? ''
         const escaped = escape_typst(core)
-        const args = QUESTION_MARKS.includes(terminator) ? ['size: 1.4em', 'style: "italic"']
-            : EXCLAMATION_MARKS.includes(terminator) ? ['size: 1.4em', 'weight: "bold"']
-            : in_quote ? ['size: 1.4em']
+        const size = 'size: pb-emphasis-size'
+        const args = QUESTION_MARKS.includes(terminator) ? [size, 'style: "italic"']
+            : EXCLAMATION_MARKS.includes(terminator) ? [size, 'weight: "bold"']
+            : in_quote ? [size]
             : []
         if (args.length && color) {
             args.push(`fill: rgb("${color}")`)

@@ -57,9 +57,8 @@ export interface TypstRequest {
     booklet_portrait:boolean
     // How a passage image sits on the page (see Blueprint.image_style)
     image_style:ImageStyle
-    // Whether padded/borderless images are cropped to their space or shown whole (see
-    // Blueprint.image_ratio)
-    image_ratio:'page'|'own'
+    // Whether images are cropped to fit or shown whole (see Blueprint.image_crop)
+    image_crop:boolean
     // Picture story layout, image-side alternation and text floor (see Blueprint.story_*)
     story_layout:'single'|'grid'
     story_alternate:boolean
@@ -214,6 +213,9 @@ export type TypstContentItem =
 export interface TypstPassageImage {
     filename:string
     bytes:Uint8Array
+    // The shape (width / height) it's laid out at beside text: the book's shape when the design
+    // crops images to fit, else its own (see BibleContent.book_image_shape and image_layout.ts)
+    shape:number
 }
 
 
@@ -565,10 +567,10 @@ export interface Blueprint {
 
     // Images (global — applies to every passage image; per-passage content is on ContentPassage)
     image_style:ImageStyle
-    // Padded/borderless images' shape: 'page' crops each to fill the space the page gives it,
-    // 'own' shows it whole at its own aspect ratio, as large as fits that space. Painted/torn
-    // images are always shown whole
-    image_ratio:'page'|'own'
+    // Whether images are cropped to fit: every image beside text to the book's one shape (its
+    // first image's, see BibleContent.book_image_shape) and every image alone to fill its page or
+    // grid row. Otherwise each is shown whole at its own shape, as large as fits
+    image_crop:boolean
 
     // Spacing
     margin_unit:MeasureUnit

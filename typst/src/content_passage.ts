@@ -6,6 +6,8 @@ import {CHAPTER_HEADING_LEVEL, LARGE_POETRY, LOTS_OF_POETRY, SECTION_HEADING_LEV
     is_inline_style, parse_unit} from './helpers.js'
 import {build_aligned_rows} from './bilingual.js'
 import {gen_detected_dir_arg} from './lang.js'
+import {IMAGE_MAX_SHARE, beside_text_size, content_size, length_pt, typst_pt}
+    from './image_layout.js'
 import {bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
 import type {ImageStyle, PageConfig, TypstContentItem, TypstPassage, TypstPassageImage}
@@ -47,19 +49,17 @@ export function max_chapter_in_content(content:TypstContentItem[]):number {
 
 
 // Generate Typst markup for a passage's image, shown at the top of its first page before any
-// headings/content, at full width and down to the trim's half-way line at most: exactly that far
-// with the page's ratio, or its own height (cropped to that line if taller) with its own. A
-// borderless image reaches the printed page's edges, bleed included (see
-// gen_borderless_passage_image); every other style stays within the page's margins, with a gap
-// beneath it (see gen_inflow_passage_image)
+// headings/content, at full width in the shape it's laid out at (see image_layout.ts), shrunk
+// rather than cropped past its share of the page. A borderless image reaches the printed page's
+// edges, bleed included (see gen_borderless_passage_image); every other style stays within the
+// page's margins, with a gap beneath it (see gen_inflow_passage_image)
 function gen_passage_image(
     image:TypstPassageImage, page:PageConfig, image_style:ImageStyle, spacing:number,
 ):string {
-    const filename = escape_typst_str(image.filename)
     if (image_style === 'borderless') {
-        return gen_borderless_passage_image(filename, page, ['-pb-edge-left()'], spacing)
+        return gen_borderless_passage_image(image, page, ['-pb-edge-left()'], spacing)
     }
-    return `#${gen_inflow_passage_image(filename, page, image_style)}
+    return `#${gen_inflow_passage_image(image, page, image_style)}
 #v(${spaced(PASSAGE_IMAGE_BELOW, spacing)})`
 }
 
@@ -76,44 +76,42 @@ function spaced(ems:number, spacing:number):string {
 
 
 // A padded (plain/painted/torn) passage image as a code expression (no leading #, so it can also
-// be a grid cell): normal in-flow content already respects the page's margins. Height is measured
-// from the current flow position (see pb-image-height in preamble.ts), so subtracting the top
-// margin keeps the image's bottom edge at most at the page's true half-way line (matching the
-// borderless one). How the image fills that space follows its style (see gen_fitted_image)
-function gen_inflow_passage_image(filename:string, page:PageConfig, image_style:ImageStyle)
+// be a grid cell): normal in-flow content already respects the page's margins. As wide as the
+// space it's in, up to its share of the content area's height (see beside_text_size), and
+// centred when that makes it narrower. How the image fills its box follows its style (see
+// gen_fitted_image)
+function gen_inflow_passage_image(image:TypstPassageImage, page:PageConfig, image_style:ImageStyle)
         :string {
-    const max_h = `${trim_half_height(page)} - ${page.margin_top}`
-    const img = gen_fitted_image(filename, image_style)
+    const img = gen_fitted_image(escape_typst_str(image.filename), image_style)
+    const max_h = typst_pt(content_size(page).height * IMAGE_MAX_SHARE)
     return `layout(size => {
-    let img_h = pb-image-height("${filename}", size.width, ${max_h})
-    box(width: 100%, height: img_h, clip: true,
-        ${img})
+    let img_h = calc.min(size.width / ${image.shape}, ${max_h})
+    align(center, box(width: img_h * ${image.shape}, height: img_h, clip: true,
+        ${img}))
 })`
 }
 
 
-// Half the trim's height, which a passage image fills down to
-function trim_half_height(page:PageConfig):string {
-    const page_h = parse_unit(page.height)
-    return `${(page_h.num / 2).toFixed(2)}${page_h.unit}`
-}
-
-
 // A borderless passage image, placed out of the flow from the printed page's top edge (bleed
-// included) down to the trim's half-way line at most (see gen_passage_image), once from each of
-// `dxs`: how far right of the content area's left edge a page's own left edge lies (expressions
-// needing context, see pb-edge-left in preamble.ts), so a facing document can repeat it on both
-// halves. A spacer then reserves its height in the flow, less the top bleed, so the text below
-// keeps a top margin's gap from it
-function gen_borderless_passage_image(filename:string, page:PageConfig, dxs:string[],
+// included) down to its height beside text (see beside_text_size), once from each of `dxs`: how
+// far right of the content area's left edge a page's own left edge lies (expressions needing
+// context, see pb-edge-left in preamble.ts), so a facing document can repeat it on both halves.
+// Full width it reaches the page's sides too; shrunk to its share of the page, it's centred on the
+// page instead. A spacer then reserves its height in the flow, less the top bleed, so the text
+// below keeps a top margin's gap from it
+function gen_borderless_passage_image(image:TypstPassageImage, page:PageConfig, dxs:string[],
         spacing:number):string {
-    const width = bled_width(page)
+    const filename = escape_typst_str(image.filename)
+    const page_w = bled_width(page)
     const top = bled_margins(page).top
-    const max_h = plus_bleed_y(trim_half_height(page), page)
+    const size = beside_text_size(page, 'borderless', image.shape)
+    const full_width = size.width >= length_pt(page.width)
+    const width = full_width ? page_w : typst_pt(size.width)
     const places = dxs.map(dx => `    place(top + left, dx: ${dx}, dy: -${top},
-        image("${filename}", width: ${width}, height: img_h, fit: "cover"))`)
+        block(width: ${page_w}, align(center,
+            image("${filename}", width: ${width}, height: img_h, fit: "cover"))))`)
     return `#context {
-    let img_h = pb-image-height("${filename}", ${width}, ${max_h})
+    let img_h = ${plus_bleed_y(typst_pt(size.height), page)}
 ${places.join('\n')}
     v(img_h - ${top} + ${spacing === 1 ? page.margin_top : `${page.margin_top} * ${spacing}`})
 }`
@@ -258,16 +256,14 @@ export function gen_passage_facing(
     // A borderless image repeats on both halves too, each placed from its own half's left edge:
     // the double page's own for the verso, and one printed page further right for the recto
     if (passage.image && image_style === 'borderless') {
-        const filename = escape_typst_str(passage.image.filename)
         parts.push(gen_borderless_passage_image(
-            filename, page, ['-pb-edge-left()', `${bled_width(page)} - pb-edge-left()`],
+            passage.image, page, ['-pb-edge-left()', `${bled_width(page)} - pb-edge-left()`],
             passage.spacing))
         parts.push('')
 
     // Any other image repeats on both halves within their margins, same as the title block below
     } else if (passage.image) {
-        const half = gen_inflow_passage_image(
-            escape_typst_str(passage.image.filename), page, image_style)
+        const half = gen_inflow_passage_image(passage.image, page, image_style)
         parts.push(`#grid(columns: (1fr, 1fr), column-gutter: ${gutter},
     ${half},
     ${half})

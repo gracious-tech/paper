@@ -12,7 +12,8 @@ import {prose_to_typst, replace_copyright_marker} from './prose.js'
 import {gen_copyright_typst} from './copyright.js'
 import {resolve_icon} from './icon_cache.js'
 import {prefetch_images, resolve_passage_image} from './image_cache.js'
-import {framed_image_crops, framed_image_variants, is_frame_style} from './framed_images.js'
+import {content_images, framed_image_crops, framed_image_variants, is_frame_style}
+    from './framed_images.js'
 import {is_border_id} from 'bookcover-core'
 import {BORDERS_TYPST_FILE, BORDERS_TYPST_BYTES} from './content_title.js'
 import {inject_study_notes} from './content_notes.js'
@@ -152,19 +153,62 @@ interface Framing {
 }
 
 
-// An image's bytes for embedding, framed when `framing` says so. An image carrying its `original`
-// is already a processed copy (the browser framed it, e.g. for a version built before the server
-// framed builds), so it's never framed twice
-async function resolve_framed_image(image:ContentPassageImage, id:string, framing:Framing|null)
+// How one resolve lays out its images: the shape they take beside text when the design crops
+// them (see book_image_shape; null to keep each image's own), and how they're framed
+interface ImageResolve {
+    shape:number|null
+    framing:Framing|null
+}
+
+
+// The shapes some collections' images are cropped to when a design crops images to fit, by
+// collection id (see ImageCredit), in place of their own
+const COLLECTION_SHAPES:Record<string, number> = {
+    // Its pictures are 16:9 video stills; trimmed at the sides for more height, which keeps the
+    // figures near their edges (that 3:2 would cut into)
+    wildbible: 16 / 10,
+}
+
+
+// The shape every image beside text takes when the design crops images to fit
+// (Blueprint.image_crop), so no two differ: its first image's, as its collection shapes it
+// (COLLECTION_SHAPES) or else its own. Null when the design doesn't crop, or has no image to go by
+async function book_image_shape(blue:Blueprint):Promise<number|null> {
+    const first = content_images(blue)[0]
+    if (!blue.image_crop || !first) {
+        return null
+    }
+    const collection = first.credit?.collection
+    if (collection && collection in COLLECTION_SHAPES) {
+        return COLLECTION_SHAPES[collection]!
+    }
+    try {
+        return (await resolve_passage_image(first, 'shape'))?.shape ?? null
+    } catch {
+        // Its own resolve reports the failed download; the rest are shown whole meanwhile
+        return null
+    }
+}
+
+
+// An image's bytes for embedding, framed when `images.framing` says so, and the shape it's laid
+// out at. An image carrying its `original` is already a processed copy (the browser framed it,
+// e.g. for a version built before the server framed builds), so it's never framed twice
+async function resolve_framed_image(image:ContentPassageImage, id:string, images:ImageResolve)
         :Promise<TypstPassageImage|null> {
     const resolved = await resolve_passage_image(image, id)
+    if (!resolved) {
+        return null
+    }
+    const shape = images.shape ?? resolved.shape
+    const {framing} = images
     const variant = framing?.variants.get(image)
-    if (!resolved || !framing || variant === undefined || image.original) {
-        return resolved
+    if (!framing || variant === undefined || image.original) {
+        return {...resolved, shape}
     }
     const bytes = await framing.frame(resolved.bytes, framing.style, variant,
         framing.crops[variant] ?? null)
-    return {filename: resolved.filename.replace(/\.\w+$/, '.jpg'), bytes}
+    return {filename: resolved.filename.replace(/\.\w+$/, '.jpg'), bytes, shape}
 }
 
 
@@ -413,11 +457,15 @@ export class BibleContent {
         // recoloring happens once per icon below, ahead of the request-level config)
         const titlepage_color_icon = blue.titlepage_color_icon ?? '#000000'
 
-        // How painted/torn images are framed as they're resolved, when this instance frames them
-        const framing:Framing|null = this.frame_image && is_frame_style(blue.image_style)
+        // The images' shape beside text, and how painted/torn images are framed as they're
+        // resolved, when this instance frames them
+        const shape = await book_image_shape(blue)
+        const images:ImageResolve = {shape, framing: this.frame_image
+            && is_frame_style(blue.image_style)
             ? {frame: this.frame_image, style: blue.image_style,
-                crops: framed_image_crops(blue, page_count), variants: framed_image_variants(blue)}
-            : null
+                crops: framed_image_crops(blue, shape, page_count),
+                variants: framed_image_variants(blue)}
+            : null}
 
         // The contents page's lines (see toc_candidates), from the first one only. Each item it
         // lists tags its first page with a toc_id (its own id) for the assembler to number
@@ -454,9 +502,9 @@ export class BibleContent {
                         titlepage_color_icon))
                 }
                 items.push(item.type === 'passage'
-                    ? await this.gen_passage_item(blue, item, resources, framing, report_fetch)
+                    ? await this.gen_passage_item(blue, item, resources, images, report_fetch)
                     : await this.gen_picture_story_item(
-                        blue, item, resources, framing, report_fetch))
+                        blue, item, resources, images, report_fetch))
             } else if (item.type === 'title') {
                 items.push(await this.gen_title_page(item, titlepage_color_icon))
             } else if (item.type === 'custom') {
@@ -578,7 +626,7 @@ export class BibleContent {
             running_align: blue.running_align,
             booklet_portrait: blue.booklet_portrait,
             image_style: blue.image_style,
-            image_ratio: blue.image_ratio,
+            image_crop: blue.image_crop,
             story_layout: blue.story_layout,
             story_alternate: blue.story_alternate,
             story_min_font_size: blue.story_min_font_size,
@@ -629,7 +677,7 @@ export class BibleContent {
     // Convert a passage content item to its Typst equivalent
     private async gen_passage_item(
         blue:Blueprint, passage:ContentPassage, resources:Record<string, GetResourcesItem>,
-        framing:Framing|null, report_fetch?:(label:string) => void,
+        images:ImageResolve, report_fetch?:(label:string) => void,
     ):Promise<TypstPassage> {
         // Computed once regardless of passage_title mode, since progress_label always needs it
         const reference = this.passage_reference(blue, passage)
@@ -639,7 +687,7 @@ export class BibleContent {
         // synthetic TypstTitlePage item before this one (see resolve())
         const show_heading = blue.passage_title === 'heading' && effective_title.trim() !== ''
         const image = passage.image
-            ? await resolve_framed_image(passage.image, passage.id, framing)
+            ? await resolve_framed_image(passage.image, passage.id, images)
             : null
 
         // Heading-mode icon — 'titlepage' mode renders its own via the synthetic title page, so
@@ -727,7 +775,7 @@ export class BibleContent {
     // not here — see gen_picture_story in content_picture_story.ts
     private async gen_picture_story_item(
         blue:Blueprint, story:ContentPictureStory, resources:Record<string, GetResourcesItem>,
-        framing:Framing|null, report_fetch?:(label:string) => void,
+        images:ImageResolve, report_fetch?:(label:string) => void,
     ):Promise<TypstPictureStory> {
         const doc_dir = document_dir(blue, resources)
         const first_dir = own_dir(resources, blue.bibles[0])
@@ -740,7 +788,7 @@ export class BibleContent {
         for (const [i, slide] of story.slides.entries()) {
             // Image bytes, keyed per slide so virtual filenames never collide
             const image = slide.image
-                ? await resolve_framed_image(slide.image, `${story.id}_${i}`, framing)
+                ? await resolve_framed_image(slide.image, `${story.id}_${i}`, images)
                 : null
 
             let body:string|null = null

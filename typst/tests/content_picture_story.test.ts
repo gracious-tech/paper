@@ -20,8 +20,9 @@ function gen(story:Parameters<typeof gen_picture_story>[0],
 
 
 // A slide with an image (and optionally a body)
-function image_slide(filename:string, body:string|null = 'Text'):TypstPictureStorySlide {
-    return make_slide({image: {filename, bytes: new Uint8Array()}, body})
+function image_slide(filename:string, body:string|null = 'Text', shape = 1.5)
+        :TypstPictureStorySlide {
+    return make_slide({image: {filename, bytes: new Uint8Array(), shape}, body})
 }
 
 
@@ -85,9 +86,8 @@ describe('single layout', () => {
             'single', true)
         const [first, second] = out.split('#pagebreak()')
         // The first slide's image sits at dy 0 (top), the second's at the bottom of the page,
-        // each at most half of it, the body taking the rest
-        expect(first).toContain('pb-image-height("a.jpg", (148mm) - (15mm) - (15mm), '
-            + '(210mm - 15mm - 15mm) / 2)')
+        // each full width in its shape (3:2 of 334.49pt), the body taking the rest
+        expect(first).toContain('let img_h = 222.99pt\n')
         expect(first).toContain('dy: 0pt,\n        block(width: 100%, height: img_h')
         expect(first).toContain('place(top + left, dy: img_h,')
         expect(second).toContain('dy: (210mm - 15mm - 15mm) - img_h,\n        block(width: 100%')
@@ -108,7 +108,7 @@ describe('image styles', () => {
         const out = gen(make_story({slides: [image_slide('p.jpg', null)]}), 'single', false,
             'padded')
         // Rounded, as a padded image
-        expect(out).toContain('pb-image("p.jpg", 100%, 100%, center + horizon, true)')
+        expect(out).toContain('pb-image("p.jpg", 100%, 100%, true)')
         expect(out).not.toContain('dx: -15mm')
     })
 
@@ -129,14 +129,14 @@ describe('image styles', () => {
             'borderless')
         // The left edge is the page's own, whichever side its inside margin is on
         expect(out).toContain('#context place(top + left, dx: -pb-edge-left(), dy: -15mm')
-        expect(out).toContain('pb-image("p.jpg", 148mm, 210mm, center + horizon, false)')
+        expect(out).toContain('pb-image("p.jpg", 148mm, 210mm, false)')
     })
 
     it('reaches into the bleed when the page has one', () => {
         const out = gen(make_story({slides: [image_slide('p.jpg', null)]}), 'single', false,
             'borderless', TEST_PAGE_BLEED)
         expect(out).toContain('dy: -(15mm + 3mm)')
-        expect(out).toContain('(148mm + 3mm + 3mm), (210mm + 3mm + 3mm), center + horizon, false)')
+        expect(out).toContain('(148mm + 3mm + 3mm), (210mm + 3mm + 3mm), false)')
     })
 
     it('bleeds only the bottom half for an alternated borderless image', () => {
@@ -146,12 +146,14 @@ describe('image styles', () => {
         expect(second).toContain('place(bottom + left, dx: -pb-edge-left(), dy: 15mm')
     })
 
-    it('takes a half image to the trim\'s half-way line plus the bleed', () => {
+    it('takes a borderless image the trim\'s full width in its shape, plus the bleed', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg'), image_slide('b.jpg')]}),
             'single', true, 'borderless', TEST_PAGE_BLEED)
         const [first, second] = out.split('#pagebreak()')
         expect(first).toContain('dy: -(15mm + 3mm)')
-        expect(first).toContain('pb-image-height("a.jpg", (148mm + 3mm + 3mm), (105.00mm + 3mm))')
+        // 3:2 of the 148mm trim, and as wide as the printed page, bleed included
+        expect(first).toContain('let img_h = (279.69pt + 3mm)')
+        expect(first).toContain('image("a.jpg", width: (148mm + 3mm + 3mm), height: img_h')
         expect(second).toContain('dy: (15mm + 3mm)')
         // Only the part past the margin takes from the body's area
         expect(second).toContain('let text_h = (210mm - 15mm - 15mm) - '
@@ -181,7 +183,7 @@ describe('grid layout', () => {
         const slides = Array.from({length: 4}, (_, i) => image_slide(`${i}.jpg`))
         const out = gen(make_story({slides}), 'grid')
         for (const row of [0, 1, 2, 3]){
-            expect(out).toContain(`dy: (((210mm - 15mm - 15mm) / 4)) * ${row}`)
+            expect(out).toContain(`dy: ${['0pt', '127.56pt', '255.12pt', '382.68pt'][row]},`)
         }
     })
 
@@ -207,7 +209,9 @@ describe('grid layout', () => {
 
     it('spans the full row width for an image-only slide', () => {
         const out = gen(make_story({slides: [image_slide('solo.jpg', null)]}), 'grid')
-        expect(out).toContain('(148mm) - (15mm) - (15mm)')
+        // Less the gap between rows, half above and half below
+        expect(out).toContain('#place(top + left, dx: 0pt, dy: 4pt,\n'
+            + '    block(width: 334.49pt, height: 119.56pt, clip: true,')
     })
 
     it('emits nothing for a row with neither image nor body', () => {
@@ -223,56 +227,66 @@ describe('grid layout', () => {
     it('spans the full row width with a text-only slide, fit to the row', () => {
         const out = gen(make_story({slides: [make_slide({image: null, body: 'Only text'})]}),
             'grid')
-        expect(out).toContain('#place(top + left, dx: 0pt, dy: (((210mm - 15mm - 15mm) / 4)) * 0,'
-            + '\n    block(width: (148mm) - (15mm) - (15mm), height: ((210mm - 15mm - 15mm) / 4),'
-            + ' clip: true, inset: 0pt,')
+        expect(out).toContain('#place(top + left, dx: 0pt, dy: 0pt,'
+            + '\n    block(width: 334.49pt, height: 127.56pt, clip: true, inset: 0pt,')
         expect(out).toContain('Only text')
         expect(out).not.toContain('image(')
     })
 
-    describe('borderless', () => {
+    it('rounds padded images and parts their rows with a gap', () => {
+        const slides = [image_slide('a.jpg', null), image_slide('b.jpg', 'B')]
+        const out = gen(make_story({slides}), 'grid', false, 'padded')
+        expect(out).toContain('pb-image("a.jpg", 100%, 100%, true)')
+        // The second row's image: 8pt shorter than the row (127.56pt), centred in it
+        expect(out).toContain('#place(top + left, dx: 0pt, dy: 131.56pt,\n'
+            + '    block(width: 179.34pt, height: 119.56pt, clip: true,\n'
+            + '        pb-image("b.jpg", 100%, 100%, true)))')
+    })
 
-        // Rows: a full-width image on top, image right, image left, full-width at the bottom
-        const slides = [image_slide('a.jpg', null), image_slide('b.jpg', 'B'),
-            image_slide('c.jpg', 'C'), image_slide('d.jpg', null)]
+    it('parts painted and torn images\' rows with a gap too', () => {
+        for (const style of ['painted', 'torn'] as const) {
+            const out = gen(make_story({slides: [image_slide('a.jpg', 'A')]}), 'grid', false, style)
+            expect(out).toContain('dy: 4pt,\n    block(width: 179.34pt, height: 119.56pt,')
+        }
+    })
+
+    it('keeps a borderless design\'s images within the margins, square, rows touching', () => {
+        const slides = [image_slide('a.jpg', null), image_slide('b.jpg', 'B')]
         const out = gen(make_story({slides}), 'grid', true, 'borderless')
-        // The pb-image() call placed for a file, with its #place line and alignment (unrounded,
-        // as borderless)
-        const placed = (file:string) => new RegExp(
-            `#context place\\(top \\+ left, dx: ([^,]+), dy: ([^\\n]+),\\n {4}pb-image\\("${file}", `
-            + '(.+), (.+), (\\w+ \\+ \\w+), false\\)\\)').exec(out)!
+        expect(out).not.toContain('pb-edge-')
+        // Square-cornered, as borderless images are, and the full row's height
+        expect(out).toContain('pb-image("a.jpg", 100%, 100%, false)')
+        expect(out).toContain('#place(top + left, dx: 143.15pt, dy: 127.56pt,\n'
+            + '    block(width: 191.34pt, height: 127.56pt, clip: true,')
+    })
 
-        it('bleeds a full-width top row past both sides and the top edge', () => {
-            const [, dx, dy, width, height] = placed('a.jpg')
-            expect(dx).toBe('-pb-edge-left()')
-            expect(dy).toBe('-15mm')
-            expect(width).toBe('(((148mm) - (15mm) - (15mm)) + pb-edge-left()) + pb-edge-right()')
-            expect(height).toBe('(((210mm - 15mm - 15mm) / 4)) + 15mm')
+    describe('image shapes', () => {
+
+        it('shrinks a wide image to its share of the row, centred in the row\'s height', () => {
+            // 16:10 at the row's height would be 64% of it, so it's held to 60% (200.69pt) and
+            // its height follows, centred: (127.56 - 125.43) / 2 down
+            const out = gen(make_story({slides: [image_slide('w.jpg', 'Text', 1.6)]}), 'grid',
+                false, 'borderless')
+            expect(out).toContain('#place(top + left, dx: 0pt, dy: 1.06pt,\n'
+                + '    block(width: 200.69pt, height: 125.43pt, clip: true,')
+            // The text takes the rest of the row
+            expect(out).toContain('dx: 200.69pt, dy: 0pt,\n    block(width: 133.8pt,')
         })
 
-        it('keeps a whole image toward the page edges it bleeds off', () => {
-            expect(placed('a.jpg')[5]).toBe('top + center')
-            expect(placed('b.jpg')[5]).toBe('horizon + right')
-            expect(placed('c.jpg')[5]).toBe('horizon + left')
-            expect(placed('d.jpg')[5]).toBe('bottom + center')
+        it('shrinks a tall image to its share of the page, centred', () => {
+            // A square beside text would take 334.49pt of the 510.24pt content height, so it's
+            // held to 60% of it
+            const out = gen(make_story({slides: [image_slide('sq.jpg', 'Text', 1)]}))
+            expect(out).toContain('let img_h = 306.14pt\n')
+            expect(out).toContain('align(center,\n            block(width: 306.14pt, height: img_h')
         })
 
-        it('bleeds a side image past its own page edge only', () => {
-            // Right: keeps its cell's dx, widens by the right margin
-            const right = placed('b.jpg')
-            expect(right[1]).toBe('(((148mm) - (15mm) - (15mm)) / 2)')
-            expect(right[3]).toBe('((((148mm) - (15mm) - (15mm)) / 2)) + pb-edge-right()')
-            expect(right[4]).toBe('((210mm - 15mm - 15mm) / 4)')
-            // Left: pulled out past the left margin
-            const left = placed('c.jpg')
-            expect(left[1]).toBe('-pb-edge-left()')
-            expect(left[3]).toBe('((((148mm) - (15mm) - (15mm)) / 2)) + pb-edge-left()')
-        })
-
-        it('bleeds the bottom row past the bottom edge, without moving it', () => {
-            const [, , dy, , height] = placed('d.jpg')
-            expect(dy).toBe('(((210mm - 15mm - 15mm) / 4)) * 3')
-            expect(height).toBe('(((210mm - 15mm - 15mm) / 4)) + 15mm')
+        it('centres a shrunk borderless image on the page, off its sides', () => {
+            const out = gen(make_story({slides: [image_slide('sq.jpg', 'Text', 1)]}), 'single',
+                false, 'borderless')
+            expect(out).toContain('let img_h = 357.17pt\n')
+            expect(out).toContain('block(width: 148mm, align(center,\n'
+                + '            image("sq.jpg", width: 357.17pt, height: img_h, fit: "cover")))')
         })
     })
 })
