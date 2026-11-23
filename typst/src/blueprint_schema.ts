@@ -36,6 +36,18 @@ const content_title_schema = z.object({
 }) satisfies z.ZodType<ContentItem>
 
 
+// Contents page item. A bad title falls back to auto, like a passage's, and bad overrides to none
+const content_toc_schema = z.object({
+    type: z.literal('toc'),
+    id: z.string().min(1),
+    title: z.string().nullable().catch(null),
+    label: z.enum(['title', 'reference']).catch('title'),
+    passages: z.boolean().catch(true),
+    include: z.record(z.string(), z.boolean()).catch({}),
+    group: z.record(z.string(), z.boolean()).catch({}),
+}) satisfies z.ZodType<ContentItem>
+
+
 // A collection image's credit (see ImageCredit), all or nothing: a credit missing any field
 // can't be printed, so it's dropped and the image stays without one
 const image_credit_schema = z.object({
@@ -151,20 +163,29 @@ export const cover_config_schema = z.object({
 // Any single content item
 const content_item_schema = z.discriminatedUnion('type',
     [content_title_schema, content_passage_schema, content_custom_schema,
-        content_picture_story_schema])
+        content_picture_story_schema, content_toc_schema])
 
 
 export function clean_content_items(items:unknown[]):ContentItem[]{
     // Validate a content list, dropping invalid items and duplicate ids (duplicates would
-    // collide in the Firestore content_items map — keep the first occurrence)
+    // collide in the Firestore content_items map — keep the first occurrence). A design has at
+    // most one contents page, so any after the first (two co-editors adding one at once) go too
     const seen = new Set<string>()
     const cleaned:ContentItem[] = []
+    let has_toc = false
     for (const item of items){
         const result = content_item_schema.safeParse(item)
-        if (result.success && !seen.has(result.data.id)){
-            seen.add(result.data.id)
-            cleaned.push(result.data)
+        if (!result.success || seen.has(result.data.id)){
+            continue
         }
+        if (result.data.type === 'toc'){
+            if (has_toc){
+                continue
+            }
+            has_toc = true
+        }
+        seen.add(result.data.id)
+        cleaned.push(result.data)
     }
     return cleaned
 }

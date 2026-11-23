@@ -36,10 +36,18 @@ vi.mock('@/services/stories', () => ({
     // are asked for, in what order, titled how, and in which style
     fetch_collection_sections: vi.fn(async () => []),
     fetch_book_images: vi.fn(async () => ({})),
-    illustrated_book_passages: vi.fn((book:string, title:string,
-            chapter_title:(chapter:number) => string, style:string) => [
-        {type: 'passage', id: `${book}-1`, book, title, style},
-        {type: 'passage', id: `${book}-2`, book, title: chapter_title(2), style},
+    // A lone book opens each chapter on a title page, while a book among several opens on its own
+    illustrated_book_content: vi.fn((book:string, title:string,
+            chapter_title:(chapter:number) => string, style:string, _sections:unknown,
+            _credits:unknown, lone = false) => lone ? [
+        {type: 'title', id: `${book}-t1`, title: chapter_title(1)},
+        {type: 'passage', id: `${book}-1`, book, style},
+        {type: 'title', id: `${book}-t2`, title: chapter_title(2)},
+        {type: 'passage', id: `${book}-2`, book, style},
+    ] : [
+        {type: 'title', id: `${book}-t1`, title},
+        {type: 'passage', id: `${book}-1`, book, style},
+        {type: 'passage', id: `${book}-2`, book, style},
     ]),
     illustrated_cover_image: vi.fn((books:string[], style:string) => {
         return {kind: 'url', url: `img:${style}:${books.join(',')}`}
@@ -55,7 +63,7 @@ import {
     follow_type_bible,
 } from '@/services/new_design'
 import {seed_cover_preset, apply_title_lines} from '@/services/cover'
-import {story_reference_label} from '@/services/stories'
+import {story_reference_label, illustrated_book_content} from '@/services/stories'
 import {story_title_lines} from '@/services/story_titles'
 
 import type {DraftPassage, NewDesignCover, NewDesignDraft} from '@/services/new_design'
@@ -344,19 +352,40 @@ describe('illustrated Bibles', () => {
         const blueprint = await build_new_blueprint(draft({type: 'illustrated',
             illustration_style: 'sweetpub', books: ['luk', 'mat'], book_mode: 'passages',
             passages: [line('l1', 'rom')]}))
-        // Each book opens under its name in the first translation (the stub's reference format)
-        // and later chapters as "Chapter N" in the book's language; the passage list is ignored
+        // Each book opens under its name in the first translation (the stub's reference format);
+        // the passage list is ignored
         const named = (book:string) => expect.stringMatching(new RegExp(`^eng_bsb:${book}\\b`))
+        // after a contents page
         expect(blueprint.content).toEqual([
-            {type: 'passage', id: 'mat-1', book: 'mat', title: named('mat'), style: 'sweetpub'},
-            {type: 'passage', id: 'mat-2', book: 'mat', title: 'Chapter 2', style: 'sweetpub'},
-            {type: 'passage', id: 'luk-1', book: 'luk', title: named('luk'), style: 'sweetpub'},
-            {type: 'passage', id: 'luk-2', book: 'luk', title: 'Chapter 2', style: 'sweetpub'},
+            // listing only the books' title pages, not their sections
+            {type: 'toc', id: expect.any(String), title: null, label: 'title', passages: false,
+                include: {}, group: {}},
+            {type: 'title', id: 'mat-t1', title: named('mat')},
+            {type: 'passage', id: 'mat-1', book: 'mat', style: 'sweetpub'},
+            {type: 'passage', id: 'mat-2', book: 'mat', style: 'sweetpub'},
+            {type: 'title', id: 'luk-t1', title: named('luk')},
+            {type: 'passage', id: 'luk-1', book: 'luk', style: 'sweetpub'},
+            {type: 'passage', id: 'luk-2', book: 'luk', style: 'sweetpub'},
         ])
-        // Each book gets a title page of its own
+        // with their chapters marked by badges, having no title pages of their own
+        expect([blueprint.show_chapters, blueprint.show_chapters_style]).toEqual([true, 'pill'])
+        // A section the user titles gets a title page too
         expect(blueprint.passage_title).toBe('titlepage')
         // and each section opens like a story, under a centred heading with room around it
         expect([blueprint.show_headings_align, blueprint.spacing]).toEqual(['center', 'spacious'])
+    })
+
+    it('gives a single book no contents page, its chapters opening on title pages', async () => {
+        const blueprint = await build_new_blueprint(draft({type: 'illustrated',
+            illustration_style: 'sweetpub', books: ['mat']}))
+        expect(blueprint.content.map(item => item.id))
+            .toEqual(['mat-t1', 'mat-1', 'mat-t2', 'mat-2'])
+        expect(blueprint.show_chapters).toBe(false)
+        // Asked for as a lone book (opening on its first chapter), unlike a book among several
+        expect(vi.mocked(illustrated_book_content).mock.lastCall?.[6]).toBe(true)
+        await build_new_blueprint(draft({type: 'illustrated', illustration_style: 'sweetpub',
+            books: ['mat', 'mrk']}))
+        expect(vi.mocked(illustrated_book_content).mock.lastCall?.[6]).toBe(false)
     })
 
     it('illustrates a photo cover with a picture in its style, as no picture story', async () => {
@@ -388,6 +417,76 @@ describe('build_new_blueprint', () => {
             service_id: 'lulu', size_id: 'digest'})).toBe('borderless')
         expect(await style({type: 'regular', books: ['rom'], service_id: 'lulu',
             size_id: 'digest'})).toBe('borderless')
+    })
+
+    it('heads a text type\'s passages with title pages only when printed professionally',
+            async () => {
+        const passage_title = async (overrides:Partial<NewDesignDraft>) =>
+            (await build_new_blueprint(draft({books: ['rom'], ...overrides}))).passage_title
+        expect(await passage_title({type: 'regular'})).toBe('heading')
+        expect(await passage_title({type: 'reading'})).toBe('heading')
+        expect(await passage_title({type: 'regular', service_id: 'lulu', size_id: 'digest'}))
+            .toBe('titlepage')
+        expect(await passage_title({type: 'notes', service_id: 'lulu', size_id: 'digest'}))
+            .toBe('titlepage')
+        // Picture stories always use them (once there's more than one)
+        expect(await passage_title({type: 'picture_story', stories: ['mrk_1:1-8', 'mrk_4:1-9']}))
+            .toBe('titlepage')
+    })
+
+    it('opens a professionally printed text design of several passages with a contents page',
+            async () => {
+        set_books('eng_bsb', {gen: {available: true, ot: true}, rom: {available: true, nt: true}})
+        const pro = {service_id: 'lulu', size_id: 'digest'}
+        const types = async (overrides:Partial<NewDesignDraft>) =>
+            (await build_new_blueprint(draft(overrides))).content.map(item => item.type)
+        const several = await build_new_blueprint(draft({type: 'regular', books: ['rom', 'gen'],
+            ...pro}))
+        expect(several.content.map(item => item.type)).toEqual(['toc', 'passage', 'passage'])
+        // listing every passage, unlike an illustrated Bible's, each under its automatic title
+        expect(several.content[0]).toMatchObject({passages: true})
+        expect(several.content.slice(1)).toMatchObject([{title: null}, {title: null}])
+        // The user's own passage list too, even of a single book
+        expect(await types({book_mode: 'passages',
+            passages: [line('l1', 'rom', 8), line('l2', 'rom', 12)], ...pro}))
+            .toEqual(['toc', 'passage', 'passage'])
+        // but not a single book, nor anything printed at home
+        expect(await types({type: 'regular', books: ['rom'], ...pro})).toEqual(['passage'])
+        expect(await types({type: 'regular', books: ['rom', 'gen']}))
+            .toEqual(['passage', 'passage'])
+        expect(await types({book_mode: 'passages',
+            passages: [line('l1', 'rom', 8), line('l2', 'gen', 1)]}))
+            .toEqual(['passage', 'passage'])
+    })
+
+    it('starts a lone book under its inline heading at home, but on its title page professionally',
+            async () => {
+        set_books('eng_bsb', {rom: {available: true, nt: true}})
+        const lone = await build_new_blueprint(draft({type: 'regular', books: ['rom']}))
+        expect(lone.content).toMatchObject([{type: 'passage', title: null}])
+        expect(lone.passage_title).toBe('heading')
+        const lone_pro = await build_new_blueprint(draft({type: 'regular', books: ['rom'],
+            service_id: 'lulu', size_id: 'digest'}))
+        expect(lone_pro.content).toMatchObject([{type: 'passage', title: null}])
+        expect(lone_pro.passage_title).toBe('titlepage')
+    })
+
+    it('opens a design of several picture stories with a contents page, wherever printed',
+            async () => {
+        const stories = async (ids:string[]) => (await build_new_blueprint(
+            draft({type: 'picture_story', stories: ids}))).content.map(item => item.type)
+        expect(await stories(['mrk_4:1-9', 'mrk_1:1-8']))
+            .toEqual(['toc', 'picture_story', 'picture_story'])
+        expect(await stories(['mrk_4:1-9'])).toEqual(['picture_story'])
+    })
+
+    it('gives a lone picture story no title page, keeping its heading', async () => {
+        const build = (ids:string[]) => build_new_blueprint(draft({type: 'picture_story',
+            stories: ids, service_id: 'lulu', size_id: 'digest'}))
+        const lone = await build(['mrk_4:1-9'])
+        expect(lone.passage_title).toBe(null)
+        expect(lone.content[0]).toMatchObject({type: 'picture_story', title: expect.any(String)})
+        expect((await build(['mrk_4:1-9', 'mrk_1:1-8'])).passage_title).toBe('titlepage')
     })
 
     it('gives a picture story\'s covers its first story\'s image', async () => {

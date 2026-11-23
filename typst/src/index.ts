@@ -25,6 +25,10 @@ export type {BundledFont} from './fonts.js'
 
 // Bible-content resolver: turns a user Blueprint into a resolved TypstRequest (fetches/caches)
 export {BibleContent} from './bible_content.js'
+
+// Which lines a contents page lists, shared by its render and its editor
+export {toc_candidates, story_reference} from './toc.js'
+export type {TocCandidate, DescribeRef} from './toc.js'
 export type {BibleContentOptions} from './bible_content.js'
 
 // The borders module a framed title page imports, as the file a request's assets must carry
@@ -111,6 +115,8 @@ export type {
     TypstLinesPage,
     TypstPictureStory,
     TypstPictureStorySlide,
+    TypstToc,
+    TypstTocEntry,
     CompileFn,
     ProgressFn,
     ProgressStage,
@@ -126,6 +132,7 @@ export type {
     ImageCredit,
     ContentCustom,
     ContentPictureStory,
+    ContentToc,
     PictureStorySlide,
     ImageStyle,
     MeasureUnit,

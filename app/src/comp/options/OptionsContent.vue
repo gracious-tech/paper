@@ -22,6 +22,8 @@ div.add(class='d-flex align-center flex-wrap')
     v-btn(@click='add_passage' size='small' variant='flat') {{$t("common.passage")}}
     v-btn(@click='picker_open = true' size='small' variant='tonal') {{$t("options.content.picture_story")}}
     v-btn(@click='add_title' size='small' variant='tonal') {{$t("options.content.title_page")}}
+    v-btn(:disabled='has_toc' @click='add_toc' size='small' variant='tonal')
+        | {{$t("options.content.contents_page")}}
     v-btn(:disabled='has_interior_copyright' @click='add_copyright' size='small' variant='tonal')
         | {{$t("common.copyright")}}
 
@@ -40,14 +42,14 @@ import {reactive, computed, ref} from 'vue'
 import {useI18n} from '@/services/i18n'
 
 import {blue, state, has_copyright, has_interior_copyright, requires_copyright} from '@/services/state'
-import {gen_content_name} from '@/services/blueprints'
+import {gen_content_name, new_toc_item} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_image_credits, story_to_slides, story_reference_label}
     from '@/services/stories'
 import DialogPictureStoryPicker from '@/comp/dialogs/DialogPictureStoryPicker.vue'
 import AppDraggableList from '@/comp/global/AppDraggableList.vue'
 
-import type {ContentItem, ContentTitle, ContentPictureStory} from '@/services/types'
+import type {ContentItem, ContentTitle, ContentToc, ContentPictureStory} from '@/services/types'
 import type {Story} from '@/services/stories'
 
 
@@ -59,7 +61,12 @@ const type_label = computed<Record<string, string>>(() => ({
     custom: t("common.text"),
     title: t("options.content.title_page"),
     picture_story: t("options.content.picture_story"),
+    toc: t("options.content.contents"),
 }))
+
+
+// A design has at most one contents page (see clean_content_items)
+const has_toc = computed(() => blue.content.some(item => item.type === 'toc'))
 
 
 const warnings = computed(() => {
@@ -104,6 +111,22 @@ const add_title = () => {
         component: 'EditorTitle',
         props: {
             item: new_title,
+        },
+    }
+}
+
+
+// Add the contents page where books usually have one: before the first passage or story (after
+// any title and copyright pages), else at the end
+const add_toc = () => {
+    const new_toc:ContentToc = reactive(new_toc_item())
+    const first_text = blue.content.findIndex(
+        item => item.type === 'passage' || item.type === 'picture_story')
+    blue.content.splice(first_text === -1 ? blue.content.length : first_text, 0, new_toc)
+    state.editor = {
+        component: 'EditorToc',
+        props: {
+            item: new_toc,
         },
     }
 }
@@ -179,6 +202,7 @@ const edit = (item:ContentItem) => {
         title: 'EditorTitle',
         custom: 'EditorCustom',
         picture_story: 'EditorPictureStory',
+        toc: 'EditorToc',
     }
 
     state.editor = {

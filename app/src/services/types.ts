@@ -4,7 +4,8 @@
 // existing `@/services/types` imports keep working.
 export type {Blueprint, CoverConfig, CoverBgImage, ContentItem, ContentTitle, ContentPassage,
     ContentPassageImage, ContentImageRef, ImageCredit, ContentCustom, ContentPictureStory,
-    PictureStorySlide, ImageStyle, MeasureUnit, TextDir} from 'paper-bible-typst'
+    ContentToc, PictureStorySlide, ImageStyle, MeasureUnit, TextDir}
+    from 'paper-bible-typst'
 
 import type {Blueprint, MeasureUnit, StoredFontMeta} from 'paper-bible-typst'
 

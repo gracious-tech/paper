@@ -2,7 +2,7 @@
 import type {
     TypstRequest, PageConfig, TypographyConfig, TitlepageConfig, FeatureConfig,
     TypstPassage, TypstTitlePage, TypstCustomPage, TypstLinesPage, TypstPictureStory,
-    TypstPictureStorySlide, Blueprint,
+    TypstPictureStorySlide, TypstToc, Blueprint,
 } from '../src/types.js'
 
 
@@ -137,6 +137,21 @@ export function make_lines(overrides:Partial<TypstLinesPage> = {}):TypstLinesPag
     return {
         type: 'lines',
         spacing: '10mm',
+        ...overrides,
+    }
+}
+
+
+// Minimal contents page for testing: a group heading and one entry, pointing at toc_ids 't1'
+// and 'p1'
+export function make_toc(overrides:Partial<TypstToc> = {}):TypstToc {
+    return {
+        type: 'toc',
+        title: 'Contents',
+        entries: [
+            {text: 'Old Testament', group: true, target: 't1'},
+            {text: 'Genesis', group: false, target: 'p1'},
+        ],
         ...overrides,
     }
 }

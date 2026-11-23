@@ -8,15 +8,15 @@ import {COVER_TITLE_KEY, doc_translator, doc_language} from 'paper-bible-typst'
 
 import {content, ensure_bible_books_loaded} from '@/services/content'
 import {get_default_blueprint, default_title, default_subtitle, title_capitals,
-    font_default_for_bibles, replace_missing_bibles, default_bible, default_image_style}
-    from '@/services/blueprints'
+    font_default_for_bibles, replace_missing_bibles, default_bible, default_image_style,
+    new_toc_item, wants_toc} from '@/services/blueprints'
 import {auto_binding} from '@/services/binding_advice'
 import {seed_cover_preset, apply_title_lines} from '@/services/cover'
 import {story_title_lines} from '@/services/story_titles'
 import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_reference_label, story_canonical_cmp,
-    fetch_collection_sections, fetch_book_images, illustrated_book_passages,
+    fetch_collection_sections, fetch_book_images, illustrated_book_content,
     illustrated_cover_image} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
@@ -202,7 +202,7 @@ export function get_default_draft():NewDesignDraft{
 // picture_story's is an illustration with no text, so it has no per-locale renders, and
 // illustrated has none at all, since it shows its picture styles' own pictures instead. An
 // illustrated Bible opens each book on a title page, then gives each section a page of its own
-// headed by its picture (see illustrated_book_passages). Both picture types frame their title
+// headed by its picture (see illustrated_book_content). Both picture types frame their title
 // pages in logic squares. A picture story's title pages always start on the left
 export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blueprint>}[] = [
     {id: 'regular', image: 'standard', diff: {}},
@@ -518,6 +518,11 @@ function apply_wizard_print_defaults(blueprint:Blueprint, draft:NewDesignDraft,
     blueprint.booklet = draft.service_id === 'home'
     blueprint.image_style = default_image_style(blueprint.service_id,
         wizard_type_pictured(draft.type))
+    // A professionally printed book heads its passages with title pages, as picture types'
+    // presets always do; at home, where every page costs paper, text types keep inline headings
+    if (draft.service_id !== 'home'){
+        blueprint.passage_title = 'titlepage'
+    }
     blueprint.ink_type = 'bw'
     blueprint.paper_type = 'white'
     // Last, since the suitable bindings depend on the ink/paper/size set above
@@ -636,8 +641,9 @@ export function wizard_subtitle(draft:NewDesignDraft, first_story:Story|null = n
 
 // Assemble the final Blueprint from a completed draft: defaults, then the type preset's diff,
 // then each step's selections. Content becomes whole-book passages in canonical order (or the
-// user's own passage list). No copyright page is added — the auto-copyright statement lives on
-// the back of the cover. Async because the picture_story and illustrated types look up the image
+// user's own passage list), after a contents page when there are several printed
+// professionally. No copyright page is added — the auto-copyright statement lives on the back
+// of the cover. Async because the picture_story and illustrated types look up the image
 // collection's stories or sections (already cached by the time the wizard reaches this step).
 // `pages` is the open design's current page estimate when rebuilding an existing design from an
 // edited draft (see apply_wizard_edit), null for a brand new design — it only feeds the derived
@@ -689,20 +695,34 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
             title_icon: null,
             slides: story_to_slides(story, STORY_COLLECTION, credits),
         } as ContentPictureStory))
+        // A lone story goes straight in, with no title page of its own: the cover names it
+        // (turned off design-wide rather than blanking its title, which names it in the editor)
+        if (chosen.length === 1){
+            blueprint.passage_title = null
+        }
     } else if (draft.type === 'illustrated'){
         // Every section of each selected book (canonical order) as a passage of its own, with
-        // the style's picture for it. Each book opens under its name in the first translation,
-        // and each later chapter under "Chapter N" in the language the book prints in
+        // the style's picture for it. Each book opens on a title page under its name in the
+        // first translation, its chapters marked by badges, except a lone book of several
+        // chapters, which opens each chapter on one under "Chapter N" in the language the book
+        // prints in instead
         const [sections, credits] = await Promise.all(
             [fetch_collection_sections(), fetch_image_credits()])
         const style = draft.illustration_style ?? ''
         const doc_t = doc_translator(doc_language(blueprint, content.translations))
         const chapter_title = (chapter:number) => doc_t('doc.chapter', {n: chapter})
-        blueprint.content = canonical_books(draft.books).flatMap(book => {
+        const books = canonical_books(draft.books)
+        const lone = books.length === 1
+        blueprint.content = books.flatMap(book => {
             const title = content.collection.reference_to_string(
                 new PassageReference({book}), blueprint.bibles[0])
-            return illustrated_book_passages(book, title, chapter_title, style, sections, credits)
+            return illustrated_book_content(book, title, chapter_title, style, sections,
+                credits, lone)
         })
+        blueprint.show_chapters = !lone
+        if (!lone){
+            blueprint.show_chapters_style = 'pill'
+        }
         // Each pictured section then opens like a story, under a centred heading with room
         // around it
         blueprint.show_headings_align = 'center'
@@ -741,6 +761,14 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
                 title_icon: null,
             } as ContentPassage
         })
+    }
+    // Open with a contents page listing the stories or passages (see wants_toc), or an
+    // illustrated Bible's books. Every section of an illustrated Bible being a passage of its own,
+    // it has one for several books, listing just their title pages
+    const illustrated = draft.type === 'illustrated'
+    if (illustrated ? canonical_books(draft.books).length > 1
+            : wants_toc(blueprint.content, blueprint.service_id)){
+        blueprint.content.unshift(new_toc_item(!illustrated))
     }
     // Cover: a seeded preset the user refines later in the cover widget, titled from the content
     // until the wizard's title field is edited. The wizard's cover cards render exactly this

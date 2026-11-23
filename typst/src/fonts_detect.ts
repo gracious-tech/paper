@@ -49,7 +49,7 @@ function first_paragraph(text:string):string {
 // Gather the text samples worth scanning for script detection, for one translation "slot" (0 =
 // primary, 1 = second translation). Passages/picture-story slides carry one sample per slot
 // (sampled by first paragraph only — full books are too large to scan cheaply and the language
-// mix rarely changes mid-book); title and custom content have no per-translation slot of their
+// mix rarely changes mid-book); title, custom and contents pages have no per-translation slot of their
 // own, so they're only sampled for slot 0 (they render under the document's primary font scope,
 // see preamble.ts, never the second-translation scope in gen_multi_bible_grids)
 function gather_samples(items:TypstContentItem[], slot:0|1):string[] {
@@ -71,6 +71,8 @@ function gather_samples(items:TypstContentItem[], slot:0|1):string[] {
             samples.push(`${item.title} ${item.subtitle}`)
         } else if (slot === 0 && item.type === 'custom') {
             samples.push(item.content)
+        } else if (slot === 0 && item.type === 'toc') {
+            samples.push([item.title, ...item.entries.map(entry => entry.text)].join(' '))
         }
     }
     return samples

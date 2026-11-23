@@ -1025,14 +1025,39 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   translation prints them, which lists each covered book whole; a section the style can't
   illustrate is still printed, unpictured. Titles are title items, never the passages' own
   (all `''`, since the translation's text has its own section headings), so each can be edited
-  or deleted alone: every book opens on one reading its name, and each later section that
-  starts a chapter on one reading the document string
-  `doc.chapter` ("Chapter 2", in the book's language; the preset hides chapter numbers). The
-  wizard's contents page lists only title pages (`passages: false`), each book's marked a group
-  heading over its chapters'. A lone book of several chapters (`lone`) has no page of its own,
-  the cover and contents page naming it, so opens on chapter 1's page instead, and
-  `default_title()` titles several passages of one book by the book. The books step offers only the books the style illustrates
-  (`fetch_illustration_styles()`)
+  or deleted alone: a book opens on one reading its name, or each section that starts a chapter
+  on one reading the document string `doc.chapter` ("Chapter 2", in the book's language, with no
+  subtitle), depending on how many books the design has (see the next gotcha). `default_title()` titles
+  several passages of one book by the book. The books step offers only the books the style
+  illustrates (`fetch_illustration_styles()`), none of which has a single chapter today, though
+  `illustrated_book_content()` still opens such a book on its own title page
+- **What a new design opens with, title pages and contents page, is decided once, by the
+  wizard** (`build_new_blueprint()` in `new_design.ts`), so it's only applied while a design is in
+  simple mode, where each wizard edit rebuilds the blueprint. Leaving simple mode is one-way, and
+  nothing re-applies these rules after it, so the user's own settings are never overridden.
+  "Professional" means any service but `home`. The rules, and why:
+  - Text types (regular, reading, notes, study), whole books or the user's passage list: each
+    passage opens on a title page when printed professionally (`passage_title: 'titlepage'`,
+    set in `apply_wizard_print_defaults()`), else under an inline heading. A professionally
+    printed book reads like a published one, while at home every page costs paper. One whole
+    book gets the same treatment as several, an inline heading at home included (repeating the
+    cover's title), since one rule for every text design was judged simpler than special-casing it
+  - Text types get a contents page only when printed professionally and with more than one
+    passage (`wants_toc()` in `blueprints.ts`), the user's own passage list included: at home it
+    would be one more page of paper, and one book's contents page would list only itself
+  - Picture stories: several stories each open on a title page (heading, reference as subtitle)
+    and get a contents page wherever they're printed. A lone story has neither, going straight
+    in, since the cover names it. That's done by turning `passage_title` off design-wide rather
+    than blanking the story's title, which is also its name in the editor
+  - Illustrated Bibles, one book of several chapters: no title page for the book itself (the cover
+    names it), but one for every chapter, chapter 1 included, and no contents page
+  - Illustrated Bibles, several books: a title page per book only, its chapters marked with the
+    badge divider (`show_chapters` on, `show_chapters_style: 'pill'`) rather than pages of their
+    own, and a contents page listing just the books. Every section is a passage, so the contents
+    page lists title pages only (`passages: false`)
+  - Text examples (`examples.ts`) aren't built by the wizard, so each sets its own
+    `passage_title` in its diff, while `wants_toc()` gives them the wizard's contents page rule.
+    The journal deliberately has no passage titles at all
 - **An image's shape is the design's `image_ratio`, applied in Typst at layout time.** Every image
   is sized through the preamble's two helpers, never by the generators directly, since an image's
   shape is only known once Typst reads it. A passage's image and a picture-story slide's image

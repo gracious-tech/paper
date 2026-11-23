@@ -584,6 +584,18 @@ describe('get_passages and default_title', () => {
         expect(default_title(make_blueprint({name: '', content: [make_custom('c1'),
             make_title('t1', ' Mark '), make_passage('p1', {book: 'mrk', title: ''})],
         }))).toBe('Mark')
+        // The first of them, ahead of its first chapter's
+        expect(default_title(make_blueprint({name: '', content: [make_title('t1', 'Mark'),
+            make_title('t2', 'Chapter 1'), make_passage('p1', {book: 'mrk', title: ''})],
+        }))).toBe('Mark')
+    })
+
+    it('titles several passages of one book by the book', () => {
+        // As a lone illustrated book of sections, opening on its first chapter's title page
+        expect(default_title(make_blueprint({name: '', content: [make_title('t1', 'Chapter 1'),
+            make_passage('p1', {book: 'mrk', title: ''}),
+            make_passage('p2', {book: 'mrk', start_chapter: 2, title: 'Healing'})],
+        }))).toMatch(/^eng_bsb:mrk\b/)  // The stub's reference for the whole book
     })
 
     it('is empty with no name and no passages', () => {

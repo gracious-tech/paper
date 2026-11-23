@@ -5,7 +5,7 @@ import {make_blueprint_schema, clean_content_items} from '../src/blueprint_schem
 
 import {make_blueprint} from './fixtures.js'
 
-import type {ContentItem} from '../src/types.js'
+import type {ContentItem, ContentTitle} from '../src/types.js'
 
 
 // Parse untrusted input against a fresh set of defaults, as every caller must (catch values are
@@ -25,6 +25,8 @@ const VALID:Record<string, ContentItem> = {
         position: 'bottom'},
     picture_story: {type: 'picture_story', id: 's1', title: null, title_subtitle: '',
         title_icon: null, slides: []},
+    toc: {type: 'toc', id: 'toc1', title: null, label: 'title', passages: true,
+        include: {}, group: {}},
 }
 
 
@@ -68,7 +70,23 @@ describe('clean_content_items', () => {
         expect(cleaned[0]!.type).toBe('title')
     })
 
+    it('keeps only the first contents page', () => {
+        const cleaned = clean_content_items([VALID['toc'], VALID['passage'],
+            {...VALID['toc'], id: 'toc2'}])
+        expect(cleaned.map(item => item.id)).toEqual(['toc1', 'p1'])
+    })
+
     describe('per-field degradation', () => {
+
+        it('falls back to an auto contents title, listing each item with no overrides', () => {
+            expect(clean_content_items([{...VALID['toc'], title: 7, label: 'x', passages: 'x',
+                include: 3, group: 'x'}])[0])
+                .toMatchObject({title: null, label: 'title', passages: true, include: {},
+                    group: {}})
+            expect(clean_content_items([{type: 'toc', id: 'toc1', title: null}])[0])
+                .toMatchObject({label: 'title', passages: true, include: {}, group: {}})
+        })
+
 
         // A passage's heading is decoration around a reference — a type mismatch on it must
         // never take book/chapters/verses down with it

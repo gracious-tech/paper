@@ -75,8 +75,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
             subtitle_alignment: 'right', author_alignment: 'right', bg_color: '#b94473',
             pattern_id: null, bg_color_gradient: false,
         },
-        // Straight into the story, with no title page of its own: the cover already names it
-        diff: {passage_title: null},
+        diff: {},
     },
     {
         id: 'bilingual', pages: 86, books: ['mrk'], trans: ['cmn_bibs'],
@@ -104,7 +103,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         cover_bg_image: 'lion.jpg',
         diff: {
             font_size: 15, line_height: 1.5, justify: false, service_id: 'lulu',
-            size_id: 'us_trade',
+            size_id: 'us_trade', passage_title: 'titlepage',
         },
     },
     {
@@ -117,7 +116,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         diff: {
             show_footnotes: false, half_blank: 'right', bibles_layout: 'columns',
             service_id: 'lulu', size_id: 'digest', binding_type: 'paperback_coil',
-            columns: false,
+            columns: false, passage_title: null,
         },
     },
     {
@@ -148,6 +147,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         diff: {
             columns: false, show_headings: false, show_chapters: false, show_verses: false,
             show_footnotes: false, service_id: 'lulu', size_id: 'us_trade',
+            passage_title: 'titlepage',
         },
     },
 ]

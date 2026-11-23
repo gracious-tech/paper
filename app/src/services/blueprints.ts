@@ -7,12 +7,13 @@ import {get_service, get_common_sizes} from 'printing-services'
 
 import {content} from '@/services/content'
 import {blue} from '@/services/state'
+import {generate_token} from '@/services/utils'
 
 import {count_phrase, translate, locale, locale_was_picked} from '@/services/i18n'
 import {read_stored, write_stored} from '@/services/stored'
 
 import type {Blueprint, ContentItem, ContentCustom, ContentPassage, ContentPictureStory,
-    MeasureUnit} from '@/services/types'
+    ContentTitle, ContentToc, MeasureUnit} from '@/services/types'
 import type {Translate} from '@/services/i18n'
 
 
@@ -386,6 +387,23 @@ function custom_label(item:ContentCustom):string{
 }
 
 
+// A new contents page, listing passages and stories by title (unless `passages` is false, when
+// only title pages are listed until any are ticked in)
+export function new_toc_item(passages = true):ContentToc{
+    return {type: 'toc', id: generate_token(), title: null, label: 'title', passages, include: {},
+        group: {}}
+}
+
+
+// Whether a new design of passages or picture stories opens with a contents page: when it holds
+// several stories, or several passages printed professionally (at home, where every page costs
+// paper, a text design has none)
+export function wants_toc(items:ContentItem[], service_id:string):boolean{
+    const count = (type:ContentItem['type']) => items.filter(item => item.type === type).length
+    return count('picture_story') > 1 || (service_id !== 'home' && count('passage') > 1)
+}
+
+
 // Generate name for content item. `bible` defaults to the currently-open design's first bible
 // (for use while editing `blue`) but callers summarising a *different* design (e.g. a list row)
 // should pass that design's own bible instead. `abbreviate` shortens passage references (e.g.
@@ -399,6 +417,8 @@ export function gen_content_name(item:ContentItem, bible=blue.bibles[0], abbrevi
         return item.title
     } else if (item.type === 'picture_story'){
         return item.title || translate('options.content.picture_story')
+    } else if (item.type === 'toc'){
+        return item.title || translate('options.content.contents_page')
     }
     return translate('svc.blueprint.nameless')
 }
@@ -597,14 +617,21 @@ export function default_title(blueprint:Blueprint):string{
             book => content.collection.reference_to_string(new PassageReference({book}),
                 blueprint.bibles[0]))
     }
-    // A title page heading the first passage names it (an illustrated Bible opens a book of
-    // several sections on one, its first section's reference being only the section's)
-    const heading = blueprint.content[first_index - 1]
-    if (heading?.type === 'title' && heading.title.trim()){
+    // Several passages of one book are titled by the book (an illustrated Bible's sections, the
+    // first only the section's reference and a lone book's opening on its first chapter's page)
+    const [book] = books
+    if (book && get_passages(blueprint).length > 1){
+        return content.collection.reference_to_string(new PassageReference({book}),
+            blueprint.bibles[0])
+    }
+    // The first title page before a lone passage names it (an illustrated Bible's book of a
+    // single section opens on one)
+    const heading = blueprint.content.slice(0, first_index)
+        .find((item):item is ContentTitle => item.type === 'title' && !!item.title.trim())
+    if (heading){
         return heading.title.trim()
     }
     // A passage the user has titled is named by that title, as gen_name_auto() names the design
-    // (as is an illustrated Bible's book of a single section)
     if (first.title?.trim()){
         return first.title.trim()
     }

@@ -22,6 +22,7 @@ import {resolve_lang} from './lang.js'
 import {resolve_design_name, get_cover_title} from './blueprint_doc.js'
 import {doc_translator, doc_language} from './doc_strings.js'
 import {SPACING_SCALE} from './consts.js'
+import {toc_candidates, story_reference} from './toc.js'
 
 import type {CjkVariant, FontStyle} from 'typst-fonts'
 import type {QuoteState} from './helpers.js'
@@ -418,6 +419,16 @@ export class BibleContent {
                 crops: framed_image_crops(blue, page_count), variants: framed_image_variants(blue)}
             : null
 
+        // The contents page's lines (see toc_candidates), from the first one only. Each item it
+        // lists tags its first page with a toc_id (its own id) for the assembler to number
+        const toc_item = blue.content.find(item => item.type === 'toc')
+        const toc_lines = toc_item
+            ? toc_candidates(blue.content, toc_item,
+                ref => this.collection.reference_to_string(ref, blue.bibles[0]))
+                .filter(line => line.listed)
+            : []
+        const targets = new Set(toc_lines.map(line => line.id))
+
         // Every image downloads ahead, several at once, while the items below resolve in order
         void prefetch_images(blue.content.flatMap(item => item.type === 'passage'
             ? [item.image?.url]
@@ -427,35 +438,38 @@ export class BibleContent {
         // Map supported content items (study notes/crossrefs are not yet supported, skipped)
         const items:TypstContentItem[] = []
         for (const item of blue.content) {
-            if (item.type === 'passage') {
-                // A passage's own title, auto-shown as a full title page immediately before it
-                // when the document-wide passage_title setting is set to 'titlepage'. A null
-                // title falls back to the passage's own reference (e.g. "Genesis"); '' stays
+            const first_index = items.length
+            if (item.type === 'passage' || item.type === 'picture_story') {
+                // A passage's/story's own title, auto-shown as a full title page immediately
+                // before it when the document-wide passage_title setting is set to 'titlepage'.
+                // A null title falls back to the item's own reference (e.g. "Genesis"); '' stays
                 // explicitly suppressed (see effective_passage_title)
-                const passage_title = this.effective_passage_title(blue, item)
-                if (blue.passage_title === 'titlepage' && passage_title.trim()) {
+                const own_title = item.type === 'passage'
+                    ? this.effective_passage_title(blue, item)
+                    : this.effective_picture_story_title(blue, item)
+                if (blue.passage_title === 'titlepage' && own_title.trim()) {
                     items.push(await this.gen_title_page(
-                        {title: passage_title, title_subtitle: item.title_subtitle,
+                        {title: own_title, title_subtitle: item.title_subtitle,
                             title_icon: item.title_icon},
                         titlepage_color_icon))
                 }
-                items.push(await this.gen_passage_item(blue, item, resources, framing,
-                    report_fetch))
+                items.push(item.type === 'passage'
+                    ? await this.gen_passage_item(blue, item, resources, framing, report_fetch)
+                    : await this.gen_picture_story_item(
+                        blue, item, resources, framing, report_fetch))
             } else if (item.type === 'title') {
                 items.push(await this.gen_title_page(item, titlepage_color_icon))
             } else if (item.type === 'custom') {
                 items.push(this.gen_custom_item(blue, item, resources, share_url))
-            } else if (item.type === 'picture_story') {
-                // Auto title page before the story, same rule as passages
-                const story_title = this.effective_picture_story_title(blue, item)
-                if (blue.passage_title === 'titlepage' && story_title.trim()) {
-                    items.push(await this.gen_title_page(
-                        {title: story_title, title_subtitle: item.title_subtitle,
-                            title_icon: item.title_icon},
-                        titlepage_color_icon))
-                }
-                items.push(await this.gen_picture_story_item(
-                    blue, item, resources, framing, report_fetch))
+            } else if (item === toc_item) {
+                const title = item.title
+                    ?? doc_translator(doc_language(blue, resources))('doc.contents')
+                items.push({type: 'toc', title, entries: toc_lines.map(line =>
+                    ({text: line.text, group: line.group, target: line.id}))})
+            }
+            const first = items[first_index]
+            if (first && targets.has(item.id) && first.type !== 'toc' && first.type !== 'lines') {
+                first.toc_id = item.id
             }
         }
 
@@ -686,19 +700,10 @@ export class BibleContent {
         return passage.title ?? this.passage_reference(blue, passage)
     }
 
-    // A picture story's reference, spanning its first to last passage-mode slide (e.g. a story
-    // built from Genesis 1-3 slides reads "Genesis 1-3"). null if the story has no passage-mode
-    // slides at all (fully custom-text story) — there's nothing to fall back to
+    // A picture story's reference (see story_reference), or null with no passage-mode slides
     private picture_story_reference(blue:Blueprint, story:ContentPictureStory):string|null {
-        const passages = story.slides.filter(
-            (slide):slide is PictureStorySlide & {book:string} =>
-                slide.mode === 'passage' && !!slide.book)
-        if (!passages.length) {
-            return null
-        }
-        const range = PassageReference.from_refs(
-            new PassageReference(passages[0]!), new PassageReference(passages.at(-1)!))
-        return this.collection.reference_to_string(range, blue.bibles[0])
+        return story_reference(story.slides,
+            ref => this.collection.reference_to_string(ref, blue.bibles[0]))
     }
 
     // A picture story's title, resolving a null ("auto") title to its own reference, or '' (no

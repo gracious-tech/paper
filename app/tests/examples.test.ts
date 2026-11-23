@@ -72,10 +72,15 @@ afterEach(() => {
 
 describe('build_example_blueprint', () => {
 
-    it('lays its books out in canonical order, as whole books', async () => {
-        const blueprint = await build_example_blueprint(example(), {title: 'T', subtitle: 'S'}, null, 'eng_bsb', 'en')
-        expect(blueprint.content.map(item => item.type === 'passage'
-            && [item.book, item.start_chapter])).toEqual([['gen', null], ['jhn', null]])
+    it('lays its books out in canonical order, as whole books, after a contents page', async () => {
+        const layout = async (overrides:Partial<ExampleDesign>) =>
+            (await build_example_blueprint(example(overrides), {title: 'T', subtitle: 'S'}, null,
+                'eng_bsb', 'en')).content.map(item => item.type === 'passage'
+                    ? [item.book, item.start_chapter] : item.type)
+        expect(await layout({diff: {service_id: 'lulu', size_id: 'a5'}}))
+            .toEqual(['toc', ['gen', null], ['jhn', null]])
+        // when printed professionally, as the wizard's designs are
+        expect(await layout({})).toEqual([['gen', null], ['jhn', null]])
     })
 
     it('leads with the user\'s translation, then the example\'s own, never twice', async () => {
@@ -104,7 +109,8 @@ describe('build_example_blueprint', () => {
         const blueprint = await build_example_blueprint(example({message: true}), {title: 'T', subtitle: 'S'}, MESSAGE,
             'eng_bsb', 'en')
         expect(blueprint.content[0]).toBe(MESSAGE)
-        expect(blueprint.content).toHaveLength(3)
+        expect(blueprint.content.map(item => item.type))
+            .toEqual(['custom', 'passage', 'passage'])
     })
 
     it('titles its cover with the example\'s own words, the design itself left unnamed', async () => {

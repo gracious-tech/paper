@@ -6,7 +6,8 @@
 
 import {content} from '@/services/content'
 import {get_default_blueprint, font_default_for_bibles, guess_paper_size, default_bible,
-    default_image_style, title_capitals} from '@/services/blueprints'
+    default_image_style, title_capitals, new_toc_item, wants_toc}
+    from '@/services/blueprints'
 import {seed_cover_preset, apply_title_lines, match_spine_title} from '@/services/cover'
 import {join_title_lines} from '@/services/story_titles'
 import {collection_cover_image, fetch_image_credits} from '@/services/stories'
@@ -92,6 +93,10 @@ function text_example_blueprint(example:ExampleDesign, title:string, message:Con
     blueprint.font_text = font_default_for_bibles(blueprint.bibles)
 
     blueprint.content = whole_books(example.books)
+    // Opens with a contents page as the wizard's designs do
+    if (wants_toc(blueprint.content, blueprint.service_id)){
+        blueprint.content.unshift(new_toc_item())
+    }
     if (message){
         blueprint.content.unshift(message)
     }

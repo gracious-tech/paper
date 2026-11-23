@@ -9,6 +9,7 @@ import {gen_title} from './content_title.js'
 import {gen_custom} from './content_custom.js'
 import {gen_lines} from './content_lines.js'
 import {gen_picture_story} from './content_picture_story.js'
+import {gen_toc} from './content_toc.js'
 import {parse_unit, to_pt} from './helpers.js'
 import {gen_locale_args} from './lang.js'
 import {alternating_margin_dict, bled_height, bled_margins, bled_width, edge_left_expr,
@@ -442,5 +443,8 @@ function gen_content_item(item:TypstContentItem, request:TypstRequest):string {
                 request.typography.font_size2, request.typography.font_fallbacks2,
                 gen_locale_args(request.typography.lang2, request.typography.dir2),
                 request.story_min_font_size)
+        case 'toc':
+            return gen_toc(item, request.titlepage.font, request.typography.font_size,
+                request.typography.line_height, request.typography.spacing)
     }
 }

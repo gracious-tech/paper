@@ -6,8 +6,9 @@ import {BibleContent, resolve_declared_cjk_variant, repair_manifest}
 import {make_blueprint} from './fixtures.js'
 
 import type {BibleCollection, GetResourcesItem} from '@gracious.tech/fetch-client'
-import type {Blueprint, ContentPassage, ContentPictureStory, TypstPassage, TypstPictureStory,
-    TypstTitlePage} from '../src/types.js'
+import type {Blueprint, ContentPassage, ContentPictureStory, ContentTitle, ContentToc,
+    TypstCustomPage, TypstPassage, TypstPictureStory, TypstTitlePage, TypstToc}
+    from '../src/types.js'
 
 
 // Minimal fake resource, overridden per test — only language/script/region matter here
@@ -302,7 +303,11 @@ describe('BibleContent.resolve', () => {
     }))
     const collection = {
         get_resources: () => ({
-            eng_a: make_resource({id: 'eng_a'}),
+            // Licensed, for custom pages' copyright statement
+            eng_a: make_resource({id: 'eng_a', licenses: [{id: 'cc0', name: 'CC0', url: '',
+                restrictions: {forbid_attributionless: false, forbid_commercial: false,
+                    forbid_derivatives: false, forbid_other: false}}]} as
+                Partial<GetResourcesItem>),
             eng_b: make_resource({id: 'eng_b'}),
         }),
         get_books: (bible:string) => Object.fromEntries(Object.entries(NAMES).map(
@@ -434,6 +439,78 @@ describe('BibleContent.resolve', () => {
         expect(good!.passage_icon).toContain('fill="#abcdef"')
         expect(bad!.passage_title).toBe('Broken icon')
         expect(bad!.passage_icon).toBe(null)
+    })
+
+    describe('contents page', () => {
+
+        const make_title = (id:string, title:string):ContentTitle =>
+            ({type: 'title', id, title, title_subtitle: '', title_icon: null})
+        const make_toc = (id:string, overrides:Partial<ContentToc> = {}):ContentToc =>
+            ({type: 'toc', id, title: null, label: 'title', passages: true, include: {},
+                group: {}, ...overrides})
+
+        it('lists groups and entries from the whole document, tagging their pages', async () => {
+            const blue = make_blueprint({passage_title: 'heading', content: [
+                make_title('t0', 'Holy Bible'),
+                make_toc('c', {include: {t0: false}}),
+                make_title('t1', 'Old Testament'),
+                make_passage({id: 'p1', title: 'In the Beginning'}),
+                // Heading turned off: listed by its reference
+                make_passage({id: 'p2', title: ''}),
+            ]})
+            const request = await make_content().resolve(blue)
+            const toc = request.content[1] as TypstToc
+            expect(toc.title).toBe('Contents')
+            expect(toc.entries).toEqual([
+                {text: 'Old Testament', group: true, target: 't1'},
+                {text: 'In the Beginning', group: false, target: 'p1'},
+                {text: 'Genesis 1', group: false, target: 'p2'},
+            ])
+            const tagged = request.content.map(item => 'toc_id' in item ? item.toc_id : undefined)
+            expect(tagged).toEqual([undefined, undefined, 't1', 'p1', 'p2'])
+        })
+
+        it('numbers title pages listed as entries', async () => {
+            const blue = make_blueprint({passage_title: 'heading', content: [
+                make_toc('c', {group: {t1: false}}),
+                make_title('t1', 'Ruth\'s Story'),
+                make_passage({id: 'p1', title: 'Ruth'}),
+            ]})
+            const request = await make_content().resolve(blue)
+            expect((request.content[0] as TypstToc).entries).toEqual([
+                {text: 'Ruth\'s Story', group: false, target: 't1'},
+                {text: 'Ruth', group: false, target: 'p1'},
+            ])
+            expect((request.content[1] as TypstTitlePage).toc_id).toBe('t1')
+        })
+
+        it('points at a passage\'s own title page in titlepage mode', async () => {
+            const blue = make_blueprint({passage_title: 'titlepage', content: [
+                {...make_toc('c'), title: 'Inside'}, make_passage({id: 'p1'})]})
+            const request = await make_content().resolve(blue)
+            expect((request.content[0] as TypstToc).title).toBe('Inside')
+            expect(request.content.map(item => item.type)).toEqual(['toc', 'title', 'passage'])
+            expect((request.content[1] as TypstTitlePage).toc_id).toBe('p1')
+            expect((request.content[2] as TypstPassage).toc_id).toBeUndefined()
+        })
+
+        it('numbers a custom page it\'s told to include', async () => {
+            const blue = make_blueprint({bibles: ['eng_a'], content: [
+                {...make_toc('c'), include: {n1: true}},
+                {type: 'custom', id: 'n1', name: 'Notes', position: 'top',
+                    doc: {type: 'doc', content: []}}]})
+            const request = await make_content().resolve(blue)
+            expect((request.content[0] as TypstToc).entries)
+                .toEqual([{text: 'Notes', group: false, target: 'n1'}])
+            expect((request.content[1] as TypstCustomPage).toc_id).toBe('n1')
+        })
+
+        it('renders only the first contents page', async () => {
+            const blue = make_blueprint({content: [make_toc('c'),
+                make_passage({id: 'p1'}), make_toc('c2')]})
+            const request = await make_content().resolve(blue)
+            expect(request.content.map(item => item.type)).toEqual(['toc', 'passage'])
+        })
     })
 
     it('collects passage and story slide images into the request\'s assets', async () => {

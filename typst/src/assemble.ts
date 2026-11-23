@@ -14,8 +14,8 @@ import {generate_typst, generate_typst_facing, generate_typst_blank,
 import {LINE_SPACING} from './content_lines.js'
 
 import type {MarginMode} from './generate.js'
-import type {TypstRequest, TypstContentItem, TypstPassage, TypstCustomPage, ProgressFn}
-    from './types.js'
+import type {TypstRequest, TypstContentItem, TypstPassage, TypstCustomPage, TypstToc,
+    ProgressFn} from './types.js'
 
 
 // How compiled Typst becomes pages in one kind of output. D is a compiled document
@@ -55,6 +55,18 @@ export interface Assembly<D> {
     // Whether each assembled page is a padding blank (lines pages count as content), so
     // preview arrangements can trim meaningless trailing blanks (see trim_trailing_blanks)
     blank_flags:boolean[]
+    // The contents page while it still awaits its numbers (see finish_toc)
+    toc:PendingToc|null
+}
+
+
+// A contents page laid out without numbers at `start` (0-based), taking `count` pages, and the
+// numbers gathered for it so far (toc_id -> printed page number)
+export interface PendingToc {
+    item:TypstToc
+    start:number
+    count:number
+    numbers:Record<string, number>
 }
 
 
@@ -91,6 +103,15 @@ export async function assemble_pages<D>(
     const pages:PageRef<D>[] = []
     const blank_flags:boolean[] = []
 
+    // The contents page is laid out (without numbers) where it sits, just to take its pages, and
+    // laid out again with numbers once every item's page is known. Its pages print no number but
+    // count like any other, so a page's number is always its position in the book: odd numbers
+    // fall on right-hand pages whatever precedes them, with no padding needed
+    let toc_slot:PendingToc|null = null
+    const numbers:Record<string, number> = {}
+    // The current item's contents page target, recorded at its first non-blank page
+    let pending_target:string|null = null
+
     // Helper: add a page to the sequence (null for a generic padding blank)
     async function add_page(source_doc:D|null, page_index:number) {
         if (source_doc === null) {
@@ -100,6 +121,10 @@ export async function assemble_pages<D>(
             // The blank variant matching this insertion's true position
             pages.push({doc: blank[binding_for_page(pages.length + 1)], index: 0})
         } else {
+            if (pending_target !== null) {
+                numbers[pending_target] = pages.length + 1
+                pending_target = null
+            }
             pages.push({doc: source_doc, index: page_index})
         }
         blank_flags.push(source_doc === null)
@@ -117,6 +142,25 @@ export async function assemble_pages<D>(
         // per-passage progress)
         const label = item.type === 'passage' ? item.progress_label : `${item.type} page`
         on_progress?.({stage: 'compile', i: index + 1, total: request.content.length, label})
+
+        // Contents page: laid out now without numbers, just to take its pages (see above). Only
+        // the first one counts — a design has at most one
+        if (item.type === 'toc') {
+            pending_target = null
+            if (toc_slot) {
+                continue
+            }
+            const start = pages.length
+            const toc_doc = await compile_item(request, item, backend, start + 1)
+            const count = backend.page_count(toc_doc)
+            for (let p = 0; p < count; p++) {
+                await add_page(toc_doc, p)
+            }
+            toc_slot = {item, start, count, numbers}
+            continue
+        }
+
+        pending_target = 'toc_id' in item && item.toc_id ? item.toc_id : null
 
         // Facing-pages passage: both translations compiled together double-width, then split
         if (passage_is_alternate(item)) {
@@ -186,7 +230,34 @@ export async function assemble_pages<D>(
         }
     }
 
-    return {pages, blank, blank_flags}
+    // A held-back last item may still be listed, so then place_last_item finishes it instead
+    const assembly:Assembly<D> = {pages, blank, blank_flags, toc: toc_slot}
+    if (!hold_last) {
+        await finish_toc(assembly, request, backend)
+    }
+    return assembly
+}
+
+
+// Lay the contents page out again now every page number is known, into the pages it took. Its
+// number column is a fixed width, so this can't change how many pages it fills
+async function finish_toc<D>(
+    assembly:Assembly<D>, request:TypstRequest, backend:PageBackend<D>,
+):Promise<void> {
+    const toc = assembly.toc
+    if (!toc) {
+        return
+    }
+    const toc_doc = await compile_item(request, {...toc.item, numbers: toc.numbers}, backend,
+        toc.start + 1)
+    if (backend.page_count(toc_doc) !== toc.count) {
+        throw new Error(`Contents page grew from ${toc.count} to `
+            + `${backend.page_count(toc_doc)} pages once numbered`)
+    }
+    for (let p = 0; p < toc.count; p++) {
+        assembly.pages[toc.start + p] = {doc: toc_doc, index: p}
+    }
+    assembly.toc = null
 }
 
 
@@ -276,6 +347,12 @@ export async function place_last_item<D>(
         assembly.pages.push({doc: item_doc, index: p})
         assembly.blank_flags.push(false)
     }
+
+    // Its number is known only now, so the contents page waited for it
+    if (assembly.toc && pinned.toc_id) {
+        assembly.toc.numbers[pinned.toc_id] = start
+    }
+    await finish_toc(assembly, request, backend)
 }
 
 

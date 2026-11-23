@@ -8,12 +8,12 @@ import {content, reset_content} from './stubs/content'
 import {fetch_stories, fetch_image_credits, fetch_section_images, collection_image,
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
     story_cover_image, story_reference_label, story_to_slides, illustration_styles,
-    illustrated_book_passages, illustrated_cover_image, design_collections,
+    illustrated_book_content, illustrated_cover_image, design_collections,
     suggest_section_image, story_thumb} from '@/services/stories'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
 import type {CollectionSection, Story, StoryVerse} from '@/services/stories'
-import type {Blueprint, ContentPassage, ContentTitle, ImageCredit} from '@/services/types'
+import type {Blueprint, ContentPassage, ImageCredit} from '@/services/types'
 
 
 // The parts of a design its pictures are read from
@@ -340,7 +340,7 @@ describe('illustration_styles', () => {
 })
 
 
-describe('illustrated_book_passages', () => {
+describe('illustrated_book_content', () => {
 
     // A chapter's title, as the wizard words it in English
     const chapter_title = (chapter:number) => `Chapter ${chapter}`
@@ -352,35 +352,49 @@ describe('illustrated_book_passages', () => {
         // Mark's sections run on into chapter 2 mid-section, then start chapter 3
         const sections = [...SECTIONS, section('mrk', [3, 1], [3, 6]),
             section('mrk', [1, 21], [2, 12])]
-        const [book_page, ...passages] = illustrated_book_passages('mrk', 'Mark', chapter_title,
-            'wildbible', sections, {wildbible: credit}) as [ContentTitle, ...ContentPassage[]]
-        // A book of several sections opens on a title page of its own, its first section keeping
-        // its own title out of it
-        expect(book_page).toEqual({type: 'title', id: expect.any(String), title: 'Mark',
+        const items = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
+            sections, {wildbible: credit})
+        // The book opens on its own title page, its chapters getting none (as one among several
+        // books); the passages keep to the translation's own headings
+        expect(items.map(item => item.type === 'title' ? item.title
+            : `${item.start_chapter}:${item.start_verse}-${item.end_chapter}:${item.end_verse}`))
+            .toEqual(['Mark', '1:1-1:8', '1:9-1:13', '1:14-1:20', '1:21-2:12', '3:1-3:6'])
+        expect(items[0]).toEqual({type: 'title', id: expect.any(String), title: 'Mark',
             title_subtitle: '', title_icon: null})
-        expect(passages.map(item => [item.start_chapter, item.start_verse, item.end_chapter,
-            item.end_verse])).toEqual(
-            [[1, 1, 1, 8], [1, 9, 1, 13], [1, 14, 1, 20], [1, 21, 2, 12], [3, 1, 3, 6]])
-        // Each later chapter's start is titled by its number; the rest keep to the translation's
-        // own headings (a chapter starting mid-section included)
-        expect(passages.map(item => item.title)).toEqual(['', '', '', '', 'Chapter 3'])
+        const passages = items.filter((item):item is ContentPassage => item.type === 'passage')
+        expect(passages.every(item => item.title === '')).toBe(true)
         expect(passages[0]!.image).toEqual({source: 'url',
             url: `${image_endpoint}wildbible/mrk_1:4/full.jpg`,
             preview_url: `${image_endpoint}wildbible/mrk_1:4/decent.jpg`, path: null, hash: null,
             original: null, credit})
         // A section the style can't illustrate is still printed, without a picture
         expect(passages[2]!.image).toBe(null)
-        expect(new Set([book_page, ...passages].map(item => item.id)).size).toBe(6)
+        expect(new Set(items.map(item => item.id)).size).toBe(6)
     })
 
-    it('titles a book of a single section by that section, with no title page of its own', () => {
-        const items = illustrated_book_passages('jud', 'Jude', chapter_title, 'wildbible',
+    it('opens each chapter of a lone book of several chapters on its own page, not the book',
+            () => {
+        // Chapter 2 starts mid-section, so gets no title page
+        const sections = [section('mrk', [1, 1], [1, 8]), section('mrk', [1, 9], [2, 12]),
+            section('mrk', [3, 1], [3, 6])]
+        const titles = (items:ReturnType<typeof illustrated_book_content>) =>
+            items.filter(item => item.type === 'title')
+                .map(item => [item.title, item.title_subtitle])
+        expect(titles(illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
+            sections, {}, true))).toEqual([['Chapter 1', ''], ['Chapter 3', '']])
+        expect(titles(illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
+            sections.slice(0, 1), {}, true))).toEqual([['Mark', '']])
+    })
+
+    it('opens a book of a single section on its own title page too', () => {
+        const items = illustrated_book_content('jud', 'Jude', chapter_title, 'wildbible',
             [section('jud', [1, 1], [1, 25])], {})
-        expect(items.map(item => [item.type, item.title])).toEqual([['passage', 'Jude']])
+        expect(items.map(item => [item.type, item.title])).toEqual([['title', 'Jude'],
+            ['passage', '']])
     })
 
     it('is empty for a book the collection doesn\'t cover', () => {
-        expect(illustrated_book_passages('gen', 'Genesis', chapter_title, 'sweetpub', SECTIONS,
+        expect(illustrated_book_content('gen', 'Genesis', chapter_title, 'sweetpub', SECTIONS,
             {})).toEqual([])
     })
 
