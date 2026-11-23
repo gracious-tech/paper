@@ -127,7 +127,8 @@ function make_version(overrides:Partial<Version> = {}):Version {
         id: 'v1', design_id: 'd1', owner: 'me', created: new Date(), compile_started: null,
         server_started: null, title: 'My Bible', blueprint: make_blueprint(), status: 'pending',
         cover_status: null, cover_render_version: null, pages: null,
-        pdf_path: 'versions/v1/doc.pdf', pdf_expires: null, copied_from: null, custom_fonts: [],
+        pdf_path: 'versions/v1/doc.pdf', pdf_expires: null, pdf_bytes: null, image_count: 0,
+        copied_from: null, custom_fonts: [],
         save_token: 'tok', error: null, error_id: null, wizard_draft: null, simple_mode: false,
         ...overrides,
     }
@@ -202,7 +203,8 @@ describe('create_pending_version', () => {
         const job = await create_pending_version('d1', make_blueprint(), 'v9', 40, null)
         expect(job).toMatchObject({id: 'v9', save_token: 'design_tok', title: 'Genesis'})
         expect(stored('versions/v9')).toMatchObject({status: 'pending', owner: 'me',
-            save_token: 'design_tok', pdf_path: 'versions/v9/doc.pdf', cover_render_version: null})
+            save_token: 'design_tok', pdf_path: 'versions/v9/doc.pdf', cover_render_version: null,
+            pdf_bytes: null, image_count: 0})
         expect(summary()).toEqual({status: 'pending', pages: null, save_token: 'design_tok'})
     })
 
@@ -228,9 +230,10 @@ describe('compile_and_upload', () => {
         expect(mocks.upload.mock.calls.map(([ref]) => (ref as {path:string}).path))
             .toEqual(['versions/v1/doc.pdf', 'versions/v1/cover.pdf'])
         expect(stored('versions/v1')).toMatchObject({status: 'available', pages: 12,
-            cover_status: 'available', error: null})
+            cover_status: 'available', error: null, pdf_bytes: 1})
         expect(summary()).toMatchObject({status: 'available', pages: 12})
-        expect(fake_db.added.get('compile_stats')).toMatchObject([{ok: true, pages: 12}])
+        expect(fake_db.added.get('compile_stats')).toMatchObject(
+            [{ok: true, pages: 12, pdf_bytes: 1, image_count: 0}])
         expect(mocks.api).not.toHaveBeenCalled()
         expect(version_progress).toEqual({})
     })
@@ -631,7 +634,7 @@ describe('retry_version', () => {
         await retry_version(version)
         expect(generator.page_count).toHaveBeenCalledWith(new Uint8Array([1, 2, 3]))
         expect(stored('versions/v1')).toMatchObject({status: 'available', pages: 8,
-            cover_status: null})
+            cover_status: null, pdf_bytes: 3})
         expect(summary()).toMatchObject({status: 'available', pages: 8})
         expect(mocks.api).not.toHaveBeenCalled()
     })

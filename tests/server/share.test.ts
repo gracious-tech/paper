@@ -12,8 +12,8 @@ import {describe, it, expect, beforeEach} from 'vitest'
 import {handle_design_invite_preview, handle_redeem_design_invite, handle_design_editors,
     handle_copy_version} from '../../server/src/share.ts'
 import {QUOTA_COPY} from '../../server/src/quota.ts'
-import {admin_db, reset_firestore, reset_storage, reset_auth, put_object, object_exists,
-    list_paths, design_doc, version_doc, upload_image, passage_with_image, new_id,
+import {admin_db, admin_bucket, reset_firestore, reset_storage, reset_auth, put_object,
+    object_exists, list_paths, design_doc, version_doc, upload_image, passage_with_image, new_id,
     OWNER, EDITOR, STRANGER} from '../helpers/server.ts'
 
 
@@ -307,6 +307,17 @@ describe('handle_copy_version', () => {
         const copy = (await admin_db.doc(`versions/${ids.version_id}`).get()).data()
         expect((copy!['pdf_expires'] as {toMillis:() => number}).toMillis())
             .toBeGreaterThan(Date.now() + 300 * 24 * 60 * 60 * 1000)
+    })
+
+    it('records the copied PDF\'s size from Storage, not the source doc\'s claim', async () => {
+        const design_id = await make_design()
+        const version_id = await make_version(design_id, {pdf_bytes: 999, image_count: 4})
+        await put_object(`versions/${version_id}/doc.pdf`, 'application/pdf')
+        const ids = (await handle_copy_version(STRANGER, version_id)).body as {version_id:string}
+        const copy = (await admin_db.doc(`versions/${ids.version_id}`).get()).data()
+        const [metadata] = await admin_bucket.file(`versions/${version_id}/doc.pdf`).getMetadata()
+        expect(copy!['pdf_bytes']).toBe(Number(metadata.size))
+        expect(copy!['image_count']).toBe(4)
     })
 
     it('keeps the source\'s expiry when the PDF has already been swept', async () => {

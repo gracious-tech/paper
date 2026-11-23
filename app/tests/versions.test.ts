@@ -57,7 +57,8 @@ function make_version(overrides:Partial<Version> = {}):Version {
         id: 'v1', design_id: 'd1', owner: 'me', created: new Date(), compile_started: null,
         server_started: null, title: 'My Bible', blueprint: make_blueprint(), status: 'available',
         cover_status: null, cover_render_version: null, pages: 12,
-        pdf_path: 'versions/v1/doc.pdf', pdf_expires: null, copied_from: null, custom_fonts: [],
+        pdf_path: 'versions/v1/doc.pdf', pdf_expires: null, pdf_bytes: null, image_count: 0,
+        copied_from: null, custom_fonts: [],
         save_token: 'tok', error: null, error_id: null, wizard_draft: null, simple_mode: false,
         ...overrides,
     }

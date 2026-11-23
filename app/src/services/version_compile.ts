@@ -15,7 +15,8 @@ import {collection, doc, addDoc, getDoc, setDoc, updateDoc, runTransaction, serv
     Timestamp, onSnapshot} from 'firebase/firestore'
 import type {DocumentReference} from 'firebase/firestore'
 import {ref as storage_ref, uploadBytes, getDownloadURL} from 'firebase/storage'
-import {SCHEMA_VERSION, PDF_LIFETIME_MS, COMPILE_STATS_LIFETIME_MS} from 'paper-bible-typst'
+import {SCHEMA_VERSION, PDF_LIFETIME_MS, LARGE_PDF_BYTES, LARGE_PDF_LIFETIME_MS,
+    COMPILE_STATS_LIFETIME_MS, content_images} from 'paper-bible-typst'
 import {RENDER_VERSION} from 'bookcover-core'
 
 import {firestore, firebase_storage} from '@/services/firebase'
@@ -137,6 +138,10 @@ export async function create_pending_version(design_id:string, blueprint:Bluepri
         pages: null,
         pdf_path: `versions/${version_id}/doc.pdf`,
         pdf_expires: null,
+        // Recorded so large or image-heavy books can be found without reading every blueprint
+        // (see LARGE_PDF_BYTES); pdf_bytes is filled in once the PDF is published
+        pdf_bytes: null,
+        image_count: content_images(blueprint).length,
         copied_from: null,
         custom_fonts: fonts.meta,
         save_token,
@@ -186,7 +191,7 @@ async function update_latest_summary(design_id:string, save_token:string,
 
 async function record_compile_stat(fields:{version_id:string, design_id:string, engine:'browser',
         interior_ms:number, pages:number|null, ok:boolean, estimated_pages:number|null,
-        gutter_auto:boolean}):Promise<void>{
+        gutter_auto:boolean, pdf_bytes:number|null, image_count:number}):Promise<void>{
     // Log how long an interior compile took, plus which engine and browser ran it, to the
     // write-only compile_stats collection for offline performance analysis (never shown to the
     // user). Best-effort — telemetry must never interfere with a compile, so failures are
@@ -494,7 +499,8 @@ export async function compile_and_upload(job:VersionCompileJob,
             // Record the successful in-browser compile for offline performance analysis
             void record_compile_stat({
                 version_id: id, design_id, engine: 'browser', interior_ms, pages, ok: true,
-                estimated_pages: page_estimate, gutter_auto: blueprint.margin_gutter_auto})
+                estimated_pages: page_estimate, gutter_auto: blueprint.margin_gutter_auto,
+                pdf_bytes: bytes.length, image_count: content_images(blueprint).length})
             interior_start = null
 
             // Publish the PDF, then mark the version available
@@ -513,10 +519,13 @@ export async function compile_and_upload(job:VersionCompileJob,
             }
             end_job()
 
+            // Always the full year, whatever the size: only the server can mark a PDF for the
+            // shorter large-PDF lifetime (see LARGE_PDF_BYTES)
             await updateDoc(doc_ref, {
                 status: 'available',
                 ...cover ? cover_status_fields(cover) : {cover_status: null},
                 pages,
+                pdf_bytes: bytes.length,
                 pdf_expires: Timestamp.fromMillis(Date.now() + PDF_LIFETIME_MS),
                 error: null,
             })
@@ -546,7 +555,8 @@ export async function compile_and_upload(job:VersionCompileJob,
             if (interior_start !== null){
                 void record_compile_stat({version_id: id, design_id, engine: 'browser',
                     interior_ms: performance.now() - interior_start, pages: null, ok: false,
-                    estimated_pages: page_estimate, gutter_auto: blueprint.margin_gutter_auto})
+                    estimated_pages: page_estimate, gutter_auto: blueprint.margin_gutter_auto,
+                    pdf_bytes: null, image_count: content_images(blueprint).length})
             }
             // A failure that was the device's own sends its compiles to the server from now on,
             // settled by how the server does with this one
@@ -718,7 +728,11 @@ async function adopt_pending_pdf(version:Version):Promise<boolean>{
         status: 'available',
         ...cover ? cover_status_fields(cover) : {cover_status: null},
         pages,
-        pdf_expires: Timestamp.fromMillis(Date.now() + PDF_LIFETIME_MS),
+        pdf_bytes: bytes.length,
+        // A large PDF here was the server's (the browser never builds books with pictures), so
+        // it's already marked for the shorter lifetime and the doc has to say so
+        pdf_expires: Timestamp.fromMillis(Date.now()
+            + (bytes.length >= LARGE_PDF_BYTES ? LARGE_PDF_LIFETIME_MS : PDF_LIFETIME_MS)),
         error: null,
     })
     await update_latest_summary(version.design_id, version.save_token,

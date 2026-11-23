@@ -5,7 +5,7 @@ import {mkdtemp, writeFile, readFile, rm} from 'node:fs/promises'
 
 import {Timestamp, FieldValue} from 'firebase-admin/firestore'
 import {PDFDocument} from 'pdf-lib'
-import {PDF_LIFETIME_MS, COMPILE_STATS_LIFETIME_MS,
+import {COMPILE_STATS_LIFETIME_MS, content_images,
     cover_form_for_render, is_builtin_background, is_known_builtin_background,
     is_fetchable_image_url, fetch_image_bytes, sniff_image_mime, doc_has_copyright,
     cover_typst_substitutions, version_assets_prefix,
@@ -21,6 +21,7 @@ import {collect_image_urls} from './assets.ts'
 import {shared_content} from './content.ts'
 import {save_error, generate_error_id} from './errors.ts'
 import {dispatch_job} from './dispatch.ts'
+import {pdf_retention, retention_metadata} from './retention.ts'
 
 import type {DocumentData, DocumentReference} from 'firebase-admin/firestore'
 import type {EmbedFormState, GenerateResult} from 'bookcover-node'
@@ -173,7 +174,8 @@ async function render_cover_files<T>(blueprint:Blueprint, custom_fonts:CustomFon
 
 async function record_compile_stat(fields:{version_id:string, design_id:string, owner:string,
         engine:'server', interior_ms:number, pages:number|null, ok:boolean,
-        user_agent:string|null, estimated_pages:number|null, gutter_auto:boolean}):Promise<void>{
+        user_agent:string|null, estimated_pages:number|null, gutter_auto:boolean,
+        pdf_bytes:number|null, image_count:number}):Promise<void>{
     // Log a server-side interior compile to the write-only compile_stats collection for offline
     // performance analysis (never shown to the user). Best-effort — a lost stat row must never
     // affect the compile result. The browser records its own rows for the in-browser path.
@@ -389,12 +391,13 @@ export async function download_fonts(fonts_meta:StoredFontMeta[]):Promise<Custom
 
 
 async function publish_cover(version_id:string, blueprint:Blueprint, custom_fonts:CustomFont[],
-        pages:number, share_url:string):Promise<void>{
-    // Render a version's cover and publish it beside the interior (shown inline, like doc.pdf)
+        pages:number, share_url:string, retention:{customTime?:string} = {}):Promise<void>{
+    // Render a version's cover and publish it beside the interior (shown inline, like doc.pdf),
+    // with the interior's retention so the two expire together
     const cover_bytes = await render_cover(blueprint, custom_fonts, pages, share_url)
     await admin_bucket.file(`versions/${version_id}/cover.pdf`).save(
         Buffer.from(cover_bytes),
-        {contentType: 'application/pdf', metadata: {contentDisposition: 'inline'}})
+        {contentType: 'application/pdf', metadata: {contentDisposition: 'inline', ...retention}})
 }
 
 
@@ -476,6 +479,10 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
     // compile so the failure path only logs a real attempt)
     let interior_start:number|null = null
 
+    // Interior pictures placed (a repeated one counted each time), recorded so image-heavy books
+    // can be found later without reading every frozen blueprint
+    const image_count = content_images(blueprint).length
+
     try {
         // Re-stamp the server's attempt so a compile killed here (timeout, OOM on the largest
         // docs) reads as stuck rather than forever-pending on the client — see attempt_started()
@@ -504,18 +511,20 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
         })
         const interior_ms = performance.now() - interior_start
         const pages = (await PDFDocument.load(bytes)).getPageCount()
+        const pdf_bytes = bytes.length
 
         // Record the successful server-side compile for offline performance analysis
         void record_compile_stat({version_id, design_id, owner: uid, engine: 'server',
             interior_ms, pages, ok: true, user_agent, estimated_pages: page_count ?? null,
-            gutter_auto: !!blueprint.margin_gutter_auto})
+            gutter_auto: !!blueprint.margin_gutter_auto, pdf_bytes, image_count})
 
         // Publish the PDF and mark the version available (contentDisposition: 'inline' so the
         // iframe preview displays it rather than triggering a download — the Storage emulator
         // defaults to 'attachment' when it's left unset, unlike production)
+        const retention = pdf_retention(pdf_bytes)
         await admin_bucket.file(pdf_path).save(Buffer.from(bytes), {
             contentType: 'application/pdf',
-            metadata: {contentDisposition: 'inline'},
+            metadata: {contentDisposition: 'inline', ...retention_metadata(retention)},
         })
 
         // Render + publish the cover as its own separate PDF when the version has one (a
@@ -527,7 +536,8 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
         let cover_status:'available'|'failed'|null = null
         if (blueprint.cover){
             try {
-                await publish_cover(version_id, blueprint, custom_fonts, pages, share_url)
+                await publish_cover(version_id, blueprint, custom_fonts, pages, share_url,
+                    retention_metadata(retention))
                 cover_status = 'available'
             } catch (cover_error){
                 console.error(cover_error)
@@ -540,7 +550,9 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
             status: 'available',
             cover_status,
             pages,
-            pdf_expires: Timestamp.fromMillis(Date.now() + PDF_LIFETIME_MS),
+            pdf_bytes,
+            image_count,
+            pdf_expires: retention.pdf_expires,
             error: null,
         })
         if (is_latest){
@@ -558,7 +570,7 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
             void record_compile_stat({version_id, design_id, owner: uid, engine: 'server',
                 interior_ms: performance.now() - interior_start, pages: null, ok: false,
                 user_agent, estimated_pages: page_count ?? null,
-                gutter_auto: !!blueprint.margin_gutter_auto})
+                gutter_auto: !!blueprint.margin_gutter_auto, pdf_bytes: null, image_count})
         }
 
         // Save a report (a document failing to render is critical) and put its id on the doc

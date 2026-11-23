@@ -2,12 +2,13 @@ import {randomBytes, timingSafeEqual} from 'node:crypto'
 
 import {FieldValue, Timestamp} from 'firebase-admin/firestore'
 import {split_blueprint_doc, resolve_design_name, get_cover_title, SCHEMA_VERSION,
-    PDF_LIFETIME_MS, design_assets_prefix, version_assets_prefix, asset_basename,
+    design_assets_prefix, version_assets_prefix, asset_basename,
     migrate_version_blueprint} from 'paper-bible-typst'
 
 import {admin_db, admin_bucket, admin_auth} from './firebase.ts'
 import {quota_allows, QUOTA_COPY, DAILY_COPY_LIMIT} from './quota.ts'
 import {repath_assets, copy_basenames, collect_version_basenames} from './assets.ts'
+import {pdf_retention, retention_metadata} from './retention.ts'
 
 import type {Blueprint, CoverConfig, StoredFontMeta} from 'paper-bible-typst'
 import type {HandlerResult} from './types.ts'
@@ -141,21 +142,31 @@ export async function handle_copy_version(uid:string, version_id:string)
     const new_design_id = randomBytes(15).toString('base64url')
     const new_version_id = randomBytes(15).toString('base64url')
 
-    // The rendered PDFs — copied, not linked, so the copy expires on its own 365-day clock
-    // rather than inheriting whatever is left of the source's. Both paths are derived from the
-    // version ids, never read from the doc: doc fields are client-written, and trusting them
-    // would let a crafted doc exfiltrate arbitrary bucket objects into a publicly-gettable copy
+    // The rendered PDFs — copied, not linked, so the copy expires on its own clock (a year, or a
+    // month for a large one, see pdf_retention) rather than inheriting whatever is left of the
+    // source's. Both paths are derived from the version ids, never read from the doc: doc fields
+    // are client-written, and trusting them would let a crafted doc exfiltrate arbitrary bucket
+    // objects into a publicly-gettable copy
     const new_pdf_path = `versions/${new_version_id}/doc.pdf`
     const src_pdf = admin_bucket.file(`versions/${version_id}/doc.pdf`)
     // An expired version has metadata but no object, and the copy's expiry has to reflect
-    // which of the two it got
+    // which of the two it got. The size comes from Storage, not the client-written pdf_bytes
     const pdf_copied = (await src_pdf.exists())[0]
+    const pdf_bytes = pdf_copied ? Number((await src_pdf.getMetadata())[0].size) : null
+    const retention = pdf_bytes === null ? null : pdf_retention(pdf_bytes)
+    // Stamped after copying, as a copy may carry the source's older customTime
+    const copy_pdf = async (from:typeof src_pdf, to:string) => {
+        await from.copy(admin_bucket.file(to))
+        if (retention?.custom_time){
+            await admin_bucket.file(to).setMetadata(retention_metadata(retention))
+        }
+    }
     if (pdf_copied){
-        await src_pdf.copy(admin_bucket.file(new_pdf_path))
+        await copy_pdf(src_pdf, new_pdf_path)
     }
     const src_cover = admin_bucket.file(`versions/${version_id}/cover.pdf`)
     if ((await src_cover.exists())[0]){
-        await src_cover.copy(admin_bucket.file(`versions/${new_version_id}/cover.pdf`))
+        await copy_pdf(src_cover, `versions/${new_version_id}/cover.pdf`)
     }
 
     // The assets the version renders from. Only the ones this version actually references —
@@ -251,9 +262,10 @@ export async function handle_copy_version(uid:string, version_id:string)
         cover_render_version: (data['cover_render_version'] ?? null),
         pages: data['pages'],
         pdf_path: new_pdf_path,
-        pdf_expires: pdf_copied
-            ? Timestamp.fromMillis(Date.now() + PDF_LIFETIME_MS)
-            : (data['pdf_expires'] ?? null),
+        pdf_expires: retention ? retention.pdf_expires : (data['pdf_expires'] ?? null),
+        // The source's own record when its PDF has already expired (it's the same frozen book)
+        pdf_bytes: pdf_bytes ?? (data['pdf_bytes'] ?? null),
+        image_count: (data['image_count'] ?? null),
         copied_from: version_id,
         custom_fonts: new_fonts,
         save_token,

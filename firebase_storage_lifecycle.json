@@ -6,6 +6,11 @@
         },
         {
             "action": {"type": "Delete"},
+            "condition": {"daysSinceCustomTime": 30, "matchesPrefix": ["versions/"],
+                "matchesSuffix": [".pdf"]}
+        },
+        {
+            "action": {"type": "Delete"},
             "condition": {"age": 90, "matchesPrefix": ["design_cache/"]}
         },
         {

@@ -46,8 +46,8 @@ export {split_blueprint_doc, join_blueprint_doc, resolve_design_name, get_cover_
 export type {BlueprintDocFields} from './blueprint_doc.js'
 
 // Constants shared between the app and the server
-export {SCHEMA_VERSION, PDF_LIFETIME_MS, COMPILE_STATS_LIFETIME_MS,
-    QUOTA_LIFETIME_MS, SPACING_SCALE} from './consts.js'
+export {SCHEMA_VERSION, PDF_LIFETIME_MS, LARGE_PDF_BYTES, LARGE_PDF_LIFETIME_MS,
+    COMPILE_STATS_LIFETIME_MS, QUOTA_LIFETIME_MS, SPACING_SCALE} from './consts.js'
 
 // Forward migration of stored blueprints written under an older SCHEMA_VERSION. Designs are
 // migrated on read and persist the upgrade on their next save; versions are migrated per-read
@@ -74,7 +74,7 @@ export {resolve_trim, resolve_reading_trim, convert_unit, typst_unit, resolve_bi
 // The shape a painted/torn image is cropped to before its edge is painted on, and where the
 // processed copy lives (made in the browser, found by the server's previews)
 export {framed_image_crops, framed_image_variants, crop_region,
-    frame_orientation, is_frame_style, FRAME_STYLES} from './framed_images.js'
+    frame_orientation, is_frame_style, FRAME_STYLES, content_images} from './framed_images.js'
 export type {FramedCrop, FrameImageFn, FrameStyle} from './framed_images.js'
 
 // Whether a passage image's url is one a server-side compile may fetch — the content list is

@@ -16,6 +16,16 @@ export const SCHEMA_VERSION = 2
 export const PDF_LIFETIME_MS = 365 * 24 * 60 * 60 * 1000
 
 
+// A server-built interior PDF at least this big is kept only LARGE_PDF_LIFETIME_MS (with its
+// cover), since a book of many pictures can run to hundreds of MB and is rebuilt on request once
+// it's gone. Only the server can apply it: the deletion keys off the objects' customTime, which
+// the client Storage SDK can't set (see pdf_retention in the server)
+// WARN LARGE_PDF_LIFETIME_MS must match the daysSinceCustomTime `.pdf` rule in
+//      firebase_storage_lifecycle.json
+export const LARGE_PDF_BYTES = 100 * 1024 * 1024
+export const LARGE_PDF_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
+
+
 // How long a compile_stats telemetry row is kept before Firestore's TTL policy deletes it —
 // written onto each row as `expires` (see record_compile_stat in the app and server)
 // WARN The TTL policy on the `expires` field is created by .bin/deploy_firebase_initial

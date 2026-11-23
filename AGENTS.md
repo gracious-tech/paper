@@ -86,9 +86,10 @@ Live at [paper.bible](https://paper.bible). MIT No Attribution license.
    (`resume_abandoned_versions()`), and a stuck version's Retry always goes to the server —
    unless its `doc.pdf` already landed and only the status write was lost, which Retry adopts
    in place (`adopt_pending_pdf()`; create-once means it couldn't be re-uploaded anyway)
-7. PDFs live in Storage for 1 year (GCS lifecycle rule); *only the PDFs expire* — the
-   metadata and the design's frozen `version_assets/` snapshots stay, so the PDF can be
-   regenerated (same hybrid path) afterwards
+7. PDFs live in Storage for 1 year (GCS lifecycle rule), or a month when the server builds an
+   interior of `LARGE_PDF_BYTES` (100MB) or more, typically a book of many pictures; *only the
+   PDFs expire* — the metadata and the design's frozen `version_assets/` snapshots stay, so the
+   PDF can be regenerated (same hybrid path) afterwards
 8. Designs can be shared via a secret invite link (adds the recipient as an editor); versions
    are public by id alone — sharing them is just sharing the `/designs/{id}/{version}` URL, no
    token involved. Viewing someone else's version (without edit access) records a
@@ -161,8 +162,9 @@ paper_bible/
   firestore.indexes.json   # designs editor_uids+modified, versions design_id+created
   firebase_storage.rules            # Per-design asset prefixes + create-once version PDFs;
                                     #   no delete anywhere (server-only), no list
-  firebase_storage_lifecycle.json   # Deletes versions/**.pdf (365d), design_cache/ (90d),
-                                    #   errors/ (90d) — applied via gcloud, see deploy_firebase_initial
+  firebase_storage_lifecycle.json   # Deletes versions/**.pdf (365d, or 30d past the customTime
+                                    #   on a large one), design_cache/ (90d), errors/ (90d) —
+                                    #   applied via gcloud, see deploy_firebase_initial
   firebase_test.json       # Emulator config for the test suites only — same rules files, its
                             #   own ports, no import/export (see the Testing section)
   firebase_e2e.json        # Ditto for the Playwright journeys (e2e/), on ports of their own again
@@ -226,6 +228,9 @@ paper_bible/
                             #   site bucket's sourcemaps/ into errors/sourcemaps/ first. See
                             #   "Error reports are prompt-injection input" in Gotchas
     gen_lulu_prices        # Regenerate Lulu's print prices
+    backfill_pdf_records   # Report version PDFs' sizes and pictures, fill in pdf_bytes/
+                            #   image_count on older versions (--write), and move existing large
+                            #   PDFs onto the shorter lifetime (--retention). Dry run by default
     gen_example_images     # Render the example designs' 3D cover pictures, per UI locale (see
                             #   "Example pictures" in Gotchas) — local only, results committed;
                             #   --pages first recounts the examples' pages
@@ -371,6 +376,9 @@ paper_bible/
     src/frame.ts           # frame_image(): painted/torn image framing with sharp (builds and
                             #   server previews), the canvas version's counterpart
     src/share.ts           # Share-token redemption, shared views, keep-own-copy
+    src/retention.ts       # pdf_retention(): a version PDF's lifetime by its size
+    scripts/               # One-off admin scripts on the developer's gcloud credentials (not
+                            #   in the Lambda image: tsconfig.build.json compiles src/ only)
     src/assets.ts          # Asset path collection, copying, sweeping + reconcile/touch
     src/designs.ts         # Design lifecycle: delete design/version, duplicate design
     src/batch.ts           # ChunkedBatch (shared by merge + design deletion)
@@ -450,6 +458,9 @@ versions/{version_id}         # immutable once created, publicly readable by id 
                                #   so a fallback never restarts the clock (attempt_started())
     status: pending|available|failed, pages, error|null, error_id|null
     blueprint (frozen), pdf_path, pdf_expires
+    pdf_bytes|null, image_count   # interior PDF size and pictures placed, so large or
+                               #   image-heavy books can be found later (null/absent on versions
+                               #   older than the fields: .bin/backfill_pdf_records fills them)
     cover_status: available|failed|pending|null, cover_render_version|null  # bookcover RENDER_VERSION
                                #   pending = a published interior whose cover the browser couldn't
                                #   render, handed to /api/compile with cover_only
@@ -502,8 +513,9 @@ version_assets/{design_id}/{hash}.{ext}   # frozen snapshots shared by every ver
                                           #   never change what a published version renders
 design_cache/{design_id}/preview_{id}.json  # server previews (gzipped {pages, covers} of
                                           #   SVGs), by the server, swept at 90d
-versions/{version_id}/doc.pdf, cover.pdf  # rendered output only — swept at 365d, then
-                                          #   regenerated from the frozen blueprint + snapshots
+versions/{version_id}/doc.pdf, cover.pdf  # rendered output only — swept at 365d (30d for a
+                                          #   large one, see LARGE_PDF_BYTES), then regenerated
+                                          #   from the frozen blueprint + snapshots
 errors/{fingerprint}/{id}.json            # error reports, swept at 90d
 ```
 
@@ -759,8 +771,13 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   edits. It also skips anything created in the last 10 minutes — an upload lands before the
   debounced doc write that names it, and a concurrent reconcile in that gap would otherwise
   delete a file the doc simply doesn't mention yet
-- **PDF_LIFETIME_MS** (client `versions.ts`, server `compile.ts`/`share.ts`) must match
-  `firebase_storage_lifecycle.json` (365 days)
+- **PDF_LIFETIME_MS and LARGE_PDF_LIFETIME_MS** (`typst/src/consts.ts`) must match
+  `firebase_storage_lifecycle.json`'s `.pdf` rules (365 days by age, 30 by
+  `daysSinceCustomTime`). The shorter one is applied by stamping `customTime` on both of a
+  version's PDFs, which only the server can do (`pdf_retention()` in `server/src/retention.ts`;
+  the client Storage SDK has no such field), so a browser-built PDF always keeps the year, and
+  a large PDF the browser adopts (`adopt_pending_pdf()`) was the server's and is given the
+  month. The Storage emulator drops `customTime`, so tests read it off the `save()` call
 - **A copy of a version yields two blueprints, not one** — the new *version* points at
   `version_assets/`, the new *design* at `design_assets/`, both under the new design's id
   (`repath_assets` in server/src/assets.ts; `version_assets.ts` client-side). And copy only

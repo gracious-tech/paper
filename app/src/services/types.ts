@@ -72,6 +72,8 @@ export interface Version extends WizardState {
     pages:number|null
     pdf_path:string
     pdf_expires:Date|null  // null until first generated
+    pdf_bytes:number|null  // interior PDF's size, null until first generated (or never recorded)
+    image_count:number|null  // interior pictures placed, null on versions older than the field
     copied_from:string|null  // Source version id if this is a kept copy
     custom_fonts:{family:string, style:'serif'|'sans', files:string[]}[]  // Snapshot paths
     save_token:string  // Copied from the parent design's save_token at freeze time

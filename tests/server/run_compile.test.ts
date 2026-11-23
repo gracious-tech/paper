@@ -17,11 +17,12 @@ import path from 'node:path'
 import {PDFDocument} from 'pdf-lib'
 import {describe, it, expect, beforeEach, afterEach, vi} from 'vitest'
 
-import {PDF_LIFETIME_MS} from 'paper-bible-typst'
+import {PDF_LIFETIME_MS, LARGE_PDF_BYTES, LARGE_PDF_LIFETIME_MS} from 'paper-bible-typst'
 import {compile_pdf_from_blueprint} from 'paper-bible-typst-node'
 import {generate as generate_cover, build_schema} from 'bookcover-node'
 
 import {handle_compile, run_compile} from '../../server/src/compile.ts'
+import {pdf_retention} from '../../server/src/retention.ts'
 import {claim_compile_lock} from '../../server/src/quota.ts'
 import {config} from '../../server/src/config.ts'
 import {shared_content} from '../../server/src/content.ts'
@@ -41,6 +42,12 @@ vi.mock('paper-bible-typst-node', async original => ({
     ...await original<typeof import('paper-bible-typst-node')>(),
     compile_pdf_from_blueprint: vi.fn(),
 }))
+// The real retention, spied on so a test can have a small PDF treated as a large one (a real
+// 100MB PDF would only slow the suite down)
+vi.mock('../../server/src/retention.ts', async original => {
+    const actual = await original<typeof import('../../server/src/retention.ts')>()
+    return {...actual, pdf_retention: vi.fn(actual.pdf_retention)}
+})
 vi.mock('bookcover-node', async original => ({
     ...await original<typeof import('bookcover-node')>(),
     generate: vi.fn(),
@@ -64,6 +71,9 @@ vi.mock('@aws-sdk/client-lambda', () => ({
 
 const compile_mock = vi.mocked(compile_pdf_from_blueprint)
 const cover_mock = vi.mocked(generate_cover)
+const retention_mock = vi.mocked(pdf_retention)
+const real_retention = (await vi.importActual<typeof import('../../server/src/retention.ts')>(
+    '../../server/src/retention.ts')).pdf_retention
 
 // A PNG's signature, enough for sniff_image_mime() to name a background by what it really is
 const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
@@ -203,6 +213,10 @@ describe('run_compile', () => {
         const [metadata] = await file.getMetadata()
         expect(metadata.contentType).toBe('application/pdf')
         expect(metadata.contentDisposition).toBe('inline')
+        // A normal-sized PDF is left to the age rule, and its size recorded
+        expect(metadata.customTime).toBeUndefined()
+        expect(doc['pdf_bytes']).toBe(bytes.length)
+        expect(doc['image_count']).toBe(0)
 
         // The design's summary follows its latest version, and the user can compile again
         expect(await design(design_id)).toMatchObject(
@@ -229,7 +243,53 @@ describe('run_compile', () => {
         await expect.poll(() => compile_stats(id)).toHaveLength(1)
         expect((await compile_stats(id))[0]).toMatchObject({design_id, owner: OWNER,
             engine: 'server', ok: true, pages: 3, estimated_pages: 40, user_agent: 'test-agent',
-            gutter_auto: false})
+            gutter_auto: false, image_count: 0})
+        expect((await compile_stats(id))[0]?.['pdf_bytes']).toBeGreaterThan(0)
+    })
+
+    it('counts every interior picture placed, a repeated one each time', async () => {
+        const image = {source: 'url', url: 'https://images.example/a.jpg', original: null}
+        const {id} = await make_pending({version: {blueprint: {content: [
+            {type: 'passage', image},
+            {type: 'passage', image: null},
+            {type: 'picture_story', slides: [{image}, {image: null},
+                {image: {...image, url: 'https://images.example/b.jpg'}}]},
+        ]}}})
+        await run_compile(job(id))
+
+        expect((await version(id))['image_count']).toBe(3)
+        await expect.poll(async () => (await compile_stats(id))[0]?.['image_count']).toBe(3)
+    })
+
+    it('gives a large PDF and its cover the shorter lifetime, marked for the bucket rule',
+            async () => {
+        retention_mock.mockImplementationOnce(
+            (_bytes:number, now?:number) => real_retention(LARGE_PDF_BYTES, now))
+        const {id} = await make_pending({version: {blueprint: with_cover(null)}})
+        // Read off the saves themselves: the Storage emulator drops customTime
+        const saved:Record<string, string|undefined> = {}
+        const real_file = admin_bucket.file.bind(admin_bucket)
+        const file_spy = vi.spyOn(admin_bucket, 'file').mockImplementation((name, options) => {
+            const file = real_file(name, options)
+            const real_save = file.save.bind(file)
+            file.save = (async (data:Buffer, save_options?:{metadata?:{customTime?:string}}) => {
+                saved[name] = save_options?.metadata?.customTime
+                return await real_save(data, save_options)
+            }) as typeof file.save
+            return file
+        })
+        try {
+            await run_compile(job(id))
+        } finally {
+            file_spy.mockRestore()
+        }
+
+        const doc = await version(id)
+        const expires = (doc['pdf_expires'] as {toMillis():number}).toMillis()
+        expect(Math.abs(expires - (Date.now() + LARGE_PDF_LIFETIME_MS))).toBeLessThan(60_000)
+        // Both PDFs carry the same mark, so the rule deletes them together
+        expect(saved[`versions/${id}/doc.pdf`]).toBeTruthy()
+        expect(saved[`versions/${id}/cover.pdf`]).toBe(saved[`versions/${id}/doc.pdf`])
     })
 
     it('still publishes when the telemetry row can\'t be written', async () => {

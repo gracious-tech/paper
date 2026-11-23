@@ -229,6 +229,8 @@ function version_from_doc(id:string, data:DocumentData):Version{
         pages: (data['pages'] ?? null) as number|null,
         pdf_path: data['pdf_path'] as string,
         pdf_expires: ((data['pdf_expires'] ?? null) as Timestamp|null)?.toDate() ?? null,
+        pdf_bytes: (data['pdf_bytes'] ?? null) as number|null,
+        image_count: (data['image_count'] ?? null) as number|null,
         copied_from: (data['copied_from'] ?? null) as string|null,
         custom_fonts: (data['custom_fonts'] ?? []) as Version['custom_fonts'],
         save_token: data['save_token'] as string,

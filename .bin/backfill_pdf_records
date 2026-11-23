@@ -1,0 +1,6 @@
+#!/bin/bash
+# Report version PDFs' sizes and pictures, and fill in pdf_bytes/image_count on older versions —
+# see server/scripts/backfill_pdf_records.ts. Dry run unless given --write (plus --retention to
+# move existing large PDFs onto the shorter lifetime)
+cd "$(dirname "$(dirname "$0")")"
+node "server/scripts/backfill_pdf_records.ts" "$@"
