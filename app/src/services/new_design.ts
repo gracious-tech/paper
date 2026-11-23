@@ -242,6 +242,8 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
         running_headings: false,
         running_position: 'footer',
         show_markings: false,
+        font_size: 12,
+        show_headings_size: 1.2,
     }},
 ]
 
@@ -740,7 +742,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         // Each pictured section then opens like a story, under a centred heading with room
         // around it
         blueprint.show_headings_align = 'center'
-        blueprint.spacing = 'spacious'
+        blueprint.spacing = 'relaxed'
     } else if (draft.book_mode === 'passages'){
         blueprint.content = draft.passages
             .filter((passage):passage is DraftPassage & {book:string} => passage.book !== null)

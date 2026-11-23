@@ -376,7 +376,9 @@ describe('illustrated Bibles', () => {
         // A section the user titles gets a title page too
         expect(blueprint.passage_title).toBe('titlepage')
         // and each section opens like a story, under a centred heading with room around it
-        expect([blueprint.show_headings_align, blueprint.spacing]).toEqual(['center', 'spacious'])
+        expect([blueprint.show_headings_align, blueprint.spacing]).toEqual(['center', 'relaxed'])
+        // in larger text than the default, under headings larger still
+        expect([blueprint.font_size, blueprint.show_headings_size]).toEqual([12, 1.2])
     })
 
     it('gives a single book no contents page, its chapters opening on title pages', async () => {
