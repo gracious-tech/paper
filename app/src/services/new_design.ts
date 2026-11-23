@@ -197,14 +197,15 @@ export function get_default_draft():NewDesignDraft{
 
 // The design-type presets: only the fields that differ from the blank default blueprint, so a
 // type is a starting point the user can still edit field by field afterwards. Choosing two
-// translations (which sets them side by side) adjusts any type further, see TWO_TRANSLATIONS.
-// `image` names the type's picture (see type_preset_image());
+// translations (which sets them side by side) adjusts any type further, see TWO_TRANSLATIONS,
+// then by the type's own `diff_two` if it has one. `image` names the type's picture (see type_preset_image());
 // picture_story's is an illustration with no text, so it has no per-locale renders, and
 // illustrated has none at all, since it shows its picture styles' own pictures instead. An
 // illustrated Bible opens each book on a title page, then gives each section a page of its own
 // headed by its picture (see illustrated_book_content). Both picture types frame their title
 // pages in Signal. A picture story's title pages always start on the left
-export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blueprint>}[] = [
+export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blueprint>,
+        diff_two?:Partial<Blueprint>}[] = [
     {id: 'regular', image: 'standard', diff: {}},
     {id: 'reading', image: 'reading', diff: {
         columns: false,
@@ -244,6 +245,9 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
         show_markings: false,
         font_size: 12,
         show_headings_size: 1.2,
+    }, diff_two: {
+        // Starting larger, two translations shrink it less far than other types
+        font_size: 10,
     }},
 ]
 
@@ -263,11 +267,12 @@ const TWO_TRANSLATIONS:Partial<Blueprint> = {
 // build_new_blueprint()
 function preset_blueprint(draft:NewDesignDraft):Blueprint{
     const blueprint = get_default_blueprint()
-    Object.assign(blueprint, TYPE_PRESETS.find(preset => preset.id === draft.type)?.diff ?? {})
+    const preset = TYPE_PRESETS.find(preset => preset.id === draft.type)
+    Object.assign(blueprint, preset?.diff ?? {})
     blueprint.bibles = draft.bibles.length ? [...draft.bibles] as [string, ...string[]]
         : [wizard_default_bible(draft.type)]
     if (blueprint.bibles.filter(id => id).length > 1){
-        Object.assign(blueprint, TWO_TRANSLATIONS)
+        Object.assign(blueprint, TWO_TRANSLATIONS, preset?.diff_two ?? {})
     }
     return blueprint
 }

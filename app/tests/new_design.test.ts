@@ -280,6 +280,12 @@ describe('two translations', () => {
         expect([regular.show_headings_align, regular.spacing]).toEqual(['start', 'normal'])
     })
 
+    it('shrink an illustrated Bible\'s larger text less far', async () => {
+        const blueprint = await build_new_blueprint(draft({type: 'illustrated',
+            illustration_style: 'sweetpub', books: ['mat'], bibles: ['eng_bsb', 'spa_rvr']}))
+        expect([blueprint.font_size, blueprint.line_height]).toEqual([10, 1.2])
+    })
+
     it('count only translations actually chosen', async () => {
         const blueprint = await build_new_blueprint(draft({book_mode: 'passages',
             passages: [line('l1', 'jhn')], bibles: ['eng_bsb', '']}))
