@@ -533,7 +533,7 @@
   "options.style.spacing_normal": "보통",
   "options.style.spacing_relaxed": "약간 넓게",
   "options.style.spacing_spacious": "넓게",
-  "options.style.story_min_font_size": "그림 이야기의 최소 글꼴 크기",
+  "options.style.story_min_font_size": "그림 이야기 최소 크기",
   "options.style.story_min_font_size_note": "글이 많은 슬라이드는 들어가도록 더 작아질 수 있습니다.",
   "options.style.text_font": "본문 글꼴",
   "page_suggestions.align_paragraph": "번역본을 절 대신 단락 단위로 정렬하기",

@@ -533,7 +533,7 @@
   "options.style.spacing_normal": "सामान्य",
   "options.style.spacing_relaxed": "आरामदायक",
   "options.style.spacing_spacious": "खुला-खुला",
-  "options.style.story_min_font_size": "चित्र कहानियों के लिए सबसे छोटा फ़ॉन्ट आकार",
+  "options.style.story_min_font_size": "चित्र कहानियों का न्यूनतम आकार",
   "options.style.story_min_font_size_note": "ज़्यादा पाठ वाली स्लाइडें फिर भी समाने के लिए और छोटी हो सकती हैं।",
   "options.style.text_font": "टेक्स्ट का फ़ॉन्ट",
   "page_suggestions.align_paragraph": "अनुवादों को पद के बजाय अनुच्छेद के अनुसार संरेखित करें",

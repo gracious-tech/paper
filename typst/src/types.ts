@@ -538,8 +538,9 @@ export interface Blueprint {
     // Picture stories only: alternate which side the image appears on per slide, rather than
     // always the same side ('single': top; 'grid': left)
     story_alternate:boolean
-    // Picture stories only: the size (pt) a slide's text is raised to when the story-wide fitted
-    // size (set by the slide with the most text) is smaller, unless that slide can't fit it
+    // Picture stories only: the size (pt) a slide's text is raised to when the fitted size every
+    // picture story shares (set by the slide with the most text) is smaller, unless that slide
+    // can't fit it
     story_min_font_size:number
 
     // Title pages (global — applies uniformly to every title page in the document: standalone

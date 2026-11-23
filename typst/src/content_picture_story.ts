@@ -30,7 +30,7 @@ const FIT_TARGET_RATIO_GRID = 0.8
 const FIT_MAX_SIZE_RATIO = 3
 const FIT_MIN_SIZE_RATIO = 0.35
 const FIT_ITERATIONS = 8
-// The share of its box a slide's text may fill when the story's minimum size pushes it past its
+// The share of its box a slide's text may fill when the stories' minimum size pushes it past its
 // own fit (FIT_TARGET_RATIO_*): nearly all of it, short of the clip: true edge
 const FIT_HARD_RATIO = 0.95
 // Horizontal slack reserved on each side of the wrapped text (as a fraction of the fitted font
@@ -38,11 +38,8 @@ const FIT_HARD_RATIO = 0.95
 const FIT_GUTTER_EM = 0.12
 
 
-// The story-wide fitted text size: its shared Typst state key, and the user's floor on it (pt)
-interface StoryFit {
-    key:string
-    min_size:number
-}
+// The Typst state key of the fitted text size every picture story in the document shares
+const STORY_FIT_KEY = 'pb-story-fit'
 
 
 // Generate Typst markup for a picture story. Each slide pairs an optional image with an optional
@@ -54,29 +51,27 @@ interface StoryFit {
 // (dynamically fit) font size rather than the normal (fixed) body font size — see gen_fit_body.
 // font_size/font_text2/font_size2/font_fallbacks2 are the normal-text baselines a slide's body is
 // scaled from/relative to — font_text2/font_size2 only matter when a slide has a second
-// translation, as does locale2 (its own language/direction, see gen_locale_args). Every slide in
-// the story shares one Typst state key (see gen_fit_body) so they all end up rendered at the same
-// font size — a fresh random key per call keeps multiple picture-story items in the same document
-// from sharing state with each other. min_size (pt) is a floor on that shared size, short of
-// overflowing a slide (see Blueprint.story_min_font_size)
+// translation, as does locale2 (its own language/direction, see gen_locale_args). Every slide of
+// every picture story in the document shares one Typst state key (STORY_FIT_KEY, see
+// gen_fit_body), so they all end up rendered at the same font size. min_size (pt) is a floor on
+// that shared size, short of overflowing a slide (see Blueprint.story_min_font_size)
 export function gen_picture_story(
     story:TypstPictureStory, page:PageConfig, image_style:ImageStyle,
     story_layout:'single'|'grid', story_alternate:boolean, line_height:number, font_size:string,
     font_text2:string, font_size2:string, font_fallbacks2:string[], locale2:string,
     min_size:number,
 ):string {
-    const story_fit:StoryFit = {key: `story-fit-${crypto.randomUUID()}`, min_size}
     if (story_layout === 'grid') {
         return gen_grid_pages(
             story.slides, page, image_style, story_alternate, line_height, font_size, font_text2,
-            font_size2, font_fallbacks2, locale2, story_fit)
+            font_size2, font_fallbacks2, locale2, min_size)
     }
     // Each slide is its own page; separate them with hard page breaks. Not alternating always
     // places the image on top; alternating flips it per slide (even = top, odd = bottom)
     return story.slides
         .map((slide, i) => gen_slide(
             slide, page, image_style, story_alternate && i % 2 !== 0 ? 'bottom' : 'top',
-            line_height, font_size, font_text2, font_size2, font_fallbacks2, locale2, story_fit))
+            line_height, font_size, font_text2, font_size2, font_fallbacks2, locale2, min_size))
         .join('\n\n#pagebreak()\n\n')
 }
 
@@ -92,9 +87,9 @@ export function gen_picture_story(
 // the box rather than just assumed — a normal-length verse can need to shrink below the normal
 // body size to hit the target in a tight box (a grid cell, say).
 //
-// That locally-fitting size is folded into story_fit.key's shared state (the running minimum
-// across every slide in the story — see gen_picture_story), so every slide aims for the size of
-// the one with the most text. That shared size is raised to story_fit.min_size when below it,
+// That locally-fitting size is folded into STORY_FIT_KEY's shared state (the running minimum
+// across every slide of every picture story — see gen_picture_story), so every slide aims for the
+// size of the one with the most text. That shared size is raised to min_size when below it,
 // but a slide never goes past what fits it: raised past its own fit, it's searched again for the
 // largest size within FIT_HARD_RATIO of its box (from its own fit, which is known to fit, up to
 // the raised size). So the slides with the most text can be smaller than the minimum, never
@@ -103,7 +98,7 @@ export function gen_picture_story(
 // flow is for a single-layout text-only page, whose box is the whole page: its text is never
 // below the normal font_size (as before it was fitted), and when it doesn't fit at that size it
 // flows onto further pages at it, so its page count is the same as unfitted text's. Such a page
-// adds at least font_size to the shared size, so one long text page can't shrink the story.
+// adds at least font_size to the shared size, so one long text page can't shrink the stories.
 //
 // When body2 is given it's scaled and stacked together with body (sharing one search), scaled by
 // the same ratio the user's font_size2/font_size settings already express, so the two
@@ -112,7 +107,7 @@ export function gen_picture_story(
 function gen_fit_body(
     body:string, body2:string|null, line_height:number, font_size:string, font_size2:string,
     font_text2:string, font_fallbacks2:string[], locale2:string, avail_w:string,
-    avail_h:string, story_fit:StoryFit, target_ratio:number, flow = false,
+    avail_h:string, min_size:number, target_ratio:number, flow = false,
 ):string {
     const normal_size = parse_unit(font_size).num
     const max_size = normal_size * FIT_MAX_SIZE_RATIO
@@ -160,9 +155,9 @@ ${body}
         lo
     }
     let own = largest(${search_floor}pt, ${max_size}pt, avail_h * ${target_ratio})
-    let story_size = state("${story_fit.key}", ${max_size}pt)
+    let story_size = state("${STORY_FIT_KEY}", ${max_size}pt)
     story_size.update(old => calc.min(old, ${contribution}))
-    let want = calc.max(story_size.final(), ${story_fit.min_size}pt)
+    let want = calc.max(story_size.final(), ${min_size}pt)
     let hard_h = avail_h * ${FIT_HARD_RATIO}
     let size = if want <= own or fits(want, hard_h) { want } else { largest(own, want, hard_h) }
     ${output}
@@ -177,7 +172,7 @@ ${body}
 function gen_slide(
     slide:TypstPictureStorySlide, page:PageConfig, image_style:ImageStyle,
     image_position:'top'|'bottom', line_height:number, font_size:string, font_text2:string,
-    font_size2:string, font_fallbacks2:string[], locale2:string, story_fit:StoryFit,
+    font_size2:string, font_fallbacks2:string[], locale2:string, min_size:number,
 ):string {
     // Half the trim's height (where a borderless half image ends)
     const page_h = parse_unit(page.height)
@@ -197,7 +192,7 @@ function gen_slide(
         }
         return `#${gen_fit_body(
             slide.body, slide.body2, line_height, font_size, font_size2, font_text2,
-            font_fallbacks2, locale2, content_w, content_h, story_fit, FIT_TARGET_RATIO_SINGLE,
+            font_fallbacks2, locale2, content_w, content_h, min_size, FIT_TARGET_RATIO_SINGLE,
             true)}`
     }
 
@@ -223,7 +218,7 @@ function gen_slide(
         content_h)
     const fit = gen_fit_body(
         slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
-        locale2, content_w, 'text_h', story_fit, FIT_TARGET_RATIO_SINGLE)
+        locale2, content_w, 'text_h', min_size, FIT_TARGET_RATIO_SINGLE)
     return `${reserve}
 #context {
     let img_h = pb-image-height("${filename}", ${image_w}, ${max_h})
@@ -279,7 +274,7 @@ function gen_full_image(
 function gen_grid_pages(
     slides:TypstPictureStorySlide[], page:PageConfig, image_style:ImageStyle,
     story_alternate:boolean, line_height:number, font_size:string, font_text2:string,
-    font_size2:string, font_fallbacks2:string[], locale2:string, story_fit:StoryFit,
+    font_size2:string, font_fallbacks2:string[], locale2:string, min_size:number,
 ):string {
     const content_w = `(${page.width}) - (${page.margin_left}) - (${page.margin_right})`
     const content_h = `${page.height} - ${page.margin_top} - ${page.margin_bottom}`
@@ -295,7 +290,7 @@ function gen_grid_pages(
             const image_left = !story_alternate || (start + row) % 2 === 0
             return gen_grid_row(
                 slide, row, image_left, page, image_style, cell_w, cell_h, content_w, line_height,
-                font_size, font_text2, font_size2, font_fallbacks2, locale2, story_fit)
+                font_size, font_text2, font_size2, font_fallbacks2, locale2, min_size)
         })
         pages.push(`${reserve}\n${rows.join('\n')}`)
     }
@@ -309,7 +304,7 @@ function gen_grid_row(
     slide:TypstPictureStorySlide, row:number, image_left:boolean, page:PageConfig,
     image_style:ImageStyle, cell_w:string, cell_h:string, content_w:string,
     line_height:number, font_size:string, font_text2:string, font_size2:string,
-    font_fallbacks2:string[], locale2:string, story_fit:StoryFit,
+    font_fallbacks2:string[], locale2:string, min_size:number,
 ):string {
     const dy = `(${cell_h}) * ${row}`
     const is_top = row === 0
@@ -323,7 +318,7 @@ function gen_grid_row(
         }
         const fit = gen_fit_body(
             slide.body, slide.body2, line_height, font_size, font_size2, font_text2,
-            font_fallbacks2, locale2, content_w, cell_h, story_fit, FIT_TARGET_RATIO_GRID)
+            font_fallbacks2, locale2, content_w, cell_h, min_size, FIT_TARGET_RATIO_GRID)
         return gen_grid_text_place('0pt', dy, content_w, cell_h, '0pt', fit)
     }
 
@@ -350,7 +345,7 @@ function gen_grid_row(
     const text_w = `(${cell_w}) - (${inset_side})`
     const fit = gen_fit_body(
         slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
-        locale2, text_w, cell_h, story_fit, FIT_TARGET_RATIO_GRID)
+        locale2, text_w, cell_h, min_size, FIT_TARGET_RATIO_GRID)
     const text_place = gen_grid_text_place(text_dx, dy, cell_w, cell_h, text_inset, fit)
     return `${image_place}\n${text_place}`
 }

@@ -533,7 +533,7 @@
   "options.style.spacing_normal": "Обычные",
   "options.style.spacing_relaxed": "Свободные",
   "options.style.spacing_spacious": "Просторные",
-  "options.style.story_min_font_size": "Минимальный размер шрифта в историях в картинках",
+  "options.style.story_min_font_size": "Мин. размер в историях в картинках",
   "options.style.story_min_font_size_note": "Слайды с большим количеством текста всё равно могут уменьшиться, чтобы всё поместилось.",
   "options.style.text_font": "Шрифт текста",
   "page_suggestions.align_paragraph": "Выравнивать переводы по абзацам, а не по стихам",

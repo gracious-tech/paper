@@ -533,7 +533,7 @@
   "options.style.spacing_normal": "Normal",
   "options.style.spacing_relaxed": "Confortável",
   "options.style.spacing_spacious": "Amplo",
-  "options.style.story_min_font_size": "Tamanho mínimo da fonte nas histórias ilustradas",
+  "options.style.story_min_font_size": "Tamanho mín. nas histórias ilustradas",
   "options.style.story_min_font_size_note": "Slides com muito texto ainda podem ficar menores para caber.",
   "options.style.text_font": "Fonte do texto",
   "page_suggestions.align_paragraph": "Alinhar as traduções por parágrafo em vez de versículo",

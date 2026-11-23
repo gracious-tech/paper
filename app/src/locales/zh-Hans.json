@@ -533,7 +533,7 @@
   "options.style.spacing_normal": "标准",
   "options.style.spacing_relaxed": "舒适",
   "options.style.spacing_spacious": "宽松",
-  "options.style.story_min_font_size": "图画故事的最小字号",
+  "options.style.story_min_font_size": "图画故事的最小尺寸",
   "options.style.story_min_font_size_note": "文字较多的幻灯片仍可能缩得更小以容纳全部文字。",
   "options.style.text_font": "正文字体",
   "page_suggestions.align_paragraph": "按段落而非经节对齐译本",

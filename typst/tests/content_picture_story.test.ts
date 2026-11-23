@@ -289,15 +289,16 @@ describe('body fitting', () => {
     it('shares one state key across every slide, so they all render at one size', () => {
         const slides = [image_slide('a.jpg', 'Short'), image_slide('b.jpg', 'Much longer body')]
         const out = gen(make_story({slides}))
-        const keys = [...out.matchAll(/state\("(story-fit-[^"]+)"/g)].map(m => m[1])
+        const keys = [...out.matchAll(/state\("([^"]+)"/g)].map(m => m[1])
         expect(keys).toHaveLength(2)
         expect(new Set(keys).size).toBe(1)
     })
 
-    it('gives each story its own key so two stories never share a size', () => {
-        const key_of = (source:string) => source.match(/state\("(story-fit-[^"]+)"/)![1]
-        expect(key_of(gen(make_story({slides: [image_slide('a.jpg')]}))))
-            .not.toBe(key_of(gen(make_story({slides: [image_slide('a.jpg')]}))))
+    it('shares that key across stories, so the whole document reads at one size', () => {
+        const key_of = (source:string) => source.match(/state\("([^"]+)"/)?.[1]
+        const a = key_of(gen(make_story({slides: [image_slide('a.jpg', 'Short')]})))
+        expect(a).toBeDefined()
+        expect(a).toBe(key_of(gen(make_story({slides: [image_slide('b.jpg', 'Longer body')]}))))
     })
 
     it('aims for the story-wide minimum, not each slide\'s own fit', () => {

@@ -533,7 +533,7 @@
   "options.style.spacing_normal": "Normal",
   "options.style.spacing_relaxed": "Longgar",
   "options.style.spacing_spacious": "Lega",
-  "options.style.story_min_font_size": "Ukuran font terkecil untuk cerita bergambar",
+  "options.style.story_min_font_size": "Ukuran min. cerita bergambar",
   "options.style.story_min_font_size_note": "Slide yang teksnya banyak masih bisa mengecil agar muat.",
   "options.style.text_font": "Font untuk teks",
   "page_suggestions.align_paragraph": "Sejajarkan terjemahan per paragraf, bukan per ayat",

@@ -533,7 +533,7 @@
   "options.style.spacing_normal": "Normal",
   "options.style.spacing_relaxed": "Confortable",
   "options.style.spacing_spacious": "Aéré",
-  "options.style.story_min_font_size": "Taille de police minimale des histoires illustrées",
+  "options.style.story_min_font_size": "Taille min. des histoires illustrées",
   "options.style.story_min_font_size_note": "Les diapositives très chargées en texte peuvent encore être réduites pour tenir.",
   "options.style.text_font": "Police du texte",
   "page_suggestions.align_paragraph": "Aligner les traductions par paragraphe plutôt que par verset",

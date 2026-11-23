@@ -533,7 +533,7 @@
   "options.style.spacing_normal": "Normal",
   "options.style.spacing_relaxed": "Holgado",
   "options.style.spacing_spacious": "Amplio",
-  "options.style.story_min_font_size": "Tamaño de letra mínimo para historias ilustradas",
+  "options.style.story_min_font_size": "Tamaño mín. para historias ilustradas",
   "options.style.story_min_font_size_note": "Las diapositivas con mucho texto aún pueden reducirse para que quepa.",
   "options.style.text_font": "Fuente del texto",
   "page_suggestions.align_paragraph": "Alinear las traducciones por párrafo en lugar de por versículo",

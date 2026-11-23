@@ -533,7 +533,7 @@
   "options.style.spacing_normal": "Normal",
   "options.style.spacing_relaxed": "Locker",
   "options.style.spacing_spacious": "Großzügig",
-  "options.style.story_min_font_size": "Mindestschriftgröße für Bildergeschichten",
+  "options.style.story_min_font_size": "Mindestgröße für Bildergeschichten",
   "options.style.story_min_font_size_note": "Folien mit viel Text können trotzdem kleiner werden, damit alles passt.",
   "options.style.text_font": "Schriftart für den Text",
   "page_suggestions.align_paragraph": "Übersetzungen nach Absätzen statt nach Versen ausrichten",
