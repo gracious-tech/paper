@@ -319,6 +319,7 @@ export function generate_typst_facing(
         gen_locale_args(typography.lang2, typography.dir2), typography.line_height,
         typography.line_height2,
         gutter,
+        request.features.show_chapters ? request.features.show_chapters_style : 'none',
         request.features.show_chapters_first, typography.poetry_outdent))
     return parts.join('\n\n')
 }

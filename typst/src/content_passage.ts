@@ -251,7 +251,7 @@ export function gen_passage_facing(
     passage:TypstPassage, page:PageConfig, image_style:ImageStyle,
     font_size:string, font_text2:string, font_headings2:string, font_size2:string,
     font_fallbacks2:string[], locale2:string, line_height:number, line_height2:number,
-    gutter:string, chapter_first:boolean, poetry_outdent:boolean,
+    gutter:string, chapter_style:ChapterStyle, chapter_first:boolean, poetry_outdent:boolean,
 ):string {
     const parts:string[] = []
 
@@ -293,10 +293,13 @@ export function gen_passage_facing(
     // Same scoped block as gen_passage, with the facing gutter.
     // Chapter markers stay per-translation here: each half is split into its own physical page,
     // so a full-width divider would be cut in two and the second half's margin numeral lands in
-    // a real inside margin — both already correct without the columns-layout adjustment.
+    // a real inside margin — both already correct without the columns-layout adjustment. Only
+    // the inline styles go through it, as each translation's number has to be moved onto its
+    // own first verse (their #ch draws nothing; see inline_chapter_numbers)
+    const grid_style = is_inline_style(chapter_style) ? chapter_style : 'none'
     const inner = gen_passage_inner(passage, true, font_size, font_text2, font_headings2,
         font_size2, font_fallbacks2, locale2, line_height, line_height2, gutter,
-        'none', chapter_first, poetry_outdent)
+        grid_style, chapter_first, poetry_outdent)
     parts.push(`#[
 ${inner}
 ]`)

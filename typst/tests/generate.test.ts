@@ -357,6 +357,23 @@ describe('generate_typst_facing', () => {
         expect(result).toContain('column-gutter: 2 * 10mm')
     })
 
+    // An inline style's #ch draws nothing, so each translation's number has to be moved onto its
+    // own first verse; the other styles' markers draw themselves on each half
+    it('opens each translation\'s chapter with its inline number', () => {
+        const request = make_request({features: {...facing_request().features,
+            show_chapters: true, show_chapters_style: 'inline'}})
+        const result = generate_typst_facing(request, {...facing_passage(),
+            bibles: [{content: '#ch(2)\n\n#vn(1)NIV content'},
+                {content: '#ch(2)\n\n#vn(1)ESV content'}]})
+        expect(result.match(/#ch_inline\(2\)/g)).toHaveLength(2)
+        const divider = generate_typst_facing(make_request({features: {
+            ...facing_request().features, show_chapters: true, show_chapters_style: 'divider'}}),
+            {...facing_passage(), bibles: [{content: '#ch(2)\n\n#vn(1)NIV content'},
+                {content: '#ch(2)\n\n#vn(1)ESV content'}]})
+        expect(divider.match(/#ch\(2, opening: true\)/g)).toHaveLength(2)
+        expect(divider).not.toContain('#ch_divider(2)')
+    })
+
     // A `#` is invalid in code, so the image must enter the grid as a bare expression
     it('repeats an in-flow passage image on both halves as plain grid cells', () => {
         const image = {filename: 'passage_img.jpg', bytes: new Uint8Array([1, 2, 3])}
