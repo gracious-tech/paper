@@ -23,7 +23,7 @@ import type {TypstCustomPage} from './types.js'
 //    resolves against the heading's already-scaled size, so `1.4em` would compound on top of the
 //    very default it means to replace (Typst's level-1 default of 14pt would land at 19.6pt)
 //  * spacing — the gaps around a heading follow the document's spacing (TypographyConfig.spacing),
-//    weighted towards the gap below (see heading_spacing)
+//    though compact leaves the gap below at normal (see heading_spacing)
 // Applied inside a scope in both paths below, so they can't leak into the rest of the document.
 // Blanket rules come first (they cover every level), then the per-level sizes that override them
 function gen_prose_rules(font_size:string, spacing:number):string {

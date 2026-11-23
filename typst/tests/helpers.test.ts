@@ -329,11 +329,9 @@ describe('heading_spacing', () => {
         expect(heading_spacing(SPACING_SCALE.normal)).toEqual({above: 1, below: 1})
     })
 
-    it('widens the gap below faster than the gap above', () => {
+    it('widens both gaps in proportion to a roomier spacing', () => {
         for (const scale of [SPACING_SCALE.relaxed, SPACING_SCALE.spacious]) {
-            const {above, below} = heading_spacing(scale)
-            expect(below - 1).toBeGreaterThan(above - 1)
-            expect(above).toBeGreaterThan(1)
+            expect(heading_spacing(scale)).toEqual({above: scale, below: scale})
         }
     })
 
@@ -341,12 +339,5 @@ describe('heading_spacing', () => {
         const {above, below} = heading_spacing(SPACING_SCALE.compact)
         expect(above).toBeLessThan(1)
         expect(below).toBe(1)
-    })
-
-    it('about doubles the gap below at spacious while the gap above grows by half', () => {
-        const {above, below} = heading_spacing(SPACING_SCALE.spacious)
-        expect(below).toBeCloseTo(2, 1)
-        expect(above).toBeGreaterThan(1.5)
-        expect(above).toBeLessThan(1.75)
     })
 })

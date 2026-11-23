@@ -423,18 +423,21 @@ function gen_passage_inner(
 
 // Heading margins, expressed as fractions of one body line's advance (the `line_height` setting
 // × font size — the same unit the body uses for its own leading/paragraph spacing) so a user's
-// line_height opens up or tightens the space around headings in step with the text. A section
-// heading gets roughly a body line above it and half a line below: more space above than below,
-// so a heading reads as belonging to the text it introduces rather than the text it follows.
+// line_height opens up or tightens the space around headings in step with the text. `before` is
+// the gap above the heading's glyphs; `after` is the whole baseline-to-baseline distance from the
+// heading to its first line of text (Typst's own gap below a heading is zeroed for this — see
+// gen_heading_rules), so at 1 a section heading sits exactly where one more line of the
+// paragraph would. More space above than below, so a heading reads as belonging to the text it
+// introduces rather than the text it follows.
 const HEADING_MARGIN_LINES = {
-    1: {before: 0.91, after: 0.51},
-    2: {before: 1.09, after: 0.49},  // == Section: the common subheading
-    3: {before: 0.54, after: 0.34},
+    1: {before: 0.91, after: 1},
+    2: {before: 1.09, after: 1},  // == Section: the common subheading
+    3: {before: 0.54, after: 0.8},
 }
 // The 'heading' chapter style's "Chapter N" opens a bigger break than any section heading, so it
 // gets the most space above. With only a title's margin it sat as far from the previous chapter's
 // last line as from its own text, reading as a stanza break rather than a new chapter
-const CHAPTER_HEADING_MARGIN_LINES = {before: 1.5, after: 0.51}
+const CHAPTER_HEADING_MARGIN_LINES = {before: 1.5, after: 1}
 // The values above are calibrated against this heading-size multiplier (the Blueprint
 // show_headings_size default) — both the gap above and the gap below a heading are scaled by
 // headings_size / this, so the space around a heading grows and shrinks with the user's heading
@@ -468,8 +471,8 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     // A vertical gap around a heading: `lines` body-line advances, scaled by the user's
     // heading-size multiplier (relative to HEADING_MARGIN_REF_SIZE, so the default design is
     // unchanged) so a larger subheading gets proportionately more breathing room on both sides,
-    // and by the document's spacing, weighted towards the gap below (see heading_spacing).
-    // Expressed as an em of the body text size.
+    // and by the document's spacing (see heading_spacing). Expressed as an em of the body text
+    // size.
     const size_scale = passage.headings_size / HEADING_MARGIN_REF_SIZE
     const spacing = heading_spacing(passage.spacing)
     const gap = (lines:number, side:'above'|'below') =>
@@ -538,7 +541,9 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     })`
     // The `v()` before (via lead()) and after each heading are its top and bottom margins —
     // enough space that a subheading reads as a clear break from the preceding text and as
-    // attached to (not crammed against) the text it introduces
+    // attached to (not crammed against) the text it introduces. The body's lines have no height
+    // of their own (see gen_preamble), so the gap after runs from the heading's baseline
+    // straight to the first line's
     const m = HEADING_MARGIN_LINES
     const rule = (level:number, margins:{before:number, after:number}, mult:number,
             centre = false) =>
@@ -548,16 +553,17 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
 
     // The reference range fetch.bible emits on the line after a heading — #mr (USFM \mr) under a
     // major heading, #sr (\sr) under a section heading — reads as that heading's subtitle: italic
-    // at body size and aligned like it. It takes back the heading's gap below, so only the heading
-    // element's own `below` (Typst's default 0.54em) separates the two, then repeats the heading's
-    // gap and `below` beneath itself, so the text that follows sits as far from the pair as it
-    // would from the heading alone. Sticky like the heading, so neither is stranded at the foot of
-    // a page/column apart from the text it introduces
+    // at body size and aligned like it. It takes back the heading's gap below and sits one body
+    // line under the heading instead, then repeats the heading's gap beneath itself, so the text
+    // that follows sits as far from the pair as it would from the heading alone. Its lines have
+    // no height of their own, like the body's, so each is exactly one line advance. Sticky like
+    // the heading, so neither is stranded at the foot of a page/column apart from the text it
+    // introduces
     const range = (name:string, level:1|2, centre:boolean) => `#let ${name}(c, ..rest) = {
-    v(-${gap(m[level].after, 'below')})
-    block(above: 0pt, below: 0.54em, width: 100%, sticky: true, {
+    v(-${gap(m[level].after, 'below')} + ${line_height}em)
+    block(above: 0pt, below: 0pt, width: 100%, sticky: true, {
         set par(justify: false)
-        set text(hyphenate: false)${centre ? '\n        set align(center)' : ''}
+        set text(hyphenate: false, top-edge: 0pt, bottom-edge: 0pt)${centre ? '\n        set align(center)' : ''}
         emph(c)
     })
     v(${gap(m[level].after, 'below')})
@@ -566,8 +572,11 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     // Reset the base size for every heading, then style the 'heading' chapter style's own level
     // (see gen_preamble) at a level-1 title's size, with its own margins. That rule is emitted whatever show_headings says:
     // the setting governs the content's own section headings, while chapter headings are shown or
-    // hidden by the separate chapter-number settings
-    const rules = [`#show heading: set text(size: ${font_size})`]
+    // hidden by the separate chapter-number settings. Typst's own gap below a heading is zeroed
+    // so each rule's trailing `v()` is the whole gap (left alone, it adds a fixed amount that
+    // ignores line_height)
+    const rules = [`#show heading: set text(size: ${font_size})`,
+        '#show heading: set block(below: 0pt)']
     rules.push(rule(CHAPTER_HEADING_LEVEL, CHAPTER_HEADING_MARGIN_LINES, 1.2))
 
     // With section headings off, hide only the levels the fetched content itself uses, and the

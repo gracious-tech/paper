@@ -66,12 +66,11 @@ describe('gen_custom', () => {
         expect(result).toContain('Bottom content')
     })
 
-    it('spaces headings by the document\'s spacing, weighted towards the gap below', () => {
+    it('spaces headings by the document\'s spacing', () => {
         expect(gen_custom(make_custom({position: 'top', content: '= H'}), '10pt'))
             .toContain('#show heading: set block(above: 1.5em, below: 1.1em)')
-        // Spacing 1.5 scales the gap above by 1.4 and the gap below by 1.7
         expect(gen_custom(make_custom({position: 'top', content: '= H'}), '10pt', 1.5))
-            .toContain('#show heading: set block(above: 2.1em, below: 1.87em)')
+            .toContain('#show heading: set block(above: 2.25em, below: 1.65em)')
     })
 
     it('falls back to normal flow when content is taller than the page', () => {
