@@ -103,15 +103,23 @@ describe('gen_passage', () => {
             expect(result).toContain('#let sr(..rest) = none')
         })
 
+        it('adds a heading\'s flattened cap height back to its leading space', () => {
+            // The top-edge is flattened so a heading at a page/column top sits on the text's
+            // baseline grid; mid-text the cap height goes into the v() instead
+            const result = call(make_passage({show_headings: true}))
+            expect(result).toContain(
+                'let cap = measure(text(top-edge: "cap-height", bottom-edge: "baseline", body))')
+        })
+
         it('drops heading leading space at a chapter, cell top, or tight flag', () => {
             // A heading immediately after a 'float' #ch or a chapter heading, first in a
             // side-by-side grid cell, or flagged as tight (opening the passage / following a
             // chapter divider) reads the shared flag(s) and skips its leading v() (see
             // gen_heading_rules)
             const result = call(make_passage({show_headings: true}))
-            expect(result).toContain('if not open and not cell_top and not tight { v(')
-            expect(result).toContain('let flatten = cell_top or (tight and not open)')
-            expect(result).toContain('set text(top-edge: 0pt) if flatten')
+            expect(result).toContain('if not open and not cell_top and not tight {')
+            // Only the chapter-open cases keep the heading's natural top-edge
+            expect(result).toContain('set text(top-edge: 0pt) if not open')
             expect(result).toContain('let open = state("ch-float-open", false).get()'
                 + ' or state("ch-heading-open", false).get()')
             expect(result).toContain('state("ch-heading-open", false).update(false)')
@@ -351,15 +359,15 @@ describe('gen_passage', () => {
             const loose = call(make_passage({show_headings: true}), FONT_TEXT2, FONT_HEADINGS2,
                 FONT_FALLBACKS, FONT_SIZE2, 3.0)
             // Level-2 leading gap: 1.09 lines × line_height
-            expect(tight).toContain(`v(${(1.09 * 1.5).toFixed(3)}em)`)
-            expect(loose).toContain(`v(${(1.09 * 3.0).toFixed(3)}em)`)
+            expect(tight).toContain(`v(${(1.09 * 1.5).toFixed(3)}em + cap)`)
+            expect(loose).toContain(`v(${(1.09 * 3.0).toFixed(3)}em + cap)`)
         })
 
         it('scales heading margins with the document\'s spacing', () => {
             const spacious = call(make_passage({show_headings: true, spacing: 1.5}),
                 FONT_TEXT2, FONT_HEADINGS2, FONT_FALLBACKS, FONT_SIZE2, 2)
             // Level-2 gaps: lines × line_height × spacing
-            expect(spacious).toContain(`v(${(1.09 * 2 * 1.5).toFixed(3)}em)`)
+            expect(spacious).toContain(`v(${(1.09 * 2 * 1.5).toFixed(3)}em + cap)`)
             expect(spacious).toContain(`v(${(1 * 2 * 1.5).toFixed(3)}em)`)
         })
 

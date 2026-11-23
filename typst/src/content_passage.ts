@@ -501,14 +501,17 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     //     preamble.ts). A heading at a later column top doesn't need this: `sticky` moves it to
     //     the next column and leaves the `v()` behind at the foot of the previous one.
     // All four flags are read then cleared here, so only the first heading of the
-    // chapter/cell/passage is affected. On top of dropping the leading `v()`, the cell-top and
-    // heading-tight cases also flatten the heading's top-edge to the baseline (`block(above: 0pt)`
-    // alone still leaves the font's ascent as a visible gap above the glyphs) so the heading
-    // baseline lands where a line of body text would — level with the other grid cell's first
-    // line, or the second column's, whose paragraph top-edge is likewise collapsed to 0, or one
-    // line slot below a chapter divider. The two chapter-open cases keep the natural top-edge —
-    // their target is the big margin numeral or the chapter heading above, not a text baseline —
-    // and win over heading-tight when a passage opens on such a chapter.
+    // chapter/cell/passage is affected.
+    //
+    // A heading's top-edge is flattened to its baseline, like the body's lines (see gen_preamble;
+    // `block(above: 0pt)` alone still leaves the font's cap height as a visible gap above the
+    // glyphs), so wherever nothing sits above it the heading's baseline lands where a line of body
+    // text would: on the top margin of a page or column it moved to, level with the other grid
+    // cell's first line or the second column's, or one line slot below a chapter divider. The
+    // leading `v()` adds the cap height back, so mid-text the gap above the capitals is unchanged.
+    // The two chapter-open cases keep the natural top-edge — their target is the big margin
+    // numeral or the chapter heading above, not a text baseline — and win over heading-tight when
+    // a passage opens on such a chapter.
     //
     // Justification and hyphenation are always off here regardless of the document-wide settings
     // (see preamble.ts) — a heading that wraps must never be stretched to the measure or broken
@@ -531,13 +534,16 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     state("bilingual-cell-top", false).update(false)
     let tight = state("heading-tight", false).get()
     state("heading-tight", false).update(false)
-    let flatten = cell_top or (tight and not open)
-    if not open and not cell_top and not tight { v(${gap(before, 'above')}) }
+    let body = text(weight: ${weight}, style: ${style}, size: ${size(mult)}, it.body)
+    if not open and not cell_top and not tight {
+        let cap = measure(text(top-edge: "cap-height", bottom-edge: "baseline", body)).height
+        v(${gap(before, 'above')} + cap)
+    }
     block(above: 0pt, sticky: true${centre ? ', width: 100%' : ''}, {
         set par(justify: false)
         set text(hyphenate: false)
-        set text(top-edge: 0pt) if flatten${centre ? '\n        set align(center)' : ''}
-        text(weight: ${weight}, style: ${style}, size: ${size(mult)}, it.body)
+        set text(top-edge: 0pt) if not open${centre ? '\n        set align(center)' : ''}
+        body
     })`
     // The `v()` before (via lead()) and after each heading are its top and bottom margins —
     // enough space that a subheading reads as a clear break from the preceding text and as
