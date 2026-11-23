@@ -150,6 +150,17 @@ function pt(points:number):string{
 const viewport = ref<HTMLElement|null>(null)
 const content = ref<HTMLElement|null>(null)
 
+
+function scroll_to_top():void{
+    // Back to the first page, keeping any sideways scroll (for showing a different part of the
+    // book, see DisplayPreview.vue)
+    if (viewport.value){
+        viewport.value.scrollTop = 0
+    }
+}
+
+defineExpose({scroll_to_top})
+
 // The width the pages have to fill, kept current as the pane resizes (the padding either side
 // of them excluded)
 const PADDING_PX = 12
@@ -211,10 +222,13 @@ function set_zoom(value:number, at:{x:number, y:number}):void{
 
 // Keep what's under the focus in place as the zoom changes: the pages' box is taken before the
 // DOM updates (a pre-flush watcher) and compared with it after
-watch(shown_zoom, () => {
+watch([shown_zoom, () => props.preview], ([, preview], [, old_preview]) => {
     const pane = viewport.value
     const pages = content.value
-    if (!pane || !pages){
+    // New pages can change the fitting zoom too (Start's cover is wider than a spread), but what
+    // was under the focus is gone with the old ones, and shifting would undo scroll_to_top
+    if (!pane || !pages || preview !== old_preview){
+        focus = null
         return
     }
     const view = pane.getBoundingClientRect()

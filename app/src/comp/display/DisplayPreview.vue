@@ -36,7 +36,8 @@ div.preview
         h3(class='mb-4') {{ $t("display.preview.missing_books") }}
         p(v-for='warning of missing_warnings' class='status-detail') {{ warning }}
     div.frame(v-else-if='preview')
-        DisplayPreviewPages.scroll(:preview='preview' layout='spreads' v-model:zoom='zoom'
+        DisplayPreviewPages.scroll(ref='pages_view' :preview='preview' layout='spreads'
+            v-model:zoom='zoom'
             @fit='fit_zoom = $event')
         //- Semi-transparent readout of the in-progress recompile, layered over the still-visible
         //- (and still-scrollable, via pointer-events:none) previous preview
@@ -59,7 +60,7 @@ div.preview
 
 <script lang='ts' setup>
 
-import {ref, shallowRef, computed, watch, onUnmounted} from 'vue'
+import {ref, shallowRef, computed, watch, nextTick, onUnmounted} from 'vue'
 import {debounce} from 'lodash-es'
 import {useI18n} from '@/services/i18n'
 
@@ -160,6 +161,10 @@ const section_options = computed<PreviewSection[]>(() => {
 const effective_section = computed<PreviewSection>(() =>
     section_options.value.includes(section.value) ? section.value : 'start')
 
+// The pages pane, and which section the preview it shows is of (null before the first)
+const pages_view = ref<InstanceType<typeof DisplayPreviewPages>|null>(null)
+let shown_section:PreviewSection|null = null
+
 // Switch the previewed section and immediately recompile (no debounce for an explicit click)
 function set_section(value:PreviewSection){
     section.value = value
@@ -202,6 +207,7 @@ async function compile(){
 
     const run = ++latest_run
     const signature = render_signature()
+    const run_section = effective_section.value
     failed.value = false
     overlay_failed.value = false
 
@@ -218,7 +224,7 @@ async function compile(){
     }
 
     try {
-        const result = await desktop_preview(effective_section.value, on_progress,
+        const result = await desktop_preview(run_section, on_progress,
             () => run === latest_run)
         if (run !== latest_run){
             return
@@ -226,6 +232,12 @@ async function compile(){
         truncated.value = result.truncated
         preview.value = result
         shown_signature.value = signature
+        // A different part of the book opens at its top, not wherever the last was scrolled to.
+        // Done once it arrives rather than on the click, as the old pages stay up meanwhile
+        if (run_section !== shown_section){
+            shown_section = run_section
+            void nextTick(() => pages_view.value?.scroll_to_top())
+        }
     } catch (error){
         if (run !== latest_run){
             return
