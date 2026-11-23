@@ -14,13 +14,18 @@
 // (e.g. `IMAGES_ENDPOINT=http://localhost:3009/`, served by `.bin/serve collection` from the
 // workspace root) while everything else stays production's.
 //
-// Usage: .bin/gen_example_images [--force] [locale ...]
+// --pages first recounts every example's pages (compiling it in English, as clicking it would
+// make it) and writes them into example_designs.ts, before rendering with the new counts. Run it
+// after changing anything that lengthens or shortens the examples' books.
+//
+// Usage: .bin/gen_example_images [--force] [--pages] [locale ...]
 
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync} from 'node:fs'
 import {join, dirname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 import {MANIFEST_PATH, IMAGES_DIR, read_manifest} from './example_images_manifest.ts'
+import {EXAMPLE_DESIGNS_PATH, set_example_pages} from './example_pages.ts'
 
 import type {Page} from '@playwright/test'
 import type {ViteDevServer} from 'vite'
@@ -57,11 +62,13 @@ interface HarnessWindow {
     harness?:{
         describe_examples(locale:string):Promise<ExampleInfo[]>
         render_example(id:string, locale:string):Promise<string>
+        count_example_pages():Promise<Record<string, number>>
     }
 }
 
 
 const force = process.argv.includes('--force')
+const recount = process.argv.includes('--pages')
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'))
 
 // Every UI locale, English first since the others are compared against it
@@ -100,6 +107,11 @@ const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enab
     '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests']})
 
 try {
+    if (recount){
+        await recount_pages(server_url(server))
+        // So the pages loaded next import example_designs.ts as just rewritten
+        server.moduleGraph.invalidateAll()
+    }
     await generate(server_url(server))
 } finally {
     await browser.close()
@@ -114,6 +126,23 @@ function server_url(server:ViteDevServer):string{
         throw new Error('Vite dev server has no local address')
     }
     return url.replace(/\/$/, '')
+}
+
+
+// Compile every example in English and write its page count into example_designs.ts
+async function recount_pages(base:string):Promise<void>{
+    const context = await browser.newContext({locale: 'en'})
+    try {
+        const page = await open_harness(context.newPage(), base)
+        const counts = await page.evaluate(() => (window as HarnessWindow).harness!
+            .count_example_pages())
+        const source = readFileSync(EXAMPLE_DESIGNS_PATH, 'utf8')
+        const {text, changes} = set_example_pages(source, counts)
+        writeFileSync(EXAMPLE_DESIGNS_PATH, text)
+        console.log(changes.length ? changes.join('\n') : 'Every example\'s page count is current')
+    } finally {
+        await context.close()
+    }
 }
 
 

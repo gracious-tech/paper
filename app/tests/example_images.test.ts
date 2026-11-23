@@ -12,6 +12,7 @@ import {describe, it, expect} from 'vitest'
 import {example_image} from '@/services/example_images'
 import {EXAMPLE_DESIGNS, NOTO_STAND_INS, example_cover_overrides}
     from '@/services/example_designs'
+import {EXAMPLE_DESIGNS_PATH, set_example_pages} from '../tools/example_pages'
 
 
 const IMAGES_DIR = join(import.meta.dirname, '..', 'src', 'assets', 'images', 'examples')
@@ -74,4 +75,27 @@ describe('example cover fonts', () => {
         }
         expect(Object.values(NOTO_STAND_INS).every(f => /^Noto (Sans|Serif)$/.test(f))).toBe(true)
     })
+})
+
+
+describe('set_example_pages', () => {
+
+    it('finds every example in example_designs.ts, so --pages can rewrite each count', () => {
+        const source = readFileSync(EXAMPLE_DESIGNS_PATH, 'utf8')
+        const counts = Object.fromEntries(EXAMPLE_DESIGNS.map(example => [example.id, example.pages]))
+        expect(set_example_pages(source, counts)).toEqual({text: source, changes: []})
+    })
+
+    it('rewrites only the named example\'s count', () => {
+        const source = "{id: 'study', pages: 20, books: []},\n{id: 'greek', pages: 12, books: []}"
+        expect(set_example_pages(source, {greek: 14})).toEqual({
+            text: "{id: 'study', pages: 20, books: []},\n{id: 'greek', pages: 14, books: []}",
+            changes: ['greek: 12 -> 14 pages'],
+        })
+    })
+
+    it('refuses an example it can\'t find', () => {
+        expect(() => set_example_pages("{id: 'study', pages: 20}", {greek: 14})).toThrow()
+    })
+
 })

@@ -16,7 +16,8 @@ import type {Translate} from '@/services/i18n'
 // log_cover_diff() in DialogCoverEditor.vue). Its card shows a 3D picture of the resulting cover
 // in the UI's language (see example_images.ts), which .bin/gen_example_images re-renders after
 // any change here or to the titles' translations. `pages` is the book's length (from a real
-// compile in English), which only sizes the spine in that picture
+// compile in English, which `.bin/gen_example_images --pages` redoes), which only sizes the spine
+// in that picture
 export interface ExampleDesign {
     id:string
     pages:number

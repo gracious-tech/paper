@@ -43,7 +43,7 @@ function whole_books(book_ids:string[]):ContentPassage[]{
 
 
 // A centered, italic dedication page for the user to personalise
-function personal_message_item(t:Translate):ContentCustom{
+export function personal_message_item(t:Translate):ContentCustom{
     return {
         type: 'custom',
         id: generate_token(),

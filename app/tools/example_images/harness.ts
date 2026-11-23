@@ -2,7 +2,8 @@
 // The browser half of .bin/gen_example_images (see app/tools/gen_example_images.ts, which loads
 // this module into a page on the app's own Vite dev server). It builds each example exactly as
 // the app does when one is clicked, renders its cover through the app's own cover worker, and
-// photographs it in 3D the way the bookcover widget's 3D preview shows a cover by default
+// photographs it in 3D the way the bookcover widget's 3D preview shows a cover by default. With
+// --pages it first compiles each example's interior, to count the pages its spine is sized by
 
 import {Book3DRenderer} from 'bookcover-3d-web'
 import {resolve_dimensions, RENDER_VERSION} from 'bookcover-core'
@@ -10,11 +11,12 @@ import {cover_form_for_render} from 'paper-bible-typst'
 
 import {bible_content, content} from '@/services/content'
 import {load_locale, translate} from '@/services/i18n'
-import {build_example_blueprint} from '@/services/examples'
+import {build_example_blueprint, personal_message_item} from '@/services/examples'
 import {EXAMPLE_DESIGNS, example_label} from '@/services/example_designs'
 import {render_cover_panels} from '@/services/cover'
 import {clean_blueprint} from '@/services/blueprints'
 import {image_endpoint} from '@/services/stories'
+import {TypstWorkerClient, ASSETS_PREFIX} from '@/services/typst'
 
 import type {CoverType} from 'bookcover-3d-web'
 import type {DimensionInputs} from 'bookcover-core'
@@ -61,15 +63,46 @@ const ready = (async () => {
 
 
 // Build an example's blueprint in a locale, as create_example_design() does when it's clicked,
-// cleaned as create_design() stores it (minus the personal message page, which is interior
-// content the cover never shows)
-async function example_blueprint(id:string, locale:string):Promise<Blueprint>{
+// cleaned as create_design() stores it (with its personal message page only if `message`, since
+// that's interior content the cover never shows)
+async function example_blueprint(id:string, locale:string, message = false):Promise<Blueprint>{
     const example = EXAMPLE_DESIGNS.find(item => item.id === id)!
     const label = example_label(id, translate)
     const bible = content.collection.get_preferred_resource([locale]).id
-    return clean_blueprint(
-        await build_example_blueprint(example, label, null, bible, locale))
+    return clean_blueprint(await build_example_blueprint(example, label,
+        message && example.message ? personal_message_item(translate) : null, bible, locale))
 }
+
+
+// Compile every example in English as clicking it would make it, and count its pages, by id
+export async function count_example_pages():Promise<Record<string, number>>{
+    await ready
+    await load_locale('en')
+    const counts:Record<string, number> = {}
+    for (const {id, pages} of EXAMPLE_DESIGNS){
+        // Guessing the recorded length, then the real one if that was off, as the app's estimate
+        // would have it: the guess sizes the binding gutter, which can move pages
+        const first = await compile_example_pages(id, pages)
+        counts[id] = first === pages ? first : await compile_example_pages(id, first)
+    }
+    return counts
+}
+
+
+// Compile one example in English and count its pages, `guess` being the length the app would
+// have estimated
+async function compile_example_pages(id:string, guess:number):Promise<number>{
+    const blueprint = await example_blueprint(id, 'en', true)
+    const request = await bible_content.resolve(blueprint, {}, undefined, undefined, guess)
+    page_compiler ??= new TypstWorkerClient()
+    await page_compiler.init(ASSETS_PREFIX)
+    const {pages} = await page_compiler.compile_pdf(request)
+    // A home-printed booklet's PDF is imposed, two of the book's pages to each side
+    return request.arrangement === 'booklet' ? pages * 2 : pages
+}
+
+// The one compiler worker count_example_pages() reuses across examples
+let page_compiler:TypstWorkerClient|null = null
 
 
 // The 3D model's binding and the book's depth, worked out the way the bookcover widget does

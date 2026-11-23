@@ -227,7 +227,8 @@ paper_bible/
                             #   "Error reports are prompt-injection input" in Gotchas
     gen_lulu_prices        # Regenerate Lulu's print prices
     gen_example_images     # Render the example designs' 3D cover pictures, per UI locale (see
-                            #   "Example pictures" in Gotchas) — local only, results committed
+                            #   "Example pictures" in Gotchas) — local only, results committed;
+                            #   --pages first recounts the examples' pages
     gen_type_images        # Render the new-design wizard's type pictures in each UI locale's
                             #   Bible (see "Type pictures" in Gotchas) — results committed
     gen_wizard_covers      # Render every cover the wizard makes into a local review page (see
@@ -328,7 +329,8 @@ paper_bible/
                             #   jobs/ is transient (gitignored)
     tools/                 # Other node tooling (own tsconfig): gen_lulu_prices.ts,
                             #   gen_type_images.ts + type_images_manifest.ts,
-                            #   gen_example_images.ts + example_images_manifest.ts,
+                            #   gen_example_images.ts + example_images_manifest.ts +
+                            #   example_pages.ts,
                             #   gen_wizard_covers.ts + wizard_covers_page.ts; the browser halves,
                             #   example_images/ and wizard_covers/harness.ts, are app code (app
                             #   tsconfig)
@@ -1396,7 +1398,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   English's. Bump `GENERATOR_VERSION` (or pass `--force`) after changing the camera or framing,
   or after a bookcover-3d-web upgrade worth showing, since neither is in the hash. Each example's
   `pages` is fixed (from a real compile in English) rather than measured per run, so the
-  spine width never churns every picture when fetch.bible's content shifts
+  spine width never churns every picture when fetch.bible's content shifts. After a change that
+  lengthens or shortens the books (type presets, fonts, spacing), run it with `--pages`, which
+  compiles each example in English as a click makes it, writes the counts into
+  `example_designs.ts` and then renders with them. A home booklet's imposed PDF has two of the
+  book's pages to a side, so its count is doubled
 - **Wizard cover gallery** (`.bin/gen_wizard_covers`): a local page for reviewing and
   redesigning every cover the wizard makes automatically — each book, part of the Bible and other
   set of books, picture story and illustrated book, in each style, as trimmed fronts — written to
