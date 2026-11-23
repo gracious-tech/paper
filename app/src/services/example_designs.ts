@@ -75,7 +75,8 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
             subtitle_alignment: 'right', author_alignment: 'right', bg_color: '#b94473',
             pattern_id: null, bg_color_gradient: false,
         },
-        diff: {},
+        // Straight into the story, with no title page of its own: the cover already names it
+        diff: {passage_title: null},
     },
     {
         id: 'bilingual', pages: 86, books: ['mrk'], trans: ['cmn_bibs'],
@@ -90,7 +91,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         // pages roughly the same length
         diff: {
             show_footnotes: false, service_id: 'lulu', font_size2: 1.2, line_height2: 1.1,
-            size_id: 'digest', bibles_layout: 'alternate',
+            size_id: 'digest', passage_title: 'titlepage', bibles_layout: 'alternate',
         },
     },
     {
