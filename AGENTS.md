@@ -1076,15 +1076,17 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   Painted/torn images are cropped to their space first
   (`framed_image_crops()`, from the same geometry, see the framing gotcha) and flattened onto
   white, so Typst always shows them whole
-- **Every picture story in a book aims for one text size, though each compiles alone.** A slide's
-  text is fitted to its box in Typst, and every slide folds its fit into one shared state
-  (`STORY_FIT_KEY`), so a story's slides share the size its fullest slide needs (raised to
-  `story_min_font_size` where each slide still fits). Items compile as separate documents
-  (`assemble.ts`), so state can't reach across stories; instead `story_peers()` picks, at resolve
-  time from the whole book, the three slides with the most text for the room their box gives, and
-  each story measures those from other stories with its own without drawing them
-  (`TypstPictureStory.peers`, gen_fit_body's 'measure' mode). It's an estimate: a miss only leaves
-  the story holding the true fullest slide a little smaller than the rest
+- **A picture-story slide's text fills its own box, at a step of a fixed size ladder.** Each
+  slide's text is fitted to its box in Typst (emphasis at its enlarged size, never overflowing;
+  half the box for text that's big there, rising to 85% for fuller text, `FIT_TARGET_*`),
+  then set at the highest step at or under that fit of a ratio-1.25 scale up from 14pt (14, 17.5,
+  22, 27pt, …, `FIT_LADDER`), capped at a share of the box's height. Bigger pages reach higher
+  steps, and a book shows only a handful of sizes. A slide too full for the ladder is set at its
+  own fit down to 12pt (`FIT_FLOOR`, its plain narration's size: quoted speech, usually most of
+  it, is 1.4x on top); too full even for that at 85% of its box (centred, so always clear of the
+  picture), it enlarges its emphasis less (to 1.15x), and only then goes smaller. There's no minimum size setting and nothing shared between slides: items
+  compile as separate documents (`assemble.ts`), and one shared size held most slides to the
+  fullest one's, leaving them half-empty
 - **Collection images are built from their best copy and previewed from a smaller one.** Story
   slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't
   known when it's picked, so nothing is capped) and `preview_url` = its `decent.jpg`. Every

@@ -1,7 +1,7 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {gen_picture_story, story_peers} from '../src/content_picture_story.js'
+import {gen_picture_story} from '../src/content_picture_story.js'
 import {gen_locale_args} from '../src/lang.js'
 
 import {TEST_PAGE, TEST_PAGE_BLEED, make_slide, make_story} from './fixtures.js'
@@ -15,7 +15,7 @@ function gen(story:Parameters<typeof gen_picture_story>[0],
         image_style:Parameters<typeof gen_picture_story>[2] = 'padded',
         page = TEST_PAGE):string {
     return gen_picture_story(story, page, image_style, layout, alternate, 1.5, '10pt',
-        'Noto Serif', '10pt', ['serif'], '', 14)
+        'Noto Serif', '10pt', ['serif'], '')
 }
 
 
@@ -294,46 +294,50 @@ describe('grid layout', () => {
 
 describe('body fitting', () => {
 
-    it('binary-searches a size within the configured bounds', () => {
+    it('searches up to a share of its box\'s height, from well under the normal size', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
-        // Floor is font_size * FIT_MIN_SIZE_RATIO, ceiling font_size * FIT_MAX_SIZE_RATIO
-        expect(out).toContain('let own = largest(3.5pt, 30pt,')
+        // Floor is font_size * FIT_MIN_SIZE_RATIO, ceiling FIT_MAX_HEIGHT_RATIO of the box
+        expect(out).toContain('let max_size = calc.max(3.5pt, avail_h * 0.1667)')
+        expect(out).toContain('largest(3.5pt, max_size, s => fits(s, h, full_emph))')
     })
 
-    it('shares one state key across every slide, so they all render at one size', () => {
-        const slides = [image_slide('a.jpg', 'Short'), image_slide('b.jpg', 'Much longer body')]
-        const out = gen(make_story({slides}))
-        const keys = [...out.matchAll(/state\("([^"]+)"/g)].map(m => m[1])
-        expect(keys).toHaveLength(2)
-        expect(new Set(keys).size).toBe(1)
-    })
-
-    it('shares that key across stories, so the whole document reads at one size', () => {
-        const key_of = (source:string) => source.match(/state\("([^"]+)"/)?.[1]
-        const a = key_of(gen(make_story({slides: [image_slide('a.jpg', 'Short')]})))
-        expect(a).toBeDefined()
-        expect(a).toBe(key_of(gen(make_story({slides: [image_slide('b.jpg', 'Longer body')]}))))
-    })
-
-    it('aims for the story-wide minimum, not each slide\'s own fit', () => {
+    it('lets fuller text fill more of its box, from half up to 85% in the single layout', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
-        expect(out).toContain('story_size.update(old => calc.min(old, own))')
-        expect(out).toContain('render(size)')
+        expect(out).toContain('let low_fit = fit_within(avail_h * 0.5)')
+        // Fully fuller once its text at half fill would be 14pt, not at all from 22pt up
+        expect(out).toContain('let fuller = calc.clamp((roomy - low_fit) / (roomy - base), 0, 1)')
+        expect(out).toContain('let roomy = 22pt')
+        expect(out).toContain('let target_h = avail_h * (0.5 + 0.35 * fuller)')
     })
 
-    it('raises the story-wide size to the chosen minimum, in both layouts', () => {
-        for (const layout of ['single', 'grid'] as const) {
-            const out = gen_picture_story(make_story({slides: [image_slide('a.jpg', 'Body')]}),
-                TEST_PAGE, 'padded', layout, false, 1.5, '10pt', 'Noto Serif', '10pt', ['serif'],
-                '', 18)
-            expect(out).toContain('let want = calc.max(story_size.final(), 18pt)')
-        }
-    })
-
-    it('never raises a slide past what fits its box', () => {
+    it('sets each slide at the highest ladder step its own fit allows', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
-        expect(out).toContain('let hard_h = avail_h * 0.95')
-        expect(out).toContain('{ want } else { largest(own, want, hard_h) }')
+        expect(out).toContain('let step = calc.floor(calc.log(fit / base, base: 1.25) + 1e-6)')
+        // Never above the fit, so never overflowing
+        expect(out).toContain('(calc.min(fit, base * calc.pow(1.25, step)), full_emph)')
+        expect(out).toContain('align(center + horizon, render(size, emphasis))')
+    })
+
+    it('makes room for a slide too full for the ladder, down to a 12pt floor', () => {
+        const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
+        expect(out).toContain('let floor = 12pt')
+        // Its own fit, then less enlarged emphasis, then smaller
+        expect(out).toContain('} else if fit >= floor {\n        (fit, full_emph)')
+        expect(out).toContain('let least_emph = calc.min(full_emph, 1.15em)')
+        expect(out).toContain('(floor, largest(least_emph, full_emph, e => fits(floor, target_h, e)))')
+        // Already filling up to 85% of its box (see the target): less enlarged emphasis, then smaller
+        expect(out).toContain('(largest(fit, floor, s => fits(s, target_h, least_emph)), least_emph)')
+    })
+
+    it('measures its text at each candidate emphasis, the body shadowing the preamble\'s', () => {
+        const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
+        expect(out).toContain('let body_content(pb-emphasis-size) = [')
+        expect(out).toContain('body_content(emph)')
+    })
+
+    it('shares nothing between slides or stories', () => {
+        const slides = [image_slide('a.jpg', 'One'), image_slide('b.jpg', 'Two')]
+        expect(gen(make_story({slides}))).not.toContain('state(')
     })
 
     it('measures the first line\'s ascenders and last line\'s descenders, not just baselines', () => {
@@ -344,15 +348,16 @@ describe('body fitting', () => {
     it('targets a bigger fill fraction in a cramped grid cell than a half page', () => {
         const single = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}), 'single')
         const grid = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}), 'grid')
-        expect(single).toContain('avail_h * 0.5)')
-        expect(grid).toContain('avail_h * 0.8)')
+        expect(single).toContain('let low_fit = fit_within(avail_h * 0.5)')
+        // Both rise to the same limit
+        expect(grid).toContain('let target_h = avail_h * (0.8 + 0.05 * fuller)')
     })
 
     it('stacks a second translation below the first and scales it by the size ratio', () => {
         const story = make_story({slides: [image_slide('a.jpg', 'First')]})
         story.slides[0]!.body2 = 'Second'
         const out = gen_picture_story(story, TEST_PAGE, 'padded', 'single', false, 1.5, '10pt',
-            'Noto Serif', '12pt', ['serif'], gen_locale_args('es', 'rtl'), 14)
+            'Noto Serif', '12pt', ['serif'], gen_locale_args('es', 'rtl'))
         expect(out).toContain('First')
         expect(out).toContain('Second')
         expect(out).toContain('size: size * 1.2')
@@ -374,71 +379,8 @@ describe('body fitting', () => {
         const out = gen(story)
         expect(out).toContain('First')
         expect(out).toContain('Second')
-        expect(out).toContain('calc.min(old, calc.max(own, 10pt))')
-        expect(out).toContain('if not fits(10pt, avail_h) {')
-        expect(out).toContain('render(calc.max(size, 10pt))')
+        expect(out).toContain('if not fits(10pt, avail_h, emphasis) {')
+        expect(out).toContain('render(calc.max(size, 10pt), emphasis)')
     })
 })
 
-
-describe('story peers', () => {
-
-    // A story of slides with the given texts, each beside a 3:2 image
-    const story = (...texts:string[]) =>
-        make_story({slides: texts.map((text, i) => image_slide(`${i}.jpg`, text))})
-    const peers = (stories:ReturnType<typeof story>[], layout:'single'|'grid' = 'single') =>
-        story_peers(stories, TEST_PAGE, 'padded', layout, 1).map(list => list.map(s => s.body))
-
-    it('gives each story the book\'s heaviest slides from the other stories', () => {
-        // The three heaviest are the long text, then 'Mid…', then 'Short.' ('Tiny.' misses out)
-        const long = 'word '.repeat(40)
-        const mid = 'Mid sized text here.'
-        expect(peers([story('Short.', long), story(mid), story('Tiny.')]))
-            .toEqual([[mid], [long, 'Short.'], [long, mid, 'Short.']])
-    })
-
-    it('takes no more than three, ranked from the heaviest', () => {
-        const texts = ['a', 'bb', 'ccc', 'dddd', 'eeeee']
-        expect(peers([story(...texts), story('z')])[1]).toEqual(['eeeee', 'dddd', 'ccc'])
-    })
-
-    it('weighs a slide\'s text against the room its image leaves it', () => {
-        // The same text beside a square leaves less room than beside a wide image
-        const wide = make_story({slides: [image_slide('w.jpg', 'Same text', 2)]})
-        const square = make_story({slides: [image_slide('s.jpg', 'Same text', 1)]})
-        const other = story('x')
-        const list = story_peers([wide, square, other], TEST_PAGE, 'padded', 'single', 1)[2]!
-        expect(list.map(slide => slide.image?.filename)).toEqual(['s.jpg', 'w.jpg'])
-    })
-
-    it('counts enlarged emphasis by the room it takes, except in the grid', () => {
-        // Same characters, but one slide's are an emphasized exclamation (coloured, so its call
-        // holds brackets of its own)
-        const loud = make_story({slides: [image_slide('loud.jpg', 'Go away#text(size: '
-            + 'pb-emphasis-size, weight: "bold", fill: rgb("#c0392b"))[Come here now!];')]})
-        const plain = make_story({slides: [image_slide('plain.jpg', 'Go away and come back now!.')]})
-        const pick = (layout:'single'|'grid') => story_peers([plain, loud, story('x')],
-            TEST_PAGE, 'padded', layout, 1)[2]!.map(slide => slide.image?.filename)
-        expect(pick('single')).toEqual(['loud.jpg', 'plain.jpg'])
-        expect(pick('grid')).toEqual(['plain.jpg', 'loud.jpg'])
-    })
-
-    it('leaves out single-layout text-only pages, which never shrink the size', () => {
-        const text_only = make_story({slides: [make_slide({image: null, body: 'word '.repeat(50)})]})
-        expect(peers([text_only, story('x')])[1]).toEqual([])
-        // In the grid a text-only row is fitted like any other
-        expect(peers([text_only, story('x')], 'grid')[1]).toEqual(['word '.repeat(50)])
-    })
-
-    it('measures its peers without showing them, before its own slides', () => {
-        const out = gen(make_story({slides: [image_slide('a.jpg', 'Own text')],
-            peers: [image_slide('p.jpg', 'Peer text')]}))
-        const peer = out.slice(0, out.indexOf('#block('))
-        expect(peer).toContain('Peer text')
-        expect(peer).toContain('story_size.update(old => calc.min(old, own))')
-        // Only the story's own slide is ever drawn
-        expect(peer).not.toContain('align(center + horizon, render(size))')
-        expect(out.match(/align\(center \+ horizon, render\(size\)\)/g)).toHaveLength(1)
-        expect(out).not.toContain('p.jpg')
-    })
-})

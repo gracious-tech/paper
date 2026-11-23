@@ -18,7 +18,6 @@ import {is_border_id} from 'bookcover-core'
 import {BORDERS_TYPST_FILE, BORDERS_TYPST_BYTES} from './content_title.js'
 import {inject_study_notes} from './content_notes.js'
 import {max_chapter_in_content} from './content_passage.js'
-import {story_peers} from './content_picture_story.js'
 import {detect_font_fallbacks} from './fonts_detect.js'
 import {resolve_lang} from './lang.js'
 import {resolve_design_name, get_cover_title} from './blueprint_doc.js'
@@ -548,17 +547,6 @@ export class BibleContent {
 
         const titlepage = this.gen_titlepage_config(blue)
 
-        // Each picture story measures the book's other stories' heaviest slides with its own, so
-        // all of them aim for one text size though each compiles alone (see story_peers)
-        const page = resolve_page_config(blue, page_count)
-        const stories = items.filter((item):item is TypstPictureStory =>
-            item.type === 'picture_story')
-        const peers = story_peers(stories, page, blue.image_style, blue.story_layout,
-            blue.font_size2)
-        stories.forEach((story, i) => {
-            story.peers = peers[i]!
-        })
-
         // Collect every resolved passage image's bytes into one asset map, keyed by the virtual
         // filename generated Typst source references (see gen_passage_image in content_passage.ts)
         const assets:Record<string, Uint8Array> = {}
@@ -584,7 +572,7 @@ export class BibleContent {
             // we can still resolve the two halves the blueprint carries itself
             title: doc_name?.trim()
                 || resolve_design_name(blue.name, get_cover_title(blue.cover), ''),
-            page,
+            page: resolve_page_config(blue, page_count),
             typography: {
                 font_text: blue.font_text,
                 font_text2,
@@ -641,7 +629,6 @@ export class BibleContent {
             image_crop: blue.image_crop,
             story_layout: blue.story_layout,
             story_alternate: blue.story_alternate,
-            story_min_font_size: blue.story_min_font_size,
             assets,
         }
     }
@@ -841,8 +828,7 @@ export class BibleContent {
 
             slides.push({image, body, body2})
         }
-        // Its peers are chosen once every story is resolved (see resolve)
-        return {type: 'picture_story', slides, peers: []}
+        return {type: 'picture_story', slides}
     }
 
     // Resolve the document-wide title-page style config (shared by every title page: standalone

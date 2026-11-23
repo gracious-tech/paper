@@ -109,5 +109,6 @@
   "editor.advanced.headings_align": "A toggle in the advanced settings' Headings section: whether the section headings within the Bible text sit at the start of the line (shown as \"Left\", or \"Right\" for a right-to-left Bible) or centred.",
   "editor.toc.passages_default": "A checkbox in the contents page editor: whether the book's passages (Bible readings) are listed on the contents page unless the user unticks them one by one. Unticked, only title pages are listed until passages are ticked in.",
   "editor.toc.group": "One of two small toggle buttons beside a title page's line in the contents page editor (with editor.toc.entry): the title page is listed as a bold group heading, set apart from the lines above, over the lines after it.",
-  "editor.toc.entry": "One of two small toggle buttons beside a title page's line in the contents page editor (with editor.toc.group): the title page is listed as an ordinary line, like any other."
+  "editor.toc.entry": "One of two small toggle buttons beside a title page's line in the contents page editor (with editor.toc.group): the title page is listed as an ordinary line, like any other.",
+  "options.style.font_size_story_note": "A warning (orange) under the \"Font size\" slider, shown when the design has a picture story: that setting doesn't affect picture-story text, which is sized automatically to fill each slide."
 }

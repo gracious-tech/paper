@@ -441,8 +441,7 @@ function gen_content_item(item:TypstContentItem, request:TypstRequest):string {
                 request.story_layout, request.story_alternate, request.typography.line_height,
                 request.typography.font_size, request.typography.font_text2,
                 request.typography.font_size2, request.typography.font_fallbacks2,
-                gen_locale_args(request.typography.lang2, request.typography.dir2),
-                request.story_min_font_size)
+                gen_locale_args(request.typography.lang2, request.typography.dir2))
         case 'toc':
             return gen_toc(item, request.titlepage.font, request.typography.font_size,
                 request.typography.line_height, request.typography.spacing)

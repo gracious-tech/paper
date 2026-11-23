@@ -161,7 +161,7 @@ describe('justification', () => {
     const auto = {...TEST_TYPOGRAPHY, justify: null}
 
     // A one-slide picture story, whose body is fitted to its box at render time
-    const story = {type: 'picture_story', peers: [],
+    const story = {type: 'picture_story',
         slides: [{image: null, body: 'Jesus calmed the storm.', body2: null}]} as const
 
     // The preamble justifies for everything but an explicit `false`, so a justified item needs

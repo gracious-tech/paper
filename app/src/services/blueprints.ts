@@ -134,7 +134,6 @@ export function get_default_blueprint():Blueprint{
         story_emphasis_color: '#4862ad',
         story_layout: 'single',
         story_alternate: false,
-        story_min_font_size: 14,
 
         // Title pages
         titlepage_frame: 'subtle',
