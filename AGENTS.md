@@ -48,7 +48,9 @@ Live at [paper.bible](https://paper.bible). MIT No Attribution license.
    no room for it, so its editor's button reads **Preview** and opens `DialogPhonePreview.vue`
    instead, with Keep editing / Build it. Both are one standalone SVG per page plus the cover
    (`preview.ts`), laid out by `DisplayPreviewPages.vue`: a phone's ~30 pages one under another,
-   its cover's front then back panel first; a desktop's ~50 as the PDF preview always showed them, at one
+   its cover's front then back panel first; a desktop's ~50 as the PDF preview always showed them
+   (both far fewer for a book of pictures, whose window also ends at 10 or 16 of them, as they
+   cost a browser far more than text: see `truncate_for_preview`), at one
    scale: the whole cover with its bleed cropped and its spine marked (`crop_cover_svg()`),
    then facing-page spreads, with a note (HTML now) only at an end the window cuts off.
    Both zoom (pinch, Ctrl+wheel, or the toolbar's slider, as the bookcover editor does): a
@@ -910,6 +912,24 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   item's own reference at render time, `effective_passage_title()` in `bible_content.ts`), `''`
   is deliberately no heading, anything else is custom. Never coalesce `null` and `''` — the
   editors' "Auto" checkbox is `title === null`, and the schema catches junk as `null`
+- **The contents page (`toc` item) counts in the page numbering like any other page**, wherever it
+  sits, though its pages print no number (as title and blank pages don't). So a page's number is
+  always its position in the book and odd numbers always fall on right-hand pages, with no padding
+  after the contents page; a title page that must start on the left (a picture story's) follows
+  straight on. The cost is that adding, removing or lengthening it renumbers what follows, which
+  its own second compile keeps in step. It's compiled twice in `assemble_pages()`: first with no numbers, just to take its pages, then
+  with each entry's page once the book is assembled. Its number column is a fixed width
+  (`content_toc.ts`), which is what guarantees the second compile fills the same pages; a pinned
+  last page is placed after the rest, so `place_last_item()` finishes it then instead. Its lines
+  come from `toc_candidates()` (`toc.ts`), which both the render and the contents page editor's
+  checkbox list use, so the editor always shows what will print: each passage and story by title
+  or reference (`label`) unless `passages` is off (an illustrated Bible's, whose every section is
+  a passage), custom pages only when ticked, with the item's `include` overrides on top. A title
+  page is a group heading (bold, still numbered) when a listed line follows before the next
+  listed title page, else an ordinary line, so one never heads nothing; `group` overrides it per
+  title page.
+  Each line points at the first non-padding page of the Typst item carrying its `toc_id` (a passage's own title page in titlepage mode). One per design:
+  `clean_content_items()` drops any after the first
 - **`AUTO-COPYRIGHT` (`COPYRIGHT_MARKER`) prints the generated copyright statement** wherever
   the user's text holds it: custom pages via `replace_copyright_marker()`, the cover's blurb via
   bookcover's `typst_substitutions` (`cover_typst_substitutions()` in `typst/src/copyright.ts`,
@@ -999,18 +1019,20 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   big and small
 - **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's
   `illustrated` type takes books plus a picture style (an image collection, `illustration_style`
-  on the draft), and `illustrated_book_passages()` in `stories.ts` makes each section the
+  on the draft), and `illustrated_book_content()` in `stories.ts` makes each section the
   collection's `sections.json` lists for a book into its own passage, with that style's chosen
   image where it has one. Sections come only from `sections.json`, a fixed breakdown whatever
   translation prints them, which lists each covered book whole; a section the style can't
-  illustrate is still printed, unpictured. A book of several sections opens on a title item of
-  its own reading the book's name, its first section untitled; a book of one section has that
-  section titled by the name instead (so `passage_title: 'titlepage'` gives it the title page).
-  Either way `default_title()` names the cover by it. Each later section that starts a chapter
-  is titled by the document string `doc.chapter` ("Chapter 2", in the book's language, so it
-  gets a title page too, and the preset hides chapter numbers), the rest `''`, since the
-  translation's text has its own section headings. The books step offers only the books the
-  style illustrates (`fetch_illustration_styles()`)
+  illustrate is still printed, unpictured. Titles are title items, never the passages' own
+  (all `''`, since the translation's text has its own section headings), so each can be edited
+  or deleted alone: every book opens on one reading its name, and each later section that
+  starts a chapter on one reading the document string
+  `doc.chapter` ("Chapter 2", in the book's language; the preset hides chapter numbers). The
+  wizard's contents page lists only title pages (`passages: false`), each book's marked a group
+  heading over its chapters'. A lone book of several chapters (`lone`) has no page of its own,
+  the cover and contents page naming it, so opens on chapter 1's page instead, and
+  `default_title()` titles several passages of one book by the book. The books step offers only the books the style illustrates
+  (`fetch_illustration_styles()`)
 - **An image's shape is the design's `image_ratio`, applied in Typst at layout time.** Every image
   is sized through the preamble's two helpers, never by the generators directly, since an image's
   shape is only known once Typst reads it. A passage's image and a picture-story slide's image

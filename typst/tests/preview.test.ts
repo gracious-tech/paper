@@ -1,8 +1,10 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {truncate_for_preview, PREVIEW_CHAR_LIMIT, ESTIMATE_CHAR_LIMIT} from '../src/preview.js'
-import {make_request, make_passage, make_title, make_custom} from './fixtures.js'
+import {truncate_for_preview, PREVIEW_CHAR_LIMIT, ESTIMATE_CHAR_LIMIT, PASSAGE_START_CHARS}
+    from '../src/preview.js'
+import {make_request, make_passage, make_title, make_custom, make_story, make_slide}
+    from './fixtures.js'
 
 import type {TypstPassage} from '../src/types.js'
 
@@ -212,7 +214,9 @@ describe('truncate_for_preview', () => {
         const result = truncate_for_preview(request, 'start')
 
         const bibles = (result.request.content[0] as TypstPassage).bibles
-        expect(result.total_chars).toBe(one.content.length + two.content.length)
+        // Both texts, plus the page the passage starts
+        expect(result.total_chars).toBe(
+            one.content.length + two.content.length + PASSAGE_START_CHARS)
         expect(result.window_chars).toBeLessThan(PREVIEW_CHAR_LIMIT * 1.01)
         for (const bible of bibles) {
             expect(bible.content.length).toBeLessThan(PREVIEW_CHAR_LIMIT / 2 * 1.01)
@@ -223,7 +227,7 @@ describe('truncate_for_preview', () => {
     // The midpoint falls in the last book, and everything from there to the end fits
     it('runs a middle window to the end when the rest of the document fits', () => {
         const request = make_request({content: [make_book(60, 'gen'), make_book(85, 'exo')]})
-        const result = truncate_for_preview(request, 'middle', 10_000)
+        const result = truncate_for_preview(request, 'middle', 11_000)
         expect((result.request.content as TypstPassage[]).map(marker)).toEqual(['exo'])
         expect(result.dropped_before).toBe(true)
         expect(result.dropped_after).toBe(false)
@@ -248,6 +252,57 @@ describe('truncate_for_preview', () => {
             make_request({content: [item]}), 'start').request.content[0] as TypstPassage)
             .bibles[0]!.content
         expect(clipped(trailing)).toBe(clipped(book))
+    })
+
+    // An illustrated Bible: a short passage per section, each opening with a picture
+    function illustrated(sections:number) {
+        const content = []
+        const assets:Record<string, Uint8Array> = {}
+        for (let i = 0; i < sections; i++) {
+            const filename = `img_${i}.jpg`
+            content.push(make_passage({bibles: [{content: `s${i}-0 ` + 'x'.repeat(900)}],
+                image: {filename, bytes: new Uint8Array([i])}}))
+            assets[filename] = new Uint8Array([i])
+        }
+        return make_request({content, assets})
+    }
+
+    it('counts each passage\'s page start and picture as page it takes', () => {
+        // 150 short sections' text alone fits a desktop's budget, but their pages don't
+        const request = illustrated(150)
+        const text = (request.content as TypstPassage[])
+            .reduce((sum, item) => sum + item.bibles[0]!.content.length, 0)
+        expect(text).toBeLessThan(PREVIEW_CHAR_LIMIT)
+        const result = truncate_for_preview(request, 'start')
+        expect(result.truncated).toBe(true)
+        expect(result.total_chars).toBe(text + 150 * 3000)
+    })
+
+    it('ends a window of pictures at one per three pages of its budget', () => {
+        const desktop = truncate_for_preview(illustrated(150), 'start', PREVIEW_CHAR_LIMIT)
+        expect(desktop.request.content).toHaveLength(16)
+        const phone = truncate_for_preview(illustrated(150), 'end', ESTIMATE_CHAR_LIMIT)
+        expect(phone.request.content).toHaveLength(10)
+        expect(phone.dropped_before).toBe(true)
+    })
+
+    it('sends only the kept items\' pictures on', () => {
+        const result = truncate_for_preview(illustrated(150), 'start', ESTIMATE_CHAR_LIMIT)
+        expect(Object.keys(result.request.assets))
+            .toEqual(Array.from({length: 10}, (_, i) => `img_${i}.jpg`))
+    })
+
+    it('weighs a picture story by its pages of slides, and keeps one whole past the cap', () => {
+        const slides = Array.from({length: 20}, (_, i) =>
+            make_slide({image: {filename: `s${i}.jpg`, bytes: new Uint8Array([i])}}))
+        const story = make_story({slides})
+        const single = truncate_for_preview(make_request({content: [story, story]}), 'start')
+        expect(single.total_chars).toBe(2 * 20 * 3000)
+        // Twenty pictures overflow a desktop's 16, but a story can't be cut, so the first stays
+        expect(single.request.content).toHaveLength(1)
+        const grid = truncate_for_preview(
+            make_request({content: [story], story_layout: 'grid'}), 'start')
+        expect(grid.total_chars).toBe(5 * 3000)
     })
 
 })

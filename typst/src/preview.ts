@@ -11,12 +11,26 @@
 // every page after it.
 
 import {bracket_depth} from './helpers.js'
+import {assets_for, item_image_files} from './assemble.js'
+import {GRID_ROWS} from './content_picture_story.js'
 
-import type {TypstRequest, TypstContentItem} from './types.js'
+import type {TypstRequest, TypstContentItem, TypstPassage} from './types.js'
 
 
 // Very rough estimate of how many characters of markup fill one printed page
 const ROUGH_PAGE_CHARS = 3000
+
+// What a passage takes beyond its text, in characters' worth of page: each starts a page of its
+// own (being its own compile, see assemble_pages), leaving on average half its last page empty,
+// and its image fills at most the top half of its first page (see gen_passage_image). Weights
+// must follow the pages things really take, since the page estimate scales by them
+export const PASSAGE_START_CHARS = ROUGH_PAGE_CHARS / 2
+const PASSAGE_IMAGE_CHARS = ROUGH_PAGE_CHARS / 2
+
+// Pages of a window's budget per picture it may hold. Pictures cost a browser far more memory
+// and drawing than text, so a window of mostly pictures (an illustrated Bible, picture stories)
+// ends well before its characters would end it: at 16 pictures for a desktop, 10 for a phone
+const PAGES_PER_IMAGE = 3
 
 // Character budget for a preview compile: roughly 50 pages of content. Documents under this
 // render in full; anything larger keeps a window of whole items (see truncate_for_preview)
@@ -72,17 +86,40 @@ export interface PreviewTruncation {
 }
 
 
-// Rough size of one content item in characters. Passages count every translation, since each
-// one is typeset in full whatever the layout, so a bilingual window costs the compile about what
-// a monolingual one does; title and lines pages count as about a page's worth.
-function item_weight(item:TypstContentItem):number {
+// Rough size of one content item in characters' worth of page. Passages count every translation,
+// since each one is typeset in full whatever the layout, so a bilingual window costs the compile
+// about what a monolingual one does, plus their page start and image (see PASSAGE_START_CHARS);
+// a picture story counts its pages of slides; title and lines pages about a page's worth.
+function item_weight(item:TypstContentItem, story_layout:TypstRequest['story_layout']):number {
     if (item.type === 'passage') {
-        return item.bibles.reduce((sum, bible) => sum + bible.content.length, 0)
+        return passage_text_weight(item) + passage_overhead(item)
     }
     if (item.type === 'custom') {
         return item.content.length
     }
+    if (item.type === 'picture_story') {
+        const per_page = story_layout === 'grid' ? GRID_ROWS : 1
+        return Math.max(1, Math.ceil(item.slides.length / per_page)) * ROUGH_PAGE_CHARS
+    }
     return ROUGH_PAGE_CHARS
+}
+
+
+// A passage's text alone, every translation counted (see item_weight)
+function passage_text_weight(item:TypstPassage):number {
+    return item.bibles.reduce((sum, bible) => sum + bible.content.length, 0)
+}
+
+
+// What a passage weighs beyond its text (see PASSAGE_START_CHARS)
+function passage_overhead(item:TypstPassage):number {
+    return PASSAGE_START_CHARS + (item.image ? PASSAGE_IMAGE_CHARS : 0)
+}
+
+
+// How many pictures a window with a budget of `limit` characters may hold (see PAGES_PER_IMAGE)
+function image_limit(limit:number):number {
+    return Math.max(1, Math.floor(limit / ROUGH_PAGE_CHARS / PAGES_PER_IMAGE))
 }
 
 
@@ -164,18 +201,26 @@ function clip_block_chapters(block:string, limit:number):string {
 }
 
 
-// Walk items forward from `start`, keeping whole items while they fit `budget`. The first item
-// that overflows is tail-clipped and kept if it's a passage (so the window still fills the
-// budget); otherwise it's left out. Always keeps at least the item at `start`, even if that
-// one item exceeds the budget on its own (a single huge book — shown from its start, tail cut).
+// Walk items forward from `start`, keeping whole items while they fit `budget` characters and
+// `image_budget` pictures. The first item that overflows the characters is tail-clipped and kept
+// if it's a passage (so the window still fills the budget); otherwise it's left out, as is one
+// that would overflow the pictures (clipping a passage's tail never drops its image). Always
+// keeps at least the item at `start`, even if that one item exceeds the budget on its own (a
+// single huge book — shown from its start, tail cut).
 // Returns the exclusive end index and whether the last kept item needs its tail clipped.
 function grow_forward(
-    content:TypstContentItem[], weights:number[], start:number, budget:number,
+    content:TypstContentItem[], weights:number[], images:number[], start:number,
+    budget:number, image_budget:number,
 ):{end:number, clip_last:boolean} {
     let used = 0
+    let pictures = 0
     for (let i = start; i < content.length; i++) {
+        if (pictures + images[i]! > image_budget) {
+            return {end: i === start ? i + 1 : i, clip_last: false}
+        }
         if (used + weights[i]! <= budget) {
             used += weights[i]!
+            pictures += images[i]!
             continue
         }
         // This item overflows. Tail-clip it if it's a clippable passage with room left;
@@ -191,17 +236,21 @@ function grow_forward(
 }
 
 
-// Walk items backward from `end` (exclusive), keeping whole items while they fit `budget`.
-// Never clips — a book's start must stay intact, so the earliest kept item is always whole.
-// Always keeps at least the last item (the one at end - 1).
-function grow_backward(weights:number[], end:number, budget:number):number {
+// Walk items backward from `end` (exclusive), keeping whole items while they fit `budget`
+// characters and `image_budget` pictures. Never clips — a book's start must stay intact, so the
+// earliest kept item is always whole. Always keeps at least the last item (the one at end - 1).
+function grow_backward(
+    weights:number[], images:number[], end:number, budget:number, image_budget:number,
+):number {
     let used = 0
+    let pictures = 0
     let lo = end - 1
     for (let i = end - 1; i >= 0; i--) {
-        if (i < end - 1 && used + weights[i]! > budget) {
+        if (i < end - 1 && (used + weights[i]! > budget || pictures + images[i]! > image_budget)) {
             break
         }
         used += weights[i]!
+        pictures += images[i]!
         lo = i
     }
     return lo
@@ -221,11 +270,13 @@ export function truncate_for_preview(
 
     const content = request.content
     const count = content.length
-    const weights = content.map(item_weight)
+    const weights = content.map(item => item_weight(item, request.story_layout))
+    const images = content.map(item => item_image_files(item).length)
     const total = weights.reduce((sum, weight) => sum + weight, 0)
+    const image_budget = image_limit(limit)
 
     // Whole document fits the budget — nothing to do
-    if (total <= limit) {
+    if (total <= limit && images.reduce((sum, n) => sum + n, 0) <= image_budget) {
         return {
             request, truncated: false, dropped_before: false, dropped_after: false,
             total_chars: total, window_chars: total,
@@ -239,7 +290,7 @@ export function truncate_for_preview(
 
     if (section === 'end') {
         // Trailing whole items only — the first kept item's start must stay intact
-        lo = grow_backward(weights, count, limit)
+        lo = grow_backward(weights, images, count, limit, image_budget)
         hi = count
         clip_last = false
     } else {
@@ -262,13 +313,14 @@ export function truncate_for_preview(
             }
         }
         lo = anchor
-        const grown = grow_forward(content, weights, anchor, limit)
+        const grown = grow_forward(content, weights, images, anchor, limit, image_budget)
         hi = grown.end
         clip_last = grown.clip_last
     }
 
     // Assemble the kept slice, tail-clipping the final passage if needed. clip_markup_tail
-    // always keeps from char 0, so the clipped book's opening pages are untouched.
+    // always keeps from char 0, so the clipped book's opening pages are untouched. The room left
+    // is shared between its translations' text, after what it weighs beyond that
     const budget_before_last = weights.slice(lo, hi - 1).reduce((sum, weight) => sum + weight, 0)
     const tail_room = Math.max(0, limit - budget_before_last)
     const kept:TypstContentItem[] = content.slice(lo, hi).map((item, index) => {
@@ -276,10 +328,11 @@ export function truncate_for_preview(
         if (!is_last || !clip_last || item.type !== 'passage') {
             return item
         }
-        const source_weight = weights[hi - 1]!
+        const text_room = Math.max(0, tail_room - passage_overhead(item))
+        const text_weight = passage_text_weight(item)
         const bibles = item.bibles.map(bible => {
-            const scale = source_weight > 0 ? bible.content.length / source_weight : 0
-            return {content: clip_markup_tail(bible.content, Math.ceil(tail_room * scale))}
+            const scale = text_weight > 0 ? bible.content.length / text_weight : 0
+            return {content: clip_markup_tail(bible.content, Math.ceil(text_room * scale))}
         })
         return {...item, bibles}
     })
@@ -289,14 +342,17 @@ export function truncate_for_preview(
     const dropped_before = lo > 0
     const dropped_after = hi < count || clip_last
     // Pinning the final item only means anything while that item is still the window's last —
-    // otherwise the preview would pin whichever item the cut happened to leave at the end
+    // otherwise the preview would pin whichever item the cut happened to leave at the end.
+    // Dropped items' images go too, so they're never even sent to a worker
     const truncated_request:TypstRequest = {...request, content: kept,
+        assets: assets_for(request, kept),
         last_item_at_end: request.last_item_at_end && !dropped_after,
         preview_clipped: dropped_after}
 
     // Recomputed from the kept items (a tail-clipped passage weighs less), so page-count
     // estimates scale by what actually got compiled
-    const window_chars = kept.reduce((sum, item) => sum + item_weight(item), 0)
+    const window_chars = kept.reduce(
+        (sum, item) => sum + item_weight(item, request.story_layout), 0)
     return {
         request: truncated_request, truncated: true, dropped_before, dropped_after,
         total_chars: total, window_chars,

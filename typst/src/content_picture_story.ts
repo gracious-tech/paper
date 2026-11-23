@@ -8,7 +8,7 @@ import type {ImageStyle, PageConfig, TypstPictureStory, TypstPictureStorySlide} 
 
 
 // Number of rows (= slides) per page in the grid layout (2 columns × 4 rows)
-const GRID_ROWS = 4
+export const GRID_ROWS = 4
 
 // Picture-story body text is sized dynamically (per slide) to read large, like a children's
 // book, without knowing the trim size in advance or overflowing its box. FIT_TARGET_RATIO_* is

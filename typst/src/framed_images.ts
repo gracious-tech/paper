@@ -7,6 +7,7 @@
 // the Typst generators lay images out with (content_passage.ts, content_picture_story.ts), and the
 // parts of the processing both sides share (crop_region, frame_orientation)
 
+import {GRID_ROWS} from './content_picture_story.js'
 import {parse_unit} from './helpers.js'
 import {prose_to_text} from './prose.js'
 import {resolve_page_config} from './trim.js'
@@ -38,9 +39,6 @@ export function is_frame_style(style:ImageStyle):style is FrameStyle {
 export type FrameImageFn = (bytes:Uint8Array, style:FrameStyle, variant:number,
     crop:FramedCrop|null) => Promise<Uint8Array>
 
-
-// Rows per page in a picture story's grid layout (sync: GRID_ROWS in content_picture_story.ts)
-const GRID_ROWS = 4
 
 // Points per unit of each length a PageConfig can use
 const PT_PER_UNIT:Record<string, number> = {pt: 1, mm: 72 / 25.4, cm: 72 / 2.54, in: 72}

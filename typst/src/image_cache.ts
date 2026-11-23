@@ -180,6 +180,31 @@ export async function fetch_image_bytes(url:string):Promise<{bytes:Uint8Array, e
 }
 
 
+// Downloads prefetch_images runs at once
+const PREFETCH_CONCURRENCY = 6
+
+
+// Start downloading many images at once, ahead of their resolving one at a time (which then finds
+// each cached or in flight), so a book of many pictures isn't a long row of round trips. Stops
+// starting more once they'd fill half the cache, so none is evicted before it's used. Never
+// throws: a failed download is left to its own resolve to report
+export async function prefetch_images(urls:string[]):Promise<void> {
+    const queue = [...new Set(urls)].filter(url => !image_cache.has(url))
+    let fetched = 0
+    const download_next = async ():Promise<void> => {
+        for (let url = queue.shift(); url !== undefined && fetched < MAX_CACHE_BYTES / 2;
+                url = queue.shift()) {
+            try {
+                fetched += (await fetch_image_bytes(url)).bytes.length
+            } catch {
+                // Reported by the resolve that awaits the same download
+            }
+        }
+    }
+    await Promise.all(Array.from({length: PREFETCH_CONCURRENCY}, download_next))
+}
+
+
 // Resolve a passage's image config to its Typst-embeddable form (bytes + a stable virtual
 // filename keyed off the content item's id, so it never collides with another item's image)
 export async function resolve_passage_image(

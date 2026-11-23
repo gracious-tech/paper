@@ -5,8 +5,10 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {assemble_pages, assemble_reading_preview, trim_trailing_blanks} from '../src/assemble.js'
-import {make_request, make_passage, make_title, make_custom, TEST_TITLEPAGE} from './fixtures.js'
+import {assemble_pages, assemble_reading_preview, trim_trailing_blanks, assets_for}
+    from '../src/assemble.js'
+import {make_request, make_passage, make_title, make_custom, make_story, make_slide,
+    TEST_TITLEPAGE} from './fixtures.js'
 
 import type {Assembly, PageBackend} from '../src/assemble.js'
 
@@ -110,6 +112,45 @@ describe('assemble_pages half-blank passages', () => {
             content: [make_passage({half_blank: 'right'})]})
         expect(read_pages(await assemble_pages(request, fake_backend())))
             .toEqual(['passage fixed-left #0', 'passage fixed-left #1'])
+    })
+})
+
+
+describe('assets per compile', () => {
+
+    const image = (filename:string) => ({filename, bytes: new Uint8Array([1])})
+    const shared = {'frames.typ': new Uint8Array([2])}
+    const request = make_request({
+        content: [
+            make_passage({image: image('a.jpg')}),
+            make_story({slides: [make_slide({image: image('b.jpg')}),
+                make_slide({image: image('c.jpg')})]}),
+            make_passage({image: image('d.jpg')}),
+        ],
+        assets: {...shared, 'a.jpg': new Uint8Array([1]), 'b.jpg': new Uint8Array([1]),
+            'c.jpg': new Uint8Array([1]), 'd.jpg': new Uint8Array([1])},
+    })
+
+    it('gives the given items their own images and every shared asset, nothing else', () => {
+        expect(Object.keys(assets_for(request, [request.content[1]!])).sort())
+            .toEqual(['b.jpg', 'c.jpg', 'frames.typ'])
+        expect(Object.keys(assets_for(request, []))).toEqual(['frames.typ'])
+    })
+
+    it('hands each compile only what it shows', async () => {
+        const seen:string[][] = []
+        const backend:PageBackend<number> = {
+            async compile(_source, assets){
+                seen.push(Object.keys(assets ?? {}).sort())
+                return 1
+            },
+            page_count: () => 1,
+            split_halves: async doc => doc,
+        }
+        await assemble_pages(request, backend)
+        // Both blank variants first, then each item in order
+        expect(seen).toEqual([['frames.typ'], ['frames.typ'], ['a.jpg', 'frames.typ'],
+            ['b.jpg', 'c.jpg', 'frames.typ'], ['d.jpg', 'frames.typ']])
     })
 })
 

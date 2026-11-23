@@ -76,13 +76,16 @@ export async function assemble_pages<D>(
     const booklike = request.arrangement !== 'normal'
     const items = hold_last ? request.content.slice(0, -1) : request.content
 
+    // What compiles showing no item's images need (blanks, lines pages)
+    const shared_assets = assets_for(request, [])
+
     // Compile both binding variants of the blank padding page — whichever absolute position
     // each padding page lands at (decided below, at insertion time) picks the matching one
     const blank:BlankVariants<D> = {
         left: await backend.compile(
-            generate_typst_blank(request, {kind: 'alternating', binding: 'left'}), request.assets),
+            generate_typst_blank(request, {kind: 'alternating', binding: 'left'}), shared_assets),
         right: await backend.compile(
-            generate_typst_blank(request, {kind: 'alternating', binding: 'right'}), request.assets),
+            generate_typst_blank(request, {kind: 'alternating', binding: 'right'}), shared_assets),
     }
 
     const pages:PageRef<D>[] = []
@@ -276,6 +279,31 @@ export async function place_last_item<D>(
 }
 
 
+// Virtual filenames of the images an item shows (its key in TypstRequest.assets)
+export function item_image_files(item:TypstContentItem):string[] {
+    if (item.type === 'passage') {
+        return item.image ? [item.image.filename] : []
+    }
+    if (item.type === 'picture_story') {
+        return item.slides.flatMap(slide => slide.image ? [slide.image.filename] : [])
+    }
+    return []
+}
+
+
+// The assets a compile of only `items` needs: every shared one (e.g. the frames module) and those
+// items' own images. Each compile copies whatever it's handed into the compiler (or onto disk for
+// the CLI), so handing every compile every item's images grows as items × images
+export function assets_for(request:TypstRequest, items:TypstContentItem[])
+        :Record<string, Uint8Array> {
+    const others = new Set(request.content.flatMap(item_image_files))
+    const own = new Set(items.flatMap(item_image_files))
+    // A request may come with no assets at all (the backends always took that as none)
+    return Object.fromEntries(Object.entries(request.assets ?? {})
+        .filter(([filename]) => own.has(filename) || !others.has(filename)))
+}
+
+
 // Compile a single content item into its own document.
 // start_page offsets the item's page counter so numbers stay continuous across sections.
 // margin_mode overrides the default alternating-by-parity margins (see half_blank_content_side).
@@ -284,7 +312,7 @@ async function compile_item<D>(
     margin_mode?:MarginMode,
 ):Promise<D> {
     const source = generate_typst(make_item_request(request, item), start_page, margin_mode)
-    return await backend.compile(source, request.assets)
+    return await backend.compile(source, assets_for(request, [item]))
 }
 
 
@@ -312,7 +340,8 @@ async function process_facing<D>(
     // The double-width footer prints each half's own final page number, so it needs the
     // starting page rather than a counter offset (the counter advances once per double page)
     const source = generate_typst_facing(request, passage, assembled + 1)
-    const split_doc = await backend.split_halves(await backend.compile(source, request.assets))
+    const split_doc = await backend.split_halves(
+        await backend.compile(source, assets_for(request, [passage])))
 
     for (let p = 0; p < backend.page_count(split_doc); p++) {
         await add_page(split_doc, p)
@@ -347,7 +376,7 @@ async function process_faced<D>(
     if (passage.lines) {
         lines_doc = await backend.compile(
             generate_typst_lines(request, LINE_SPACING[passage.lines], facing_mode),
-            request.assets)
+            assets_for(request, []))
     }
 
     // Ensure the pair starts on the correct page for book-like arrangement
@@ -364,7 +393,7 @@ async function process_faced<D>(
             await add_page(lines_doc, 0)
         } else if (booklike) {
             facing_blank ??= await backend.compile(
-                generate_typst_blank(request, facing_mode), request.assets)
+                generate_typst_blank(request, facing_mode), assets_for(request, []))
             await add_page(facing_blank, 0)
         }
     }

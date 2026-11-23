@@ -11,7 +11,7 @@ import {resolve_page_config, typst_unit, usable_length} from './trim.js'
 import {prose_to_typst, replace_copyright_marker} from './prose.js'
 import {gen_copyright_typst} from './copyright.js'
 import {resolve_icon} from './icon_cache.js'
-import {resolve_passage_image} from './image_cache.js'
+import {prefetch_images, resolve_passage_image} from './image_cache.js'
 import {framed_image_crops, framed_image_variants, is_frame_style} from './framed_images.js'
 import {is_border_id} from 'bookcover-core'
 import {BORDERS_TYPST_FILE, BORDERS_TYPST_BYTES} from './content_title.js'
@@ -417,6 +417,12 @@ export class BibleContent {
             ? {frame: this.frame_image, style: blue.image_style,
                 crops: framed_image_crops(blue, page_count), variants: framed_image_variants(blue)}
             : null
+
+        // Every image downloads ahead, several at once, while the items below resolve in order
+        void prefetch_images(blue.content.flatMap(item => item.type === 'passage'
+            ? [item.image?.url]
+            : item.type === 'picture_story' ? item.slides.map(slide => slide.image?.url) : [])
+            .filter((url):url is string => !!url))
 
         // Map supported content items (study notes/crossrefs are not yet supported, skipped)
         const items:TypstContentItem[] = []
