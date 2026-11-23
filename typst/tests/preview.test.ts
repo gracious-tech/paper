@@ -305,4 +305,20 @@ describe('truncate_for_preview', () => {
         expect(grid.total_chars).toBe(5 * 3000)
     })
 
+    it('windows a book made only of stories, each window reaching one', () => {
+        // Five stories of twenty pictures, each past a desktop's cap, so each window holds one
+        const stories = Array.from({length: 5}, (_, n) => make_story({slides: Array.from(
+            {length: 20}, (_, i) => make_slide({body: `story ${n}`,
+                image: {filename: `s${n}_${i}.jpg`, bytes: new Uint8Array([i])}}))}))
+        const request = make_request({content: [make_title(), ...stories, make_custom()]})
+        const kept = (section:'start'|'middle'|'end') =>
+            truncate_for_preview(request, section).request.content
+                .map(item => item.type === 'picture_story' ? item.slides[0]!.body : item.type)
+        // The title and closing pages never make a window on their own: each reaches a story
+        expect(kept('start')).toEqual(['title', 'story 0'])
+        expect(kept('middle')).toEqual(['story 2'])
+        expect(kept('end')).toEqual(['story 4', 'custom'])
+    })
+
 })
+

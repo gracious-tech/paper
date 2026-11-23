@@ -7,7 +7,7 @@ div.preview
         //- Ctrl+wheel over them do too)
         DisplayPreviewZoom(v-if='preview' v-model='zoom' :fit='fit_zoom' physical)
         //- Which part of a large document to preview — only shown when the document was
-        //- truncated and has more than one book/passage to window across
+        //- truncated and has more than one book/passage/story to window across
         v-btn-toggle.sections(v-if='truncated && section_options.length > 1'
             :model-value='effective_section' @update:model-value='set_section'
             color='primary-light' divided mandatory)
@@ -138,15 +138,16 @@ const section = ref<PreviewSection>('start')
 // Whether the last compile had to truncate the document (shows the Start|Middle|End toggle)
 const truncated = ref(false)
 
-// Number of book/passage sections in the document — the window buttons only make sense with
-// more than one (1 = just "start", 2 = start/end, 3+ = all three, since with two books the
-// middle is one or the other)
-const passage_count = computed(() => blue.content.filter(item => item.type === 'passage').length)
+// Number of passages and picture stories in the document, the items a window can open on — the
+// window buttons only make sense with more than one (1 = just "start", 2 = start/end, 3+ = all
+// three, since with two the middle is one or the other)
+const section_count = computed(() => blue.content
+    .filter(item => item.type === 'passage' || item.type === 'picture_story').length)
 const section_options = computed<PreviewSection[]>(() => {
-    if (passage_count.value <= 1){
+    if (section_count.value <= 1){
         return ['start']
     }
-    if (passage_count.value === 2){
+    if (section_count.value === 2){
         return ['start', 'end']
     }
     return ['start', 'middle', 'end']

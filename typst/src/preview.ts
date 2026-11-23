@@ -201,12 +201,19 @@ function clip_block_chapters(block:string, limit:number):string {
 }
 
 
+// Whether an item is one a window can open on: Bible text or a picture story, rather than a
+// title, contents, lines or custom page
+function is_section(item:TypstContentItem):boolean {
+    return item.type === 'passage' || item.type === 'picture_story'
+}
+
+
 // Walk items forward from `start`, keeping whole items while they fit `budget` characters and
-// `image_budget` pictures. The first item that overflows the characters is tail-clipped and kept
-// if it's a passage (so the window still fills the budget); otherwise it's left out, as is one
-// that would overflow the pictures (clipping a passage's tail never drops its image). Always
-// keeps at least the item at `start`, even if that one item exceeds the budget on its own (a
-// single huge book — shown from its start, tail cut).
+// `image_budget` pictures. The first item past either is left out, except that a passage past
+// only the characters is kept and tail-clipped (so the window still fills the budget; clipping
+// never drops its image). Always keeps the item at `start`, and the first passage or story the
+// window reaches, whole if it can't be clipped, so a window is never only the pages before one
+// (a title page ahead of a story with more pictures than the cap).
 // Returns the exclusive end index and whether the last kept item needs its tail clipped.
 function grow_forward(
     content:TypstContentItem[], weights:number[], images:number[], start:number,
@@ -214,23 +221,21 @@ function grow_forward(
 ):{end:number, clip_last:boolean} {
     let used = 0
     let pictures = 0
+    let reached = false
     for (let i = start; i < content.length; i++) {
-        if (pictures + images[i]! > image_budget) {
-            return {end: i === start ? i + 1 : i, clip_last: false}
-        }
-        if (used + weights[i]! <= budget) {
+        const item = content[i]!
+        const over_images = pictures + images[i]! > image_budget
+        if (!over_images && used + weights[i]! <= budget) {
             used += weights[i]!
             pictures += images[i]!
+            reached ||= is_section(item)
             continue
         }
-        // This item overflows. Tail-clip it if it's a clippable passage with room left;
-        // if it's the anchor itself, clip it regardless so the window is never empty.
-        if (content[i]!.type === 'passage' && (budget - used > 0 || i === start)) {
+        if (item.type === 'passage' && !over_images && (budget - used > 0 || !reached)) {
             return {end: i + 1, clip_last: true}
         }
-        // Non-clippable overflow (title/lines/custom/story): keep it whole if it's the anchor,
-        // otherwise stop before it
-        return i === start ? {end: i + 1, clip_last: false} : {end: i, clip_last: false}
+        const keep = i === start || (!reached && is_section(item))
+        return {end: keep ? i + 1 : i, clip_last: false}
     }
     return {end: content.length, clip_last: false}
 }
@@ -238,19 +243,27 @@ function grow_forward(
 
 // Walk items backward from `end` (exclusive), keeping whole items while they fit `budget`
 // characters and `image_budget` pictures. Never clips — a book's start must stay intact, so the
-// earliest kept item is always whole. Always keeps at least the last item (the one at end - 1).
+// earliest kept item is always whole. Always keeps the last item (the one at end - 1), and the
+// first passage or story the window reaches, past the budget or not (see grow_forward).
 function grow_backward(
-    weights:number[], images:number[], end:number, budget:number, image_budget:number,
+    content:TypstContentItem[], weights:number[], images:number[], end:number, budget:number,
+    image_budget:number,
 ):number {
     let used = 0
     let pictures = 0
+    let reached = false
     let lo = end - 1
     for (let i = end - 1; i >= 0; i--) {
-        if (i < end - 1 && (used + weights[i]! > budget || pictures + images[i]! > image_budget)) {
+        const over = used + weights[i]! > budget || pictures + images[i]! > image_budget
+        if (over && i < end - 1) {
+            if (!reached && is_section(content[i]!)) {
+                lo = i
+            }
             break
         }
         used += weights[i]!
         pictures += images[i]!
+        reached ||= is_section(content[i]!)
         lo = i
     }
     return lo
@@ -290,12 +303,12 @@ export function truncate_for_preview(
 
     if (section === 'end') {
         // Trailing whole items only — the first kept item's start must stay intact
-        lo = grow_backward(weights, images, count, limit, image_budget)
+        lo = grow_backward(content, weights, images, count, limit, image_budget)
         hi = count
         clip_last = false
     } else {
         // 'start' anchors on item 0; 'middle' on the item holding the midpoint character
-        // (stepped back to the nearest passage so the window opens on real content)
+        // (stepped back to the nearest passage or story so the window opens on real content)
         let anchor = 0
         if (section === 'middle') {
             const midpoint = total / 2
@@ -308,7 +321,7 @@ export function truncate_for_preview(
                     break
                 }
             }
-            while (anchor > 0 && content[anchor]!.type !== 'passage') {
+            while (anchor > 0 && !is_section(content[anchor]!)) {
                 anchor -= 1
             }
         }
