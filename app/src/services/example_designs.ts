@@ -66,7 +66,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
     },
     {
         // Printed at home, so a booklet (see example_print)
-        id: 'paralytic', pages: 16, books: [], cover: 'two_thirds',
+        id: 'paralytic', pages: 12, books: [], cover: 'two_thirds',
         pictures: {stories: ['mrk_2:1-12']},
         // The picture cut by a wave with no lines along it, deep under the right-aligned text, on a
         // flat dusky rose
@@ -78,7 +78,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         diff: {},
     },
     {
-        id: 'bilingual', pages: 86, books: ['mrk'], trans: ['cmn_bibs'],
+        id: 'bilingual', pages: 89, books: ['mrk'], trans: ['cmn_bibs'],
         cover: 'photo', capitals: 'all',
         cover_overrides: {
             title_margin_top: 1, subtitle_size: 3.03, subtitle_margin_top: 1,
@@ -94,7 +94,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         },
     },
     {
-        id: 'large_print', pages: 296, books: ['1ki', '2ki'], cover: 'photo', capitals: 'title',
+        id: 'large_print', pages: 300, books: ['1ki', '2ki'], cover: 'photo', capitals: 'title',
         cover_overrides: {
             title1_font: 'Merriweather', title1_size: 1.95,
             subtitle_font: 'Noto Sans', subtitle_size: 1.3, subtitle_weight: 400,
@@ -120,7 +120,7 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         },
     },
     {
-        id: 'mark_stories', pages: 103, books: [], cover: 'full_front',
+        id: 'mark_stories', pages: 104, books: [], cover: 'full_front',
         pictures: {stories: [
             'mrk_1:1-11', 'mrk_1:16-20', 'mrk_2:1-12', 'mrk_4:35-41', 'mrk_6:30-44',
             'mrk_6:45-52', 'mrk_10:13-16', 'mrk_11:1-11', 'mrk_15:33-41', 'mrk_16:1-8',
@@ -132,12 +132,12 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         diff: {service_id: 'lulu', size_id: 'executive', ink_type: 'color'},
     },
     {
-        id: 'matthew_illustrated', pages: 220, books: ['mat'], cover: 'pattern',
+        id: 'matthew_illustrated', pages: 275, books: ['mat'], cover: 'pattern',
         pictures: {style: 'wildbible'},
         diff: {service_id: 'lulu', size_id: 'digest', ink_type: 'color'},
     },
     {
-        id: 'nt_reading', pages: 441, books: [...books_ordered.slice(39)],
+        id: 'nt_reading', pages: 483, books: [...books_ordered.slice(39)],
         cover: 'pattern',
         cover_overrides: {
             title1_font: 'Dancing Script', title1_size: 2.23,
