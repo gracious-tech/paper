@@ -62,7 +62,7 @@ import {
     is_wizard_step_valid, read_wizard_state, type_preset_image, wizard_auto_title,
     wizard_cover_photo, wizard_first_story, wizard_subtitle_lines, wizard_subtitle,
     wizard_auto_subtitle, wizard_cover_ids, wizard_cover_label, wizard_default_bible,
-    follow_type_bible,
+    follow_type_bible, TYPE_PRESETS,
 } from '@/services/new_design'
 import {seed_cover_preset, apply_title_lines} from '@/services/cover'
 import {story_reference_label, illustrated_book_content, story_in} from '@/services/stories'
@@ -206,8 +206,15 @@ describe('read_wizard_state', () => {
 
 describe('type_preset_image', () => {
 
-    it('has no picture for a type without one', () => {
-        expect(type_preset_image(null, 'en')).toBeUndefined()
+    it('gives every type a picture', () => {
+        for (const preset of TYPE_PRESETS){
+            expect(type_preset_image(preset.image, 'en')).toBeTruthy()
+        }
+    })
+
+    it('shows a picture type the same picture in every locale', () => {
+        expect(type_preset_image('illustrated', 'ar'))
+            .toBe(type_preset_image('illustrated', 'en'))
     })
 
 })

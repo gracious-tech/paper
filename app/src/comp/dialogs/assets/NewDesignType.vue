@@ -7,7 +7,7 @@ div
         template(v-for='item of types' :key='item.id')
             //- An illustrated Bible also needs a picture style, so its card opens a row of
             //- style cards beneath it rather than choosing the type straight away
-            NewDesignCard(v-if='item.id === "illustrated"' :image='illustrated_image'
+            NewDesignCard(v-if='item.id === "illustrated"' :image='item.image'
                 :label='item.label'
                 :subtitle='expanded ? $t("wizard.type.illustrated_pick") : item.subtitle'
                 :selected='draft.type === item.id' :tint='item.tint' :class='{dimmed: expanded}'
@@ -69,9 +69,9 @@ const styles_loading = ref(false)
 const styles_failed = ref(false)
 
 
-// Load the picture styles. Loaded ahead on opening the step, for the card's picture, but a
-// failure only matters to someone who wants an illustrated Bible, so it's reported (after one
-// more try) only once its card is opened
+// Load the picture styles. Loaded ahead on opening the step, so the style cards are ready when
+// the illustrated card opens, but a failure only matters to someone who wants an illustrated
+// Bible, so it's reported (after one more try) only once its card is opened
 const load_styles = async (report:boolean) => {
     styles_loading.value = true
     styles_failed.value = false
@@ -102,11 +102,6 @@ watch(expanded, async is_expanded => {
     await nextTick()
     styles_el.value?.scrollIntoView({behavior: 'smooth', block: 'nearest'})
 })
-
-
-// The illustrated card's picture: the first style's sample, as a JPEG since any browser can show
-// one (the style buttons offer the smaller AVIF to those that can)
-const illustrated_image = computed(() => styles.value[0]?.sample.fallback)
 
 
 // Set the chosen type and always notify the parent, even if re-selecting the same type

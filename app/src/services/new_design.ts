@@ -198,13 +198,13 @@ export function get_default_draft():NewDesignDraft{
 // The design-type presets: only the fields that differ from the blank default blueprint, so a
 // type is a starting point the user can still edit field by field afterwards. Choosing two
 // translations (which sets them side by side) adjusts any type further, see TWO_TRANSLATIONS,
-// then by the type's own `diff_two` if it has one. `image` names the type's picture (see type_preset_image());
-// picture_story's is an illustration with no text, so it has no per-locale renders, and
-// illustrated has none at all, since it shows its picture styles' own pictures instead. An
+// then by the type's own `diff_two` if it has one. `image` names the type's picture (see
+// type_preset_image()); the picture types' have placeholder bars for text, so they need no
+// per-locale renders (see .bin/gen_picture_type_images). An
 // illustrated Bible opens each book on a title page, then gives each section a page of its own
 // headed by its picture (see illustrated_book_content). Both picture types frame their title
 // pages in Signal. A picture story's title pages always start on the left
-export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blueprint>,
+export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprint>,
         diff_two?:Partial<Blueprint>}[] = [
     {id: 'regular', image: 'standard', diff: {}},
     {id: 'reading', image: 'reading', diff: {
@@ -234,7 +234,7 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string|null, diff:Partial<Blu
         running_position: 'footer',
         show_markings: false,
     }},
-    {id: 'illustrated', image: null, diff: {
+    {id: 'illustrated', image: 'illustrated', diff: {
         passage_title: 'titlepage',
         titlepage_frame: 'signal',
         show_footnotes: false,
@@ -285,12 +285,10 @@ const type_images = import.meta.glob<string>('../assets/images/design_types/**/*
 
 
 // A type's picture in the given UI locale: Genesis 1 in that language's own Bible, rendered by
-// .bin/gen_type_images, else the English screenshot (a locale not rendered yet, or one whose
-// language fetch.bible has no Bible with Genesis in)
-export function type_preset_image(image:string|null, locale:string):string|undefined{
-    if (!image){
-        return undefined
-    }
+// .bin/gen_type_images, else the shared picture (the English screenshot, for a locale not rendered
+// yet or one whose language fetch.bible has no Bible with Genesis in; or a picture type's, which
+// has no words)
+export function type_preset_image(image:string, locale:string):string|undefined{
     const dir = '../assets/images/design_types'
     return type_images[`${dir}/${locale}/type_${image}.webp`] ?? type_images[`${dir}/type_${image}.webp`]
 }

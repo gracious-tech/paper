@@ -236,6 +236,8 @@ paper_bible/
                             #   --pages first recounts the examples' pages
     gen_type_images        # Render the new-design wizard's type pictures in each UI locale's
                             #   Bible (see "Type pictures" in Gotchas) — results committed
+    gen_picture_type_images # Render the wizard's pictures for the two picture types (see
+                            #   "Type pictures" in Gotchas) — results committed
     gen_wizard_covers      # Render every cover the wizard makes into a local review page (see
                             #   "Wizard cover gallery" in Gotchas) — never committed or deployed
     refresh_lulu_prices    # gen_lulu_prices + commit a re-price, if the checked/lulu_prices
@@ -334,6 +336,7 @@ paper_bible/
                             #   jobs/ is transient (gitignored)
     tools/                 # Other node tooling (own tsconfig): gen_lulu_prices.ts,
                             #   gen_type_images.ts + type_images_manifest.ts,
+                            #   gen_picture_type_images.ts,
                             #   gen_example_images.ts + example_images_manifest.ts +
                             #   example_pages.ts,
                             #   gen_wizard_covers.ts + wizard_covers_page.ts; the browser halves,
@@ -1470,7 +1473,13 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   Replacing a screenshot means recalibrating its entry. Footnotes are always off, the opening
   chapter numeral is forced on for standard, and study notes are English (Tyndale is the only
   notes resource). Right-to-left locales are cropped from the page's right edge, and a language
-  whose text doesn't fit a layout gets a `LANGUAGE_OVERRIDES` entry
+  whose text doesn't fit a layout gets a `LANGUAGE_OVERRIDES` entry. The two picture types'
+  pictures (`type_picture_story.webp`, `type_illustrated.webp`) have no words: the tops of two
+  facing pages, each a Wild Bible picture over grey placeholder bars for its text (two moments of
+  one story over a line or two each, per verse; two different stories under a heading and a page
+  of text, per section), drawn by `.bin/gen_picture_type_images` from the image collection
+  (`IMAGES_ENDPOINT` for a local one), so one picture serves every locale. The bars are laid out
+  left to right, right-to-left locales included
 - **Lulu cost estimates need no credentials, by design** (`print_cost.ts`): a quote is Lulu's
   published print price (`lulu_prices.ts`) plus a live delivery quote from their
   `/shipping-options/` endpoint, which is unauthenticated, CORS-open, and prices purely by
