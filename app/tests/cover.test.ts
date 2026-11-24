@@ -596,20 +596,26 @@ describe('presets', () => {
     })
 
     // A listed picture's text moves to the bottom on the full front style only: both the title
-    // and subtitle, or the subtitle alone
+    // and subtitle, or the subtitle alone. A painted picture (minimal ink's too) always has its
+    // subtitle under it, for a picture story and an illustrated Bible alike
     it('moves a listed picture\'s text to the bottom of a full front cover', async () => {
         const cover = await load_cached()
         const blueprint = make_blueprint({content: []})
         const picture = (id:string) => ({kind: 'url',
             url: `https://collection.images.freely.giving/wildbible/${id}/full.jpg`} as const)
-        const positions = (kind:'full_front'|'two_thirds', id:string) => {
-            const form = cover.seed_cover_preset(kind, blueprint, picture(id), true).form
+        const positions = (kind:'full_front'|'two_thirds'|'painted'|'minimal', id:string,
+                picture_story = true) => {
+            const form = cover.seed_cover_preset(kind, blueprint, picture(id), picture_story).form
             return [form['title_position'], form['subtitle_position']]
         }
         expect(positions('full_front', 'luk_2:16')).toEqual(['bottom', 'bottom'])
         expect(positions('full_front', 'mrk_8:38')).toEqual(['top', 'bottom'])
         expect(positions('full_front', 'mrk_4:39')).toEqual(['top', 'top'])
         expect(positions('two_thirds', 'luk_2:16')).toEqual(['top', 'top'])
+        for (const picture_story of [true, false]){
+            expect(positions('painted', 'luk_2:16', picture_story)).toEqual(['top', 'bottom'])
+            expect(positions('minimal', 'mrk_4:39', picture_story)).toEqual(['top', 'bottom'])
+        }
         expect(cover.picture_key(picture('luk_2:16'))).toBe('wildbible/luk_2:16')
         expect(cover.picture_key({kind: 'builtin', id: 'sword.jpg'})).toBe(null)
     })
@@ -717,7 +723,8 @@ describe('presets', () => {
     })
 
     // A picture story's automatic text is black or white, and its title sits higher above a
-    // picture that starts a third of the way down, its reference clear of the picture
+    // picture that starts a third of the way down, its reference clear of the picture on two
+    // thirds and under it, at the bottom, on painted
     it('sets a picture story\'s text colour and its title\'s place over its picture', async () => {
         const cover = await load_cached()
         const blueprint = make_blueprint({content: []})
@@ -729,9 +736,11 @@ describe('presets', () => {
                 .toBe(false)
             expect(cover.seed_cover_preset(kind, blueprint, photo).form['auto_text_tint']).toBe(true)
         }
+        expect(margins(cover.seed_cover_preset('two_thirds', blueprint, photo, true).form))
+            .toEqual([1.5, 2, 5])
+        expect(margins(cover.seed_cover_preset('painted', blueprint, photo, true).form))
+            .toEqual([1.5, 3, 3])
         for (const kind of ['two_thirds', 'painted'] as const){
-            expect(margins(cover.seed_cover_preset(kind, blueprint, photo, true).form))
-                .toEqual([1.5, 2, 5])
             // Not without a picture
             expect(margins(cover.seed_cover_preset(kind, blueprint, null, true).form))
                 .toEqual([8, 3, 3])

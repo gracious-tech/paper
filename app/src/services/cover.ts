@@ -121,10 +121,14 @@ const PRESET_FONT = 'Raleway'
 const PHOTO_TITLE_MARGIN_TOP = 3
 
 // A picture story's title above its own picture on the two thirds and painted styles, which
-// start the picture a third of the way down: higher than the other styles', its reference close
-// under it and well clear of the picture (percents of the face's height). bookcover shrinks a
-// title too tall for the band so that the reference keeps this gap above the picture
-const STORY_BAND_MARGINS = {title_margin_top: 1.5, subtitle_margin_top: 2, subtitle_margin_bottom: 5}
+// start the picture a third of the way down: higher than the other styles' (a percent of the
+// face's height)
+const STORY_BAND_TITLE_MARGIN_TOP = 1.5
+
+// A picture story's reference under its title on the two thirds style: close under it and well
+// clear of the picture (percents of the face's height). bookcover shrinks a title too tall for
+// the band so that the reference keeps this gap above the picture
+const STORY_BAND_SUBTITLE_MARGINS = {subtitle_margin_top: 2, subtitle_margin_bottom: 5}
 
 // An illustrated Bible's space above the title on the two thirds style: a book's name over its
 // translation is a short block, which at the other styles' space sits low in the band above the
@@ -1000,7 +1004,7 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
 
     // A picture story's or illustrated Bible's own picture is the background of the picture
     // styles, each placing it its own way (see PICTURE_COVERAGE), with the title set higher above
-    // it where it starts a third of the way down (see STORY_BAND_MARGINS and
+    // it where it starts a third of the way down (see STORY_BAND_TITLE_MARGIN_TOP and
     // ILLUSTRATED_BAND_TITLE_MARGIN_TOP). Over the whole front, the text of a picture whose top
     // it would hide or be lost in sits at the bottom instead (see PICTURE_TEXT_AT_BOTTOM).
     // Minimal ink places it as the painted style does, on plain white paper instead
@@ -1010,7 +1014,9 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         form['bg_image_coverage'] = PICTURE_COVERAGE[placed]
         const at_bottom = placed === 'full_front'
             && PICTURE_TEXT_AT_BOTTOM[picture_key(photo) ?? '']
-        if (at_bottom){
+        // The painted inset ends a sixth from the bottom, leaving room there for the subtitle
+        // (a story's reference, an illustrated Bible's translation) under the picture
+        if (at_bottom || placed === 'painted'){
             form['subtitle_position'] = 'bottom'
             if (at_bottom === 'both'){
                 form['title_position'] = 'bottom'
@@ -1025,16 +1031,17 @@ function build_cover_preset_form(kind:CoverPreset, blueprint:Blueprint,
         // with the back's blurb straight on that rather than on a box of its own. Minimal ink
         // leaves the paper plain
         if (picture_story && placed !== 'full_front'){
-            Object.assign(form, STORY_BAND_MARGINS)
+            form['title_margin_top'] = STORY_BAND_TITLE_MARGIN_TOP
             if (!minimal){
                 form['bg_color_gradient'] = true
                 form['pattern_id'] = STORY_BG_PATTERN
             }
             form['blurb_bg_color'] = null
-            // On two thirds, a wave across the picture's top with the text above it to one side
-            // (see STORY_TWO_THIRDS_EDGE)
+            // On two thirds, the reference under the title (see STORY_BAND_SUBTITLE_MARGINS) and a
+            // wave across the picture's top with the text above it to one side (see
+            // STORY_TWO_THIRDS_EDGE)
             if (placed === 'two_thirds'){
-                Object.assign(form, STORY_TWO_THIRDS_EDGE)
+                Object.assign(form, STORY_BAND_SUBTITLE_MARGINS, STORY_TWO_THIRDS_EDGE)
                 for (const field of ['title', 'subtitle', 'author']){
                     if (form[`${field}_position`] === 'top'){
                         form[`${field}_alignment`] = STORY_WAVE_SIDE

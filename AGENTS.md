@@ -1042,9 +1042,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   A rename the title follows puts it back on one line (`followed_cover_fields()`). Every
   picture-story cover also has `auto_text_tint: false` (black or white text, not a tint from
   the picture), and on the two
-  thirds and painted styles a higher title with its reference clear of the picture
-  (`STORY_BAND_MARGINS`); an illustrated Bible's two thirds style only sets its title a little
-  higher (`ILLUSTRATED_BAND_TITLE_MARGIN_TOP`).
+  thirds and painted styles a higher title (`STORY_BAND_TITLE_MARGIN_TOP`), on two thirds with
+  its reference clear of the picture (`STORY_BAND_SUBTITLE_MARGINS`); an illustrated Bible's two
+  thirds style only sets its title a little higher (`ILLUSTRATED_BAND_TITLE_MARGIN_TOP`). A
+  painted picture (the painted style, or minimal ink's, for either type) has the subtitle at the
+  bottom, under it, in the sixth of the face the inset leaves free.
   Each layout is checked by `app/tests/story_titles.test.ts`: 1-3 lines, and several lines mix
   big and small
 - **A verse two consecutive story slides share is split between them**: when one passage slide
