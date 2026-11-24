@@ -48,9 +48,8 @@ import {books_ordered} from '@gracious.tech/fetch-client'
 import {content} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
 import {report_error} from '@/services/errors'
-import {STORY_COLLECTION, fetch_stories, fetch_story_sections, fetch_image_credits,
-    fetch_section_images, get_story_significance, story_reference_label, story_canonical_cmp,
-    story_thumb} from '@/services/stories'
+import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
+    story_reference_label, story_canonical_cmp, story_thumb} from '@/services/stories'
 
 import type {NewDesignDraft} from '@/services/new_design'
 import type {Story} from '@/services/stories'
@@ -65,27 +64,40 @@ const draft = props.draft
 const {t} = useI18n()
 
 
+// The ten stories offered first, chosen as the best start for children (the gospel's core events
+// and the best-loved miracles and parables) and listed in the order they happened, which for the
+// parables is when Jesus told them
+const FEATURED_STORY_IDS = [
+    'luk_2:8-20',  // The Shepherds and the Angels
+    'mat_2:1-12',  // The Pilgrimage of the Magi
+    'mrk_2:1-12',  // Jesus Heals a Paralytic
+    'mrk_4:35-41',  // Jesus Calms the Storm
+    'mrk_6:30-44',  // The Feeding of the Five Thousand
+    'luk_10:25-37',  // The Parable of the Good Samaritan
+    'luk_15:11-32',  // The Parable of the Prodigal Son
+    'mrk_10:13-16',  // Jesus Blesses the Children
+    'mrk_15:33-41',  // The Death of Jesus
+    'mrk_16:1-8',  // The Resurrection
+]
+
+
 // Loaded data (fetched once per mount; the wizard resets on every open so no need to cache
 // across opens the way DialogPictureStoryPicker does)
 const loading = ref(true)
 const error = ref('')
 const stories = ref<Story[]>([])
-const significance = ref(new Map<string, {importance:number, popularity:number}>())
 // Each story's thumbnail URL by story id (absent for a story with no picture)
 const thumbs = ref<Record<string, string>>({})
 
 onMounted(async () => {
     try {
         // Credits too, so a story picked here can credit its images straight away
-        const [fetched_stories, sections, section_images] = await Promise.all(
-            [fetch_stories(), fetch_story_sections(), fetch_section_images(STORY_COLLECTION),
-                fetch_image_credits()])
+        const [fetched_stories, section_images] = await Promise.all(
+            [fetch_stories(), fetch_section_images(STORY_COLLECTION), fetch_image_credits()])
         stories.value = fetched_stories
         thumbs.value = Object.fromEntries(fetched_stories
             .map(story => [story.id, story_thumb(story, STORY_COLLECTION, section_images)])
             .filter((entry):entry is [string, string] => entry[1] !== null))
-        significance.value = new Map(fetched_stories.map(
-            story => [story.id, get_story_significance(story, sections)]))
     } catch (err){
         error.value = t("common.story_list_failed")
         report_error('silent', err, {context: {stage: 'new_design_stories'}})
@@ -102,18 +114,16 @@ const search = ref<string|null>('')
 const query = computed(() => (search.value ?? '').trim().toLowerCase())
 
 
-// Stories with both min importance and min popularity of 4, sorted chronologically. Hidden while
-// searching, as its stories would otherwise show twice in the results
+// The featured stories in the order they happened, skipping any the collection no longer has.
+// Hidden while searching, as its stories would otherwise show twice in the results
 const significant = computed(() => {
     if (query.value){
         return []
     }
-    return stories.value
-        .filter(story => {
-            const sig = significance.value.get(story.id)
-            return sig && sig.importance >= 4 && sig.popularity >= 4
-        })
-        .sort(story_canonical_cmp)
+    const by_id = new Map(stories.value.map(story => [story.id, story]))
+    return FEATURED_STORY_IDS
+        .map(id => by_id.get(id))
+        .filter((story):story is Story => story !== undefined)
 })
 
 
