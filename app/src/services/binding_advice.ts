@@ -168,6 +168,23 @@ export function page_reduction_suggestions(blueprint:Blueprint, t:Translate):Pag
             patch: {show_footnotes: false}})
     }
 
+    // Tighten the gaps around headings, chapter breaks and pictures, stepping like the numeric
+    // settings below: anything roomier than normal comes down to normal first, then compact
+    const spacing_target = blueprint.spacing === 'relaxed' || blueprint.spacing === 'spacious'
+        ? 'normal' : blueprint.spacing === 'normal' ? 'compact' : null
+    if (spacing_target !== null){
+        const spacing_label = (choice:Blueprint['spacing']) => {
+            const key = `options.style.spacing_${choice}`
+            return t(key)
+        }
+        out.push({id: 'spacing',
+            text: t('page_suggestions.spacing', {
+                current: spacing_label(blueprint.spacing),
+                value: spacing_label(spacing_target),
+            }),
+            patch: {spacing: spacing_target}})
+    }
+
     // Tighten margins — all four together, lowering only the ones above the target. The label
     // quotes the current largest margin, not all four. The floor stays at 10mm even for print
     // services: consumer printers can't image up to the sheet edge, and it's a safe stopping

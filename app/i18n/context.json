@@ -106,6 +106,7 @@
   "options.style.spacing_normal": "The default, middle choice of options.style.spacing (\"Spacing\").",
   "options.style.spacing_relaxed": "The choice of options.style.spacing (\"Spacing\") between normal and spacious: a little more empty space around headings and pictures than normal.",
   "options.style.spacing_spacious": "The roomiest choice of options.style.spacing (\"Spacing\"): more empty space around headings and pictures, so each section stands apart.",
+  "page_suggestions.spacing": "A checkbox in the \"Ways to reduce the page count\" dialog. {current} and {value} are the translated names of two options.style.spacing (\"Spacing\") choices, e.g. \"Relaxed\" and \"Normal\", so phrase the sentence to read naturally with those words dropped in.",
   "editor.advanced.headings_align": "A toggle in the advanced settings' Headings section: whether the section headings within the Bible text sit at the start of the line (shown as \"Left\", or \"Right\" for a right-to-left Bible) or centred.",
   "editor.toc.passages_default": "A checkbox in the contents page editor: whether the book's passages (Bible readings) are listed on the contents page unless the user unticks them one by one. Unticked, only title pages are listed until passages are ticked in.",
   "editor.toc.group": "One of two small toggle buttons beside a title page's line in the contents page editor (with editor.toc.entry): the title page is listed as a bold group heading, set apart from the lines above, over the lines after it.",

@@ -226,10 +226,32 @@ describe('page_reduction_suggestions', () => {
         })
     })
 
+    describe('spacing', () => {
+
+        it('steps roomier spacing to normal first, then normal to compact', () => {
+            const step = (spacing:Blueprint['spacing']) => page_reduction_suggestions(
+                make_blueprint({spacing}), t)
+                .find(item => item.id === 'spacing')?.patch['spacing']
+            expect(step('spacious')).toBe('normal')
+            expect(step('relaxed')).toBe('normal')
+            expect(step('normal')).toBe('compact')
+            expect(step('compact')).toBeUndefined()
+        })
+
+        it('names both choices by their option labels', () => {
+            const suggestion = page_reduction_suggestions(
+                make_blueprint({spacing: 'relaxed'}), t)
+                .find(item => item.id === 'spacing')!
+            expect(suggestion.text).toContain('options.style.spacing_relaxed')
+            expect(suggestion.text).toContain('options.style.spacing_normal')
+        })
+    })
+
     it('offers nothing for a design already as tight as it suggests', () => {
         expect(suggestion_ids(make_blueprint({
             columns: true,
             show_footnotes: false,
+            spacing: 'compact',
             margin_unit: 'mm', margin_top: 10, margin_bottom: 10,
             margin_inner: 10, margin_outer: 10,
             line_height: 1.2,
