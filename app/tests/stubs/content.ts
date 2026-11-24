@@ -49,11 +49,18 @@ export const bible_content = {
 }
 
 
+// What fetch_translation_extras() does until a test says otherwise: fail, as offline
+function no_extras(_bible:string):Promise<unknown>{
+    return Promise.reject(new Error('No extras in tests'))
+}
+
+
 export const content = {
     collection: {
         get_preferred_resource: () => ({id: 'eng_bsb'}) as GetResourcesItem,
         reference_to_string: format_reference,
         get_books: get_books,
+        fetch_translation_extras: no_extras,
     },
     languages: {} as Record<string, unknown>,
     translations: {} as Record<string, Partial<GetResourcesItem>>,
@@ -74,6 +81,7 @@ export function reset_content():void{
     content.loaded = {}
     content.collection.get_preferred_resource = () => ({id: 'eng_bsb'}) as GetResourcesItem
     content.collection.reference_to_string = format_reference
+    content.collection.fetch_translation_extras = no_extras
 }
 
 

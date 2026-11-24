@@ -9,7 +9,8 @@ import {fetch_stories, fetch_image_credits, fetch_section_images, collection_ima
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
     story_cover_image, story_reference_label, story_to_slides, illustration_styles,
     illustrated_book_content, illustrated_cover_image, design_collections,
-    suggest_section_image, story_thumb} from '@/services/stories'
+    suggest_section_image, story_thumb, match_story_heading, own_sections, story_heading,
+    story_in} from '@/services/stories'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
 import type {CollectionSection, Story, StoryVerse} from '@/services/stories'
@@ -101,6 +102,125 @@ describe('story_canonical_cmp', () => {
 })
 
 
+// A section of Mark from "c:v" to "c:v", as a translation's extras list it
+function mark_section(start:string, end:string, heading:string|null)
+        :Parameters<typeof match_story_heading>[1][number] {
+    const [start_chapter, start_verse] = start.split(':').map(Number) as [number, number]
+    const [end_chapter, end_verse] = end.split(':').map(Number) as [number, number]
+    return {start_chapter, start_verse, end_chapter, end_verse, heading}
+}
+
+
+// A story of Mark from "c:v" to "c:v"
+function mark_story(start:string, end:string):Story {
+    const {start_chapter, start_verse, end_chapter, end_verse} = mark_section(start, end, null)
+    return make_story({book: 'mrk', heading: 'BSB heading', start_chapter, start_verse,
+        end_chapter, end_verse})
+}
+
+
+// A stand-in for a translation's extras, with the given sections for any book it has
+function extra_with(sections:ReturnType<typeof mark_section>[],
+        chapter_headings:Record<number, string> = {}):Parameters<typeof own_sections>[0] {
+    return {
+        get_sections: (book:string) => {
+            if (book !== 'mrk'){
+                throw new Error(`Book doesn't exist: ${book}`)
+            }
+            return sections
+        },
+        get_chapter_heading: (_book:string, chapter:number) => chapter_headings[chapter],
+    } as unknown as Parameters<typeof own_sections>[0]
+}
+
+
+describe('match_story_heading', () => {
+
+    it('takes the section matching the story', () => {
+        expect(match_story_heading(mark_story('4:35', '4:41'), [mark_section('4:1', '4:34', 'Parables'),
+            mark_section('4:35', '4:41', 'The storm'), mark_section('5:1', '5:20', 'Legion')]))
+            .toBe('The storm')
+    })
+
+    it('takes a section starting a few verses before the story', () => {
+        expect(match_story_heading(mark_story('4:35', '4:41'), [mark_section('4:33', '4:41', 'Storm')]))
+            .toBe('Storm')
+    })
+
+    it('breaks a tie between two halves by the section starting first', () => {
+        expect(match_story_heading(mark_story('4:31', '4:40'),
+            [mark_section('4:27', '4:35', 'First'), mark_section('4:36', '4:41', 'Second')])).toBe('First')
+    })
+
+    it('falls back on a broader section holding the whole story', () => {
+        expect(match_story_heading(mark_story('4:10', '4:12'),
+            [mark_section('4:1', '4:20', 'The sower and its meaning')]))
+            .toBe('The sower and its meaning')
+    })
+
+    it('rejects a section mostly about another subject that only part of the story is in', () => {
+        expect(match_story_heading(mark_story('8:11', '8:13'),
+            [mark_section('8:1', '8:12', 'Four thousand fed'), mark_section('8:13', '8:21', 'Leaven')]))
+            .toBeNull()
+    })
+
+    it('ignores sections without a heading', () => {
+        expect(match_story_heading(mark_story('4:35', '4:41'),
+            [mark_section('4:35', '4:41', null), mark_section('4:35', '4:41', '  ')])).toBeNull()
+    })
+
+})
+
+
+describe('own_sections', () => {
+
+    it('keeps a book\'s sections, chapter-opening ones headed by their chapter included', () => {
+        const sections = [mark_section('4:1', '4:34', 'Parables'), mark_section('4:35', '4:41', 'Storm')]
+        expect(own_sections(extra_with(sections, {4: 'Parables'}), 'mrk')).toEqual(sections)
+    })
+
+    it('drops them when every heading is only its chapter\'s', () => {
+        const sections = [mark_section('1:1', '16:20', 'The beginning of the gospel…')]
+        expect(own_sections(extra_with(sections, {1: 'The beginning of the gospel…'}), 'mrk'))
+            .toEqual([])
+    })
+
+})
+
+
+describe('story_heading / story_in', () => {
+
+    it('is the stored heading without a translation', async () => {
+        expect(await story_heading(mark_story('4:35', '4:41'), undefined)).toBe('BSB heading')
+    })
+
+    it('is the translation\'s own heading for the story', async () => {
+        content.collection.fetch_translation_extras =
+            () => Promise.resolve(extra_with([mark_section('4:35', '4:41', 'La tempête apaisée')]))
+        const story = mark_story('4:35', '4:41')
+        expect(await story_in(story, 'fra_own')).toEqual({...story, heading: 'La tempête apaisée'})
+    })
+
+    it('is the stored heading when no section matches or the book is missing', async () => {
+        content.collection.fetch_translation_extras =
+            () => Promise.resolve(extra_with([mark_section('5:1', '5:20', 'Legion')]))
+        expect(await story_heading(mark_story('4:35', '4:41'), 'fra_none')).toBe('BSB heading')
+        expect(await story_heading(make_story(), 'fra_none')).toBe('The shepherds')
+    })
+
+    it('is the stored heading when the extras fail, and tries again next time', async () => {
+        const fetch_extras = vi.fn().mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValue(extra_with([mark_section('4:35', '4:41', 'Storm')]))
+        content.collection.fetch_translation_extras = fetch_extras
+        expect(await story_heading(mark_story('4:35', '4:41'), 'fra_retry')).toBe('BSB heading')
+        expect(await story_heading(mark_story('4:35', '4:41'), 'fra_retry')).toBe('Storm')
+        expect(await story_heading(mark_story('4:35', '4:41'), 'fra_retry')).toBe('Storm')
+        expect(fetch_extras).toHaveBeenCalledTimes(2)
+    })
+
+})
+
+
 describe('story_reference_label', () => {
 
     // The book names the default Bible gives, as the real collection would
@@ -183,6 +303,43 @@ describe('story_to_slides', () => {
         expect(slides[0]!.image).toBe(null)
         expect(story_to_slides(story, 'other', {})[0]!.image?.url)
             .toBe(`${image_endpoint}other/x/full.jpg`)
+    })
+
+    it('gives a verse\'s sentence-variant image a second slide on that verse', () => {
+        // 10b continues after 10's first sentence; 14b$ is only 14's last sentence
+        const slides = story_to_slides(make_story({verses: [
+            verse(2, 9), verse(2, 10, ['luk_2:10', 'luk_2:10b']), verse(2, 11),
+            verse(2, 14, ['luk_2:14', 'luk_2:14b$']), verse(2, 15),
+        ]}), 'wildbible', {})
+        expect(slides.map(slide => [slide.start_verse, slide.end_verse, slide.verse_split,
+            slide.image?.url?.slice(image_endpoint.length).split('/')[1]])).toEqual([
+            [8, 10, 'after_first', 'luk_2:10'],
+            [10, 10, 'after_first', 'luk_2:10b'],
+            [11, 14, 'after_first', 'luk_2:14'],
+            // The story's trailing verses join the last slide, the variant's
+            [14, 20, 'before_last', 'luk_2:14b$'],
+        ])
+    })
+
+    it('has a story starting mid-verse drop its first verse\'s first sentence', () => {
+        // The Good Samaritan as published from 10:30, which splits between its two images
+        const slides = story_to_slides(make_story({id: 'luk_10:25-37', start_chapter: 10,
+            start_verse: 30, end_chapter: 10, end_verse: 37, starts_mid_verse: true, verses: [
+                verse(10, 30, ['luk_10:30', 'luk_10:30b']), verse(10, 31, ['luk_10:31']),
+            ]}), 'wildbible', {})
+        expect(slides.map(slide => [slide.start_verse, slide.end_verse,
+            slide.drop_first_sentence])).toEqual([
+            [30, 30, true],
+            [30, 30, undefined],
+            [31, 37, undefined],
+        ])
+    })
+
+    it('ignores a second image that isn\'t the same verse\'s variant', () => {
+        const slides = story_to_slides(make_story({verses: [
+            verse(2, 10, ['luk_2:10', 'luk_2:10-12']), verse(2, 13, ['luk_2:13', 'luk_2:130b']),
+        ]}), 'wildbible', {})
+        expect(slides.map(slide => [slide.start_verse, slide.end_verse])).toEqual([[8, 10], [11, 20]])
     })
 
     it('gives every slide its own id and an empty, editable body', () => {

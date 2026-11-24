@@ -36,6 +36,7 @@ function slide(id:string, book:string|null):ContentPictureStory['slides'][number
         start_verse: null,
         end_chapter: null,
         end_verse: null,
+        verse_split: 'after_first',
         doc: {type: 'doc', content: []},
     }
 }

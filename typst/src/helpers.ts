@@ -84,8 +84,9 @@ export function escape_svg_for_typst(svg:string):string {
 // split_sentences) — straight quote/apostrophe chars are ambiguous (contractions, possessives,
 // closing quotes) so only unambiguous curly/angle openers count. Also doubles as the pairing used
 // by split_sentences to track quote depth (opener -> its matching closer) so quoted dialogue
-// gets colored even where it isn't already bold/italic
-const QUOTE_PAIRS:Record<string, string> = {'“': '”', '‘': '’', '«': '»', '„': '”'}
+// gets colored even where it isn't already bold/italic, and by verse_split.ts to avoid splitting a
+// verse inside a quotation
+export const QUOTE_PAIRS:Record<string, string> = {'“': '”', '‘': '’', '«': '»', '„': '”'}
 const QUOTE_OPENERS = Object.keys(QUOTE_PAIRS).join('')
 
 // What ends a sentence, across scripts: question marks (the Arabic-script ؟, the Greek ;, the

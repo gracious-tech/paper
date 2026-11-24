@@ -112,6 +112,11 @@ const slide_ref = (slide:PictureStorySlide):PassageRef|null => {
 // Write a resolved reference back onto the slide's flat fields
 const set_slide_ref = (slide:PictureStorySlide, val:PassageRef|null) => {
     if (val){
+        // A dropped first sentence was chosen for the verse the slide started on
+        if (val.book !== slide.book || val.start_chapter !== slide.start_chapter
+                || val.start_verse !== slide.start_verse){
+            delete slide.drop_first_sentence
+        }
         Object.assign(slide, val)
     }
 }
@@ -128,6 +133,7 @@ const add_slide = () => {
         start_verse: null,
         end_chapter: null,
         end_verse: null,
+        verse_split: 'after_first',
         doc: {type: 'doc', content: [{type: 'paragraph'}]},
     })
 }

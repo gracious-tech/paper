@@ -27,7 +27,8 @@ export interface StoryVerse {
 }
 
 
-// A predefined picture story, as published in stories.json
+// A predefined picture story, as published in stories.json. Its id and heading are its
+// section's, though its own range may be narrower than the section's
 export interface Story {
     id:string
     book:string
@@ -36,6 +37,8 @@ export interface Story {
     start_verse:number
     end_chapter:number
     end_verse:number
+    // Begins partway into its first verse (see drop_first_sentence in verse_split.ts in typst)
+    starts_mid_verse?:true
     collections:string[]
     verses:StoryVerse[]
 }
@@ -385,6 +388,127 @@ export function get_story_significance(story:Story, sections:SectionData):StoryS
 }
 
 
+// A passage of a book, from one verse to another
+interface VerseRange {
+    start_chapter:number
+    start_verse:number
+    end_chapter:number
+    end_verse:number
+}
+
+
+// How many verses two passages of a book share
+function shared_verses(book:string, a:VerseRange, b:VerseRange):number {
+    // Positions comparable as numbers, since no chapter has a thousand verses
+    const at = (chapter:number, verse:number) => chapter * 1000 + verse
+    // The shared stretch runs from the later start to the earlier end
+    const a_starts_later = at(a.start_chapter, a.start_verse) >= at(b.start_chapter, b.start_verse)
+    const b_ends_sooner = at(b.end_chapter, b.end_verse) <= at(a.end_chapter, a.end_verse)
+    const start = a_starts_later ? a : b
+    const end = b_ends_sooner ? b : a
+    if (at(start.start_chapter, start.start_verse) > at(end.end_chapter, end.end_verse)){
+        return 0
+    }
+    return new PassageReference({book, start_chapter: start.start_chapter,
+        start_verse: start.start_verse, end_chapter: end.end_chapter, end_verse: end.end_verse,
+    }).total_verses()
+}
+
+
+// How many verses a passage of a book has
+function range_size(book:string, range:VerseRange):number {
+    return shared_verses(book, range, range)
+}
+
+
+// A translation's own heading for a story, from whichever of its sections best covers the story.
+// Translations divide passages differently, so a section qualifies when at least half the story's
+// verses are in it and at least half its own verses are in the story: one starting a few verses
+// before or after still counts, but not one reaching far beyond the story into another subject.
+// The most shared verses win, then the section starting first. Failing that, a section holding the
+// whole story lends its broader heading (a story's subject is part of it), which beats a heading
+// in another language. Null when neither is found
+export function match_story_heading(story:Pick<Story, 'book'>&VerseRange,
+        sections:(VerseRange&{heading:string|null|undefined})[]):string|null {
+    const story_size = range_size(story.book, story)
+    let best:{heading:string, shared:number}|null = null
+    let container:string|null = null
+    for (const section of sections){
+        const heading = section.heading?.trim()
+        if (!heading){
+            continue
+        }
+        const shared = shared_verses(story.book, story, section)
+        if (shared === story_size){
+            container ??= heading
+        }
+        if (shared * 2 < story_size || shared * 2 < range_size(story.book, section)){
+            continue
+        }
+        if (!best || shared > best.shared){
+            best = {heading, shared}
+        }
+    }
+    return best?.heading ?? container
+}
+
+
+// A translation's extras (book names, headings), which fetch-client doesn't export a name for
+type TranslationExtra = Awaited<ReturnType<typeof content.collection.fetch_translation_extras>>
+
+
+// A book's sections in a translation, or none when it has no headings of its own: fetch.bible
+// heads any untitled section starting a chapter with that chapter's heading, which for such a
+// translation is only the chapter's opening words. Throws for a book the translation lacks
+export function own_sections(extra:TranslationExtra, book:string)
+        :ReturnType<TranslationExtra['get_sections']> {
+    const sections = extra.get_sections(book)
+    const titled = sections.some(section => section.start_verse !== 1
+        || section.heading !== extra.get_chapter_heading(book, section.start_chapter))
+    return titled ? sections : []
+}
+
+
+// Each translation's extras, fetched once (a failure is forgotten, so the next call retries)
+const translation_extras = new Map<string, Promise<TranslationExtra>>()
+
+
+// A story's heading in a translation's own words (see match_story_heading), else the BSB's one
+// that stories.json carries: for a translation without section headings, without the story's
+// book, or whose extras fail to load (no reason to stop a book being made, so not reported)
+export async function story_heading(story:Story, bible:string|undefined):Promise<string> {
+    if (!bible){
+        return story.heading
+    }
+    let extras = translation_extras.get(bible)
+    if (!extras){
+        extras = content.collection.fetch_translation_extras(bible)
+        translation_extras.set(bible, extras)
+    }
+    let extra:TranslationExtra
+    try {
+        extra = await extras
+    } catch {
+        if (translation_extras.get(bible) === extras){
+            translation_extras.delete(bible)
+        }
+        return story.heading
+    }
+    try {
+        return match_story_heading(story, own_sections(extra, story.book)) ?? story.heading
+    } catch {
+        // get_sections throws for a book the translation doesn't have
+        return story.heading
+    }
+}
+
+
+// A story with its heading in a translation's own words (see story_heading)
+export async function story_in(story:Story, bible:string|undefined):Promise<Story> {
+    return {...story, heading: await story_heading(story, bible)}
+}
+
+
 // Sort stories into canonical (book, chapter, verse) order
 export function story_canonical_cmp(a:Story, b:Story):number {
     return section_canonical_cmp(a, b)
@@ -477,45 +601,81 @@ export function illustrated_book_content(book:string, title:string,
 }
 
 
+// A new passage slide of a story's book, with an empty (editable) text body
+function story_slide(book:string, image:ContentPassageImage|null,
+        start:{chapter:number, verse:number}, end:{chapter:number, verse:number},
+        verse_split:PictureStorySlide['verse_split'] = 'after_first'):PictureStorySlide {
+    return {
+        id: generate_token(),
+        image,
+        mode: 'passage',
+        book,
+        start_chapter: start.chapter,
+        start_verse: start.verse,
+        end_chapter: end.chapter,
+        end_verse: end.verse,
+        verse_split,
+        doc: {type: 'doc', content: [{type: 'paragraph'}]},
+    }
+}
+
+
+// Where a verse's second image takes over its text, if `second` is a sentence variant of `first`
+// (the same verse's id plus a letter): `$` after the letter means it shows only the verse's last
+// sentence, without it the rest after the first sentence (paper_images' id grammar). Null for any
+// other second image (a range or another verse's), which isn't given a slide of its own
+export function sentence_variant_split(first:string, second:string)
+        :PictureStorySlide['verse_split']|null {
+    if (!second.startsWith(first) || !/^[a-z]\$?$/.test(second.slice(first.length))) {
+        return null
+    }
+    return second.endsWith('$') ? 'before_last' : 'after_first'
+}
+
+
 // Convert a predefined story into editable picture-story slides illustrated from a collection.
 // Starts a new slide at every verse with an image in it (using its first listed image), folding
 // any run of un-illustrated verses into the *following* image's slide (or the *last* slide, for
 // a trailing run) so every generated slide is illustrated — mirrors what a user would build by
-// hand with the existing slide-by-slide editor, and stays fully editable afterward. `credits`
-// (from fetch_image_credits) supplies each image's credit for the book's copyright statement
+// hand with the existing slide-by-slide editor, and stays fully editable afterward. A verse whose
+// second image is a sentence variant gets a second slide on that same verse, which the book then
+// splits between the two (see verse_split.ts in typst). A story starting mid-verse has its first
+// slide drop that verse's first sentence. `credits` (from fetch_image_credits) supplies each
+// image's credit for the book's copyright statement
 export function story_to_slides(story:Story, collection:string,
         credits:Record<string, ImageCredit>):PictureStorySlide[] {
-    const credit = credits[collection]
+    const slides = story_to_slides_whole(story, collection, credits[collection])
+    if (story.starts_mid_verse){
+        slides[0]!.drop_first_sentence = true
+    }
+    return slides
+}
+
+
+// story_to_slides' slides, each verse whole
+function story_to_slides_whole(story:Story, collection:string, credit:ImageCredit|undefined)
+        :PictureStorySlide[] {
+    const story_start = {chapter: story.start_chapter, verse: story.start_verse}
+    const story_end = {chapter: story.end_chapter, verse: story.end_verse}
     const imaged = story.verses.filter(verse => verse.images[collection]?.length)
     if (!imaged.length){
-        return [{
-            id: generate_token(),
-            image: null,
-            mode: 'passage',
-            book: story.book,
-            start_chapter: story.start_chapter,
-            start_verse: story.start_verse,
-            end_chapter: story.end_chapter,
-            end_verse: story.end_verse,
-            doc: {type: 'doc', content: [{type: 'paragraph'}]},
-        }]
+        return [story_slide(story.book, null, story_start, story_end)]
     }
 
     const slides:PictureStorySlide[] = []
-    let range_start = {chapter: story.start_chapter, verse: story.start_verse}
+    let range_start = story_start
     for (const [index, verse] of imaged.entries()){
         const is_last = index === imaged.length - 1
-        slides.push({
-            id: generate_token(),
-            image: collection_image_ref(collection, verse.images[collection]![0]!, credit),
-            mode: 'passage',
-            book: story.book,
-            start_chapter: range_start.chapter,
-            start_verse: range_start.verse,
-            end_chapter: is_last ? story.end_chapter : verse.chapter,
-            end_verse: is_last ? story.end_verse : verse.verse,
-            doc: {type: 'doc', content: [{type: 'paragraph'}]},
-        })
+        const here = {chapter: verse.chapter, verse: verse.verse}
+        const [first, second] = verse.images[collection]!
+        const split = second ? sentence_variant_split(first!, second) : null
+        // The story's trailing verses join whichever slide is last, the split one if any
+        slides.push(story_slide(story.book, collection_image_ref(collection, first!, credit),
+            range_start, is_last && !split ? story_end : here))
+        if (split){
+            slides.push(story_slide(story.book, collection_image_ref(collection, second!, credit),
+                here, is_last ? story_end : here, split))
+        }
         range_start = {chapter: verse.chapter, verse: verse.verse + 1}
     }
     return slides

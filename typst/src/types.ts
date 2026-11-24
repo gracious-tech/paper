@@ -707,6 +707,15 @@ export interface PictureStorySlide {
     start_verse:number|null
     end_chapter:number|null
     end_verse:number|null
+    // When this slide starts on the verse the previous slide ends on, where that shared verse's
+    // text divides between them: after its first sentence or before its last (see verse_split.ts).
+    // Never shown in the editor; a predefined story sets it from its second image's id
+    verse_split:'after_first'|'before_last'
+    // Drop the first verse's first sentence, where a quotation opening mid-sentence also starts a
+    // new one (see verse_split.ts), unless the previous slide shares that verse. Never shown in
+    // the editor, which clears it when the start moves; a predefined story sets it to start
+    // mid-verse
+    drop_first_sentence?:boolean
     // free rich text (mode === 'text')
     doc:PmDoc
 }

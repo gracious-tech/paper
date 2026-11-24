@@ -28,6 +28,8 @@ vi.mock('@/services/stories', () => ({
     fetch_section_images: vi.fn(async () => ({})),
     story_cover_image: vi.fn((id:string) => ({kind: 'url', url: `img:${id}`})),
     story_to_slides: vi.fn(() => []),
+    // Headings stay as stored, so tests read them back unchanged
+    story_in: vi.fn(async (story:unknown) => story),
     story_reference_label: vi.fn(() => ''),
     story_canonical_cmp: vi.fn((a:{start_chapter:number}, b:{start_chapter:number}) => {
         return a.start_chapter - b.start_chapter
@@ -63,7 +65,7 @@ import {
     follow_type_bible,
 } from '@/services/new_design'
 import {seed_cover_preset, apply_title_lines} from '@/services/cover'
-import {story_reference_label, illustrated_book_content} from '@/services/stories'
+import {story_reference_label, illustrated_book_content, story_in} from '@/services/stories'
 import {story_title_lines} from '@/services/story_titles'
 
 import type {DraftPassage, NewDesignCover, NewDesignDraft} from '@/services/new_design'
@@ -245,6 +247,15 @@ describe('wizard_first_story', () => {
         const first = await wizard_first_story(draft({type: 'picture_story',
             book_mode: 'passages', stories: ['mrk_1:1-8']}))
         expect(first?.story.heading).toBe('John the Baptist')
+    })
+
+    it('heads the story in the design\'s first translation\'s words', async () => {
+        vi.mocked(story_in).mockImplementationOnce(async (story, bible) => {
+            return {...story, heading: `${story.heading} in ${bible}`}
+        })
+        const first = await wizard_first_story(draft({type: 'picture_story', book_mode: 'books',
+            bibles: ['spa_rvr', 'eng_bsb'], stories: ['mrk_1:1-8']}))
+        expect(first?.story.heading).toBe('John the Baptist in spa_rvr')
     })
 
     it('gives the title field the first story\'s heading as its placeholder', async () => {

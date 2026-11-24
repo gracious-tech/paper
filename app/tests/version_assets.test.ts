@@ -58,7 +58,8 @@ function make_story(images:(ContentPassageImage|null)[]):ContentPictureStory {
     return {type: 'picture_story', id: 's1', title: null, title_subtitle: '', title_icon: null,
         slides: images.map((image, index):PictureStorySlide => ({
             id: `sl${index}`, image, mode: 'passage', book: 'gen', start_chapter: 1,
-            start_verse: 1, end_chapter: 1, end_verse: 1, doc: {type: 'doc', content: []},
+            start_verse: 1, end_chapter: 1, end_verse: 1, verse_split: 'after_first',
+            doc: {type: 'doc', content: []},
         }))}
 }
 

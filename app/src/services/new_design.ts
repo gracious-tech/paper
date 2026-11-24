@@ -17,7 +17,7 @@ import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_reference_label, story_canonical_cmp,
     fetch_collection_sections, fetch_book_images, illustrated_book_content,
-    illustrated_cover_image} from '@/services/stories'
+    illustrated_cover_image, story_in} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
     from '@/services/types'
@@ -455,9 +455,9 @@ export function follow_type_bible(draft:NewDesignDraft, type:NewDesignType):void
 }
 
 
-// The first of a picture-story draft's predefined stories (in canonical order, as they're added)
-// and its section's image, which its cover is titled and illustrated by. null for any other
-// draft, or before a story is chosen
+// The first of a picture-story draft's predefined stories (in canonical order, as they're added),
+// headed in the draft's first translation's words, and its section's image, which its cover is
+// titled and illustrated by. null for any other draft, or before a story is chosen
 export async function wizard_first_story(draft:NewDesignDraft)
         :Promise<{story:Story, photo:CoverBgImage|null}|null>{
     if (draft.type !== 'picture_story' || !draft.stories.length){
@@ -470,7 +470,8 @@ export async function wizard_first_story(draft:NewDesignDraft)
     if (!story){
         return null
     }
-    return {story, photo: story_cover_image(story.id, STORY_COLLECTION, section_images, credits)}
+    return {story: await story_in(story, preset_blueprint(draft).bibles[0]),
+        photo: story_cover_image(story.id, STORY_COLLECTION, section_images, credits)}
 }
 
 
@@ -700,13 +701,14 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
     let first_story:Story|null = null
     if (draft.type === 'picture_story'){
         // Predefined stories, in canonical order, each already illustrated (see story_to_slides),
-        // and referenced by the book names of the design's first translation, which only load
-        // with it (until then they're English)
+        // headed in the design's first translation's words and referenced by its book names,
+        // which only load with it (until then they're English)
         const bible = blueprint.bibles[0]
         const [stories, credits] = await Promise.all([fetch_stories(), fetch_image_credits(),
             ensure_bible_books_loaded(bible)])
         const selected = new Set(draft.stories)
-        const chosen = stories.filter(story => selected.has(story.id)).sort(story_canonical_cmp)
+        const chosen = await Promise.all(stories.filter(story => selected.has(story.id))
+            .sort(story_canonical_cmp).map(story => story_in(story, bible)))
         first_story = chosen[0] ?? null
         blueprint.content = chosen.map(story => ({
             type: 'picture_story',

@@ -24,9 +24,11 @@ import {resolve_design_name, get_cover_title} from './blueprint_doc.js'
 import {doc_translator, doc_language} from './doc_strings.js'
 import {SPACING_SCALE} from './consts.js'
 import {toc_candidates, story_reference} from './toc.js'
+import {slide_splits, split_slide_text} from './verse_split.js'
 
 import type {CjkVariant, FontStyle} from 'typst-fonts'
 import type {QuoteState} from './helpers.js'
+import type {SlideSplits} from './verse_split.js'
 import type {BibleCollection, BibleBookTypst, BibleBookTxt, DistDescription, GetResourcesItem,
     } from '@gracious.tech/fetch-client'
 import type {Blueprint, ContentPassage, ContentCustom, ContentPictureStory, PictureStorySlide,
@@ -107,6 +109,24 @@ function own_dir(resources:Record<string, GetResourcesItem>, bible:string):TextD
 function document_dir(blue:Blueprint, resources:Record<string, GetResourcesItem>):TextDir {
     const dirs = blue.bibles.slice(0, 2).map(bible => own_dir(resources, bible))
     return dirs.length && dirs.every(dir => dir === 'rtl') ? 'rtl' : 'ltr'
+}
+
+
+// A picture-story slide's clean prose (no verse numbers, headings or notes) in one translation.
+// Where the slide cuts a verse (see slide_splits), it's assembled verse by verse so that verse can
+// be cut; the verses' strings join exactly as the passage form joins them
+export function story_passage_text(instance:BibleBookTxt, ref:PassageReference, lang:string,
+        splits:SlideSplits):string {
+    if (!splits.start && !splits.end && !splits.drop_first) {
+        return instance.get_passage_from_ref(ref,
+            {attribute: false, verse_nums: false, headings: false, notes: false})
+    }
+    const verses = instance.get_list_from_ref(ref).map(verse => ({
+        chapter: verse.chapter,
+        verse: verse.verse,
+        text: verse.content.filter(part => typeof part === 'string').join(''),
+    }))
+    return split_slide_text(verses, lang, splits)
 }
 
 
@@ -778,6 +798,9 @@ export class BibleContent {
     ):Promise<TypstPictureStory> {
         const doc_dir = document_dir(blue, resources)
         const first_dir = own_dir(resources, blue.bibles[0])
+        // Each translation's language, for finding sentence boundaries in a verse two slides share
+        const lang = resolve_lang(resources[blue.bibles[0]]?.language)
+        const lang2 = blue.bibles[1] ? resolve_lang(resources[blue.bibles[1]]?.language) : lang
         const slides:TypstPictureStorySlide[] = []
         // Carried across slides (one array per translation, mutated in place by
         // emphasize_sentences) so dialogue split across slides — e.g. one slide per verse — is
@@ -794,12 +817,10 @@ export class BibleContent {
             let body2:string|null = null
             if (slide.mode === 'passage' && slide.book) {
                 const ref = new PassageReference(slide)
+                const splits = slide_splits(story.slides, i)
                 // Clean prose from the primary translation's plain-text format
                 const instance = await this.fetch_book_txt(blue.bibles[0], slide.book, report_fetch)
-                const text = instance
-                    ? instance.get_passage_from_ref(ref, {
-                        attribute: false, verse_nums: false, headings: false, notes: false})
-                    : ''
+                const text = instance ? story_passage_text(instance, ref, lang, splits) : ''
                 body = blue.story_emphasis
                     ? emphasize_sentences(text, blue.story_emphasis_color, quote_state)
                     : escape_typst(text)
@@ -814,10 +835,7 @@ export class BibleContent {
                 if (blue.bibles[1]) {
                     const instance2 =
                         await this.fetch_book_txt(blue.bibles[1], slide.book, report_fetch)
-                    const text2 = instance2
-                        ? instance2.get_passage_from_ref(ref, {
-                            attribute: false, verse_nums: false, headings: false, notes: false})
-                        : ''
+                    const text2 = instance2 ? story_passage_text(instance2, ref, lang2, splits) : ''
                     body2 = blue.story_emphasis
                         ? emphasize_sentences(text2, blue.story_emphasis_color, quote_state2)
                         : escape_typst(text2)

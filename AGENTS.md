@@ -1026,17 +1026,41 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   (ISO 639-3, by story id, a list of `{text, small?}` lines). Only the breaks are stored:
   `apply_title_lines()` (`cover.ts`) sets big lines at 1.6, small at 0.6 of that, and a gap
   that clears the deepest line above any gap, and bookcover's `title_shrink_together` fits them,
-  so a layout holds at any book size. A language without a file uses English's, since headings
-  are English until translated, and a layout applies only while its lines join (with spaces)
-  into the story's heading, so a reworded heading falls back to one line rather than printing
-  stale text. The wizard lays out only a title it set automatically. A rename the title follows
-  puts it back on one line (`followed_cover_fields()`). Every picture-story cover also has
-  `auto_text_tint: false` (black or white text, not a tint from the picture), and on the two
+  so a layout holds at any book size. A language without a file uses English's, since a
+  translation without its own headings keeps the BSB's, and a layout applies only while its
+  lines join (with spaces) into the story's heading, so a reworded heading falls back to one
+  line rather than printing stale text. The wizard lays out only a title it set automatically.
+  A rename the title follows puts it back on one line (`followed_cover_fields()`). Every
+  picture-story cover also has `auto_text_tint: false` (black or white text, not a tint from
+  the picture), and on the two
   thirds and painted styles a higher title with its reference clear of the picture
   (`STORY_BAND_MARGINS`); an illustrated Bible's two thirds style only sets its title a little
   higher (`ILLUSTRATED_BAND_TITLE_MARGIN_TOP`).
   Each layout is checked by `app/tests/story_titles.test.ts`: 1-3 lines, and several lines mix
   big and small
+- **A verse two consecutive story slides share is split between them**: when one passage slide
+  ends on the very verse the next starts on, the earlier slide prints that verse's first part and
+  the later one the rest (`typst/src/verse_split.ts`). There's no setting in the editor; the
+  repeated reference is the signal. The split falls at a sentence boundary found with
+  `Intl.Segmenter` in each translation's own language, preferring boundaries outside quotation
+  marks, and the later slide's hidden `verse_split` says which: after the first sentence
+  (default) or before the last. A verse that can't be split stays whole on the earlier slide.
+  `story_to_slides()` makes the pair from a verse's second image when its id is the first's plus
+  a letter (paper_images' grammar: `b` is the rest after the first sentence, `b$` only the last)
+- **A predefined story can start mid-verse**: a story's range in `stories.json` can be narrower
+  than its section (set in paper_images' `story_ranges.json`; its id and heading stay the
+  section's), and one marked `starts_mid_verse` gives its first slide the hidden
+  `drop_first_sentence`, which drops its first verse's first sentence. For that trim only, a
+  quotation opening mid-sentence also starts a sentence, so "Jesus took up this question and
+  said," goes and the Good Samaritan opens on the parable. The editor clears it when the slide's
+  start moves
+- **A predefined story is headed in its design's first translation's words**: `stories.json`
+  carries the BSB's heading, and `story_in()` swaps in the translation's own (from its fetch.bible
+  extras) when the wizard builds the design. `match_story_heading()` picks the section sharing at
+  least half the story's verses and at least half its own, else one holding the whole story
+  (a broader heading beats one in another language), else keeps the BSB's. A translation whose
+  only "headings" are fetch.bible's chapter openings has none (`own_sections()`). The wizard's
+  story list itself still shows the BSB's headings
 - **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's
   `illustrated` type takes books plus a picture style (an image collection, `illustration_style`
   on the draft), and `illustrated_book_content()` in `stories.ts` makes each section the

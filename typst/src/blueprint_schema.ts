@@ -118,6 +118,8 @@ const picture_story_slide_schema = z.object({
     start_verse: z.number().nullable().catch(null),
     end_chapter: z.number().nullable().catch(null),
     end_verse: z.number().nullable().catch(null),
+    verse_split: z.enum(['after_first', 'before_last']).catch('after_first'),
+    drop_first_sentence: z.boolean().optional().catch(undefined),
     doc: pm_doc_schema.catch({type: 'doc', content: []} as PmDoc),
 }) satisfies z.ZodType<PictureStorySlide>
 
