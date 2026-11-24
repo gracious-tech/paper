@@ -478,11 +478,14 @@ export function own_sections(extra:TranslationExtra, book:string)
 const translation_extras = new Map<string, Promise<TranslationExtra>>()
 
 
-// A story's heading in a translation's own words (see match_story_heading), else the BSB's one
-// that stories.json carries: for a translation without section headings, without the story's
-// book, or whose extras fail to load (no reason to stop a book being made, so not reported)
+// A story's heading: our own (the BSB's, which stories.json carries) for a translation in a
+// language we have them in (SECTION_HEADING_LANGUAGES), as an illustrated Bible's sections are
+// titled, so every translation of that language heads it alike. Any other translation's own words
+// (see match_story_heading) where it has them, else ours anyway: for a translation without
+// section headings, without the story's book, or whose extras fail to load (no reason to stop a
+// book being made, so not reported)
 export async function story_heading(story:Story, bible:string|undefined):Promise<string> {
-    if (!bible){
+    if (!bible || SECTION_HEADING_LANGUAGES.has(content.translations[bible]?.language ?? '')){
         return story.heading
     }
     let extras = translation_extras.get(bible)
@@ -508,7 +511,7 @@ export async function story_heading(story:Story, bible:string|undefined):Promise
 }
 
 
-// A story with its heading in a translation's own words (see story_heading)
+// A story headed for a translation (see story_heading)
 export async function story_in(story:Story, bible:string|undefined):Promise<Story> {
     return {...story, heading: await story_heading(story, bible)}
 }

@@ -4,7 +4,7 @@
 
 import {describe, it, expect, afterEach, vi} from 'vitest'
 
-import {content, reset_content} from './stubs/content'
+import {content, reset_content, set_translations} from './stubs/content'
 import {fetch_stories, fetch_image_credits, fetch_section_images, collection_image,
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
     story_cover_image, story_reference_label, story_to_slides, illustration_styles,
@@ -199,6 +199,15 @@ describe('story_heading / story_in', () => {
             () => Promise.resolve(extra_with([mark_section('4:35', '4:41', 'La tempête apaisée')]))
         const story = mark_story('4:35', '4:41')
         expect(await story_in(story, 'fra_own')).toEqual({...story, heading: 'La tempête apaisée'})
+    })
+
+    it('is the stored heading for a translation in a language we have headings in', async () => {
+        set_translations(['eng_ev'])
+        const fetch_extras = vi.fn(
+            () => Promise.resolve(extra_with([mark_section('4:35', '4:41', 'Storm')])))
+        content.collection.fetch_translation_extras = fetch_extras
+        expect(await story_heading(mark_story('4:35', '4:41'), 'eng_ev')).toBe('BSB heading')
+        expect(fetch_extras).not.toHaveBeenCalled()
     })
 
     it('is the stored heading when no section matches or the book is missing', async () => {

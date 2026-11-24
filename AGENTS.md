@@ -1057,8 +1057,10 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   quotation opening mid-sentence also starts a sentence, so "Jesus took up this question and
   said," goes and the Good Samaritan opens on the parable. The editor clears it when the slide's
   start moves
-- **A predefined story is headed in its design's first translation's words**: `stories.json`
-  carries the BSB's heading, and `story_in()` swaps in the translation's own (from its fetch.bible
+- **A predefined story is headed in our words where we have them, else its translation's**:
+  `stories.json` carries the BSB's heading, which a design whose first translation is in one of
+  `SECTION_HEADING_LANGUAGES` keeps (as an illustrated Bible titles its sections). For any other,
+  `story_in()` swaps in the translation's own (from its fetch.bible
   extras) when the wizard builds the design. `match_story_heading()` picks the section sharing at
   least half the story's verses and at least half its own, else one holding the whole story
   (a broader heading beats one in another language), else keeps the BSB's. A translation whose
