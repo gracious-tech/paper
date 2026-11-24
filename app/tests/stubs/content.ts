@@ -81,6 +81,7 @@ export function reset_content():void{
     content.loaded = {}
     content.collection.get_preferred_resource = () => ({id: 'eng_bsb'}) as GetResourcesItem
     content.collection.reference_to_string = format_reference
+    content.collection.get_books = get_books
     content.collection.fetch_translation_extras = no_extras
 }
 

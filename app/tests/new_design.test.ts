@@ -31,7 +31,7 @@ vi.mock('@/services/stories', () => ({
     story_to_slides: vi.fn(() => []),
     // Headings stay as stored, so tests read them back unchanged
     story_in: vi.fn(async (story:unknown) => story),
-    story_reference_label: vi.fn(() => ''),
+    story_subtitle: vi.fn(() => ''),
     story_canonical_cmp: vi.fn((a:{start_chapter:number}, b:{start_chapter:number}) => {
         return a.start_chapter - b.start_chapter
     }),
@@ -66,7 +66,7 @@ import {
     follow_type_bible, TYPE_PRESETS,
 } from '@/services/new_design'
 import {seed_cover_preset, apply_title_lines} from '@/services/cover'
-import {story_reference_label, illustrated_book_content, story_in} from '@/services/stories'
+import {story_subtitle, illustrated_book_content, story_in} from '@/services/stories'
 import {story_title_lines} from '@/services/story_titles'
 
 import type {DraftPassage, NewDesignCover, NewDesignDraft} from '@/services/new_design'
@@ -573,7 +573,7 @@ describe('build_new_blueprint', () => {
     it('titles a picture story\'s cover by its first story\'s heading and reference', async () => {
         const stories = draft({type: 'picture_story', book_mode: 'books', cover: 'full_front',
             stories: ['mrk_4:1-9', 'mrk_1:1-8']})
-        vi.mocked(story_reference_label).mockImplementation(story => `ref ${story.id}`)
+        vi.mocked(story_subtitle).mockImplementation(story => `ref ${story.id}`)
         try {
             const form = (await build_new_blueprint(stories)).cover!.form
             // The first story's heading as written, not in capitals (see wizard_title_case)
@@ -584,7 +584,7 @@ describe('build_new_blueprint', () => {
             // Nothing to take one from before a story is chosen
             expect(wizard_auto_subtitle({...stories, stories: []})).toBe('')
         } finally {
-            vi.mocked(story_reference_label).mockImplementation(() => '')
+            vi.mocked(story_subtitle).mockImplementation(() => '')
         }
     })
 

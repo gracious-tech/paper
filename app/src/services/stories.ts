@@ -1,7 +1,7 @@
 
 import {FetchClient, PassageReference, books_ordered} from '@gracious.tech/fetch-client'
 
-import {content, endpoint} from '@/services/content'
+import {content, endpoint, ensure_bible_books_loaded} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 
@@ -481,13 +481,30 @@ const translation_extras = new Map<string, Promise<TranslationExtra>>()
 // A story's heading: our own (the BSB's, which stories.json carries) for a translation in a
 // language we have them in (SECTION_HEADING_LANGUAGES), as an illustrated Bible's sections are
 // titled, so every translation of that language heads it alike. Any other translation's own words
-// (see match_story_heading) where it has them, else ours anyway: for a translation without
-// section headings, without the story's book, or whose extras fail to load (no reason to stop a
-// book being made, so not reported)
+// (see translation_heading) where it has them, else the story's reference in its book names
+// ("Marko 4:35-41"), since a heading in another language would be out of place in its book.
+// Ours only when even its book names can't be loaded (no reason to stop a book being made, so
+// not reported)
 export async function story_heading(story:Story, bible:string|undefined):Promise<string> {
     if (!bible || SECTION_HEADING_LANGUAGES.has(content.translations[bible]?.language ?? '')){
         return story.heading
     }
+    const own = await translation_heading(story, bible)
+    if (own){
+        return own
+    }
+    try {
+        await ensure_bible_books_loaded(bible)
+    } catch {
+        return story.heading
+    }
+    return story_reference_label(story, bible)
+}
+
+
+// A story's heading in a translation's own words (see match_story_heading), or null for a
+// translation without section headings, without the story's book, or whose extras fail to load
+async function translation_heading(story:Story, bible:string):Promise<string|null> {
     let extras = translation_extras.get(bible)
     if (!extras){
         extras = content.collection.fetch_translation_extras(bible)
@@ -500,13 +517,13 @@ export async function story_heading(story:Story, bible:string|undefined):Promise
         if (translation_extras.get(bible) === extras){
             translation_extras.delete(bible)
         }
-        return story.heading
+        return null
     }
     try {
-        return match_story_heading(story, own_sections(extra, story.book)) ?? story.heading
+        return match_story_heading(story, own_sections(extra, story.book))
     } catch {
         // get_sections throws for a book the translation doesn't have
-        return story.heading
+        return null
     }
 }
 
@@ -528,6 +545,14 @@ function section_canonical_cmp(a:Pick<Story, 'book'|'start_chapter'|'start_verse
         b:Pick<Story, 'book'|'start_chapter'|'start_verse'>):number {
     return books_ordered.indexOf(a.book) - books_ordered.indexOf(b.book)
         || a.start_chapter - b.start_chapter || a.start_verse - b.start_verse
+}
+
+
+// A story's reference to subtitle its heading with (see story_reference_label), or none when its
+// heading is already that reference (see story_heading)
+export function story_subtitle(story:Story, bible=default_bible()):string {
+    const reference = story_reference_label(story, bible)
+    return story.heading === reference ? '' : reference
 }
 
 

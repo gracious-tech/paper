@@ -1060,12 +1060,14 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 - **A predefined story is headed in our words where we have them, else its translation's**:
   `stories.json` carries the BSB's heading, which a design whose first translation is in one of
   `SECTION_HEADING_LANGUAGES` keeps (as an illustrated Bible titles its sections). For any other,
-  `story_in()` swaps in the translation's own (from its fetch.bible
-  extras) when the wizard builds the design. `match_story_heading()` picks the section sharing at
-  least half the story's verses and at least half its own, else one holding the whole story
-  (a broader heading beats one in another language), else keeps the BSB's. A translation whose
-  only "headings" are fetch.bible's chapter openings has none (`own_sections()`). The wizard's
-  story list itself still shows the BSB's headings
+  `story_in()` swaps in the translation's own (from its fetch.bible extras) when the wizard
+  builds the design or the editor adds the story. `match_story_heading()` picks the section
+  sharing at least half the story's verses and at least half its own, else one holding the whole
+  story (a broader heading beats one in another language). Failing both, the heading is the
+  story's reference in the translation's book names, not an English heading in a book in another
+  language, and `story_subtitle()` then leaves its subtitle blank rather than repeat it. A
+  translation whose only "headings" are fetch.bible's chapter openings has none
+  (`own_sections()`). The wizard's story list itself still shows the BSB's headings
 - **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's
   `illustrated` type takes books plus a picture style (an image collection, `illustration_style`
   on the draft), and `illustrated_book_content()` in `stories.ts` makes each section the

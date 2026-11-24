@@ -44,7 +44,7 @@ import {useI18n} from '@/services/i18n'
 import {blue, state, has_copyright, has_interior_copyright, requires_copyright} from '@/services/state'
 import {gen_content_name, new_toc_item} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
-import {STORY_COLLECTION, fetch_image_credits, story_to_slides, story_reference_label}
+import {STORY_COLLECTION, fetch_image_credits, story_to_slides, story_in, story_subtitle}
     from '@/services/stories'
 import DialogPictureStoryPicker from '@/comp/dialogs/DialogPictureStoryPicker.vue'
 import AppDraggableList from '@/comp/global/AppDraggableList.vue'
@@ -160,15 +160,17 @@ const add_picture_story = () => {
 }
 
 
-// Pre-fill a picture story from a predefined story (still fully editable afterward). The picker
-// already fetched the image credits before offering any story, so this resolves at once
-const add_picture_story_from = async (story:Story) => {
-    const credits = await fetch_image_credits()
+// Pre-fill a picture story from a predefined story (still fully editable afterward), headed for
+// the design's first translation as the wizard heads them (see story_in). The picker already
+// fetched the image credits before offering any story
+const add_picture_story_from = async (picked:Story) => {
+    const bible = blue.bibles[0]
+    const [credits, story] = await Promise.all([fetch_image_credits(), story_in(picked, bible)])
     open_picture_story_editor(reactive({
         id: generate_token(),
         type: 'picture_story',
         title: story.heading,
-        title_subtitle: story_reference_label(story),
+        title_subtitle: story_subtitle(story, bible),
         title_icon: null,
         slides: story_to_slides(story, STORY_COLLECTION, credits),
     }))

@@ -4,10 +4,10 @@
 
 import {describe, it, expect, afterEach, vi} from 'vitest'
 
-import {content, reset_content, set_translations} from './stubs/content'
+import {content, reset_content, set_books, set_translations} from './stubs/content'
 import {fetch_stories, fetch_image_credits, fetch_section_images, collection_image,
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
-    story_cover_image, story_reference_label, story_to_slides, illustration_styles,
+    story_cover_image, story_reference_label, story_subtitle, story_to_slides, illustration_styles,
     illustrated_book_content, illustrated_cover_image, design_collections,
     suggest_section_image, story_thumb, match_story_heading, own_sections, story_heading,
     story_in} from '@/services/stories'
@@ -210,18 +210,23 @@ describe('story_heading / story_in', () => {
         expect(fetch_extras).not.toHaveBeenCalled()
     })
 
-    it('is the stored heading when no section matches or the book is missing', async () => {
+    // Rather than a heading in another language from the rest of its book
+    it('is its reference in the translation\'s words when no section matches or the book is missing',
+            async () => {
         content.collection.fetch_translation_extras =
             () => Promise.resolve(extra_with([mark_section('5:1', '5:20', 'Legion')]))
-        expect(await story_heading(mark_story('4:35', '4:41'), 'fra_none')).toBe('BSB heading')
-        expect(await story_heading(make_story(), 'fra_none')).toBe('The shepherds')
+        set_books('fra_none', {mrk: {available: true, name: 'Marc'}, luk: {available: false,
+            name: 'Luc'}})
+        expect(await story_heading(mark_story('4:35', '4:41'), 'fra_none')).toBe('Marc 4:35-41')
+        expect(await story_heading(make_story(), 'fra_none')).toBe('Luc 2:8-20')
     })
 
-    it('is the stored heading when the extras fail, and tries again next time', async () => {
+    it('is its reference when the extras fail, and tries them again next time', async () => {
         const fetch_extras = vi.fn().mockRejectedValueOnce(new Error('offline'))
             .mockResolvedValue(extra_with([mark_section('4:35', '4:41', 'Storm')]))
         content.collection.fetch_translation_extras = fetch_extras
-        expect(await story_heading(mark_story('4:35', '4:41'), 'fra_retry')).toBe('BSB heading')
+        set_books('fra_retry', {mrk: {available: true, name: 'Marc'}})
+        expect(await story_heading(mark_story('4:35', '4:41'), 'fra_retry')).toBe('Marc 4:35-41')
         expect(await story_heading(mark_story('4:35', '4:41'), 'fra_retry')).toBe('Storm')
         expect(await story_heading(mark_story('4:35', '4:41'), 'fra_retry')).toBe('Storm')
         expect(fetch_extras).toHaveBeenCalledTimes(2)
@@ -253,6 +258,17 @@ describe('story_reference_label', () => {
     it('falls back to the book id when the Bible has no name for it', () => {
         set_book_names({})
         expect(story_reference_label(make_story())).toBe('luk 2:8-20')
+    })
+
+})
+
+
+describe('story_subtitle', () => {
+
+    it('is the story\'s reference, or nothing when that\'s its heading already', () => {
+        set_books('fra_x', {luk: {available: true, name: 'Luc'}})
+        expect(story_subtitle(make_story(), 'fra_x')).toBe('Luc 2:8-20')
+        expect(story_subtitle(make_story({heading: 'Luc 2:8-20'}), 'fra_x')).toBe('')
     })
 
 })
