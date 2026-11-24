@@ -234,6 +234,9 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
         running_position: 'footer',
         show_markings: false,
         font_size: 12,
+        // Below the default, mostly for the section titles sized from it (see gen_passage_title),
+        // which read too large over the larger text
+        show_headings_size: 0.8,
     }, diff_two: {
         // Starting larger, two translations shrink it less far than other types
         font_size: 10,
@@ -749,10 +752,8 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         if (!lone){
             blueprint.show_chapters_style = 'pill'
         }
-        // Each pictured section then opens like a story, under a centred heading with room
-        // around it
+        // Each pictured section then opens like a story, under a centred heading
         blueprint.show_headings_align = 'center'
-        blueprint.spacing = 'relaxed'
     } else if (draft.book_mode === 'passages'){
         blueprint.content = draft.passages
             .filter((passage):passage is DraftPassage & {book:string} => passage.book !== null)
