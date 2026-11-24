@@ -12,7 +12,8 @@ div
             template(#prepend-inner)
                 app-icon(name='search')
         v-list(density='compact' bg-color='transparent')
-            v-list-subheader(v-if='significant.length') {{$t("common.significant_stories")}}
+            v-list-subheader.group-heading(v-if='significant.length')
+                | {{$t("common.significant_stories")}}
             v-list-item(v-for='story of significant' :key='"sig_" + story.id' density='compact'
                     :active='draft.stories.includes(story.id)' color='primary'
                     @click='toggle(story.id)')
@@ -23,7 +24,7 @@ div
                 template(#append)
                     app-icon(v-if='draft.stories.includes(story.id)' name='check')
             template(v-for='book of book_order' :key='book')
-                v-list-subheader(class='mt-2') {{ book_name(book) }}
+                v-list-subheader.group-heading(class='mt-2') {{ book_name(book) }}
                 v-list-item(v-for='story of by_book[book]' :key='story.id' density='compact'
                         :active='draft.stories.includes(story.id)' color='primary'
                         @click='toggle(story.id)')
@@ -172,6 +173,13 @@ const toggle = (id:string) => {
 // Rows sit close together, so the thumbnails stack with only a 4px gap between them
 .v-list-item
     padding-block: 2px
+
+// Group headings stand out from the rows, matching the designs list's group headings
+.group-heading
+    font-size: 1rem
+    font-weight: 700
+    opacity: 1
+    color: rgb(var(--v-theme-on-surface))
 
 .thumb
     display: block
