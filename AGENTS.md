@@ -290,6 +290,10 @@ paper_bible/
         cover_worker.ts    # The cover render worker
         stories.ts         # The image collection: predefined picture stories (fetch + slide
                             #   assembly), section images, illustrated Bibles' styles + passages
+        image_chooser.ts   # The collection's chooser iframe (DialogImageChooser): its address,
+                            #   config, and which of its messages are believed
+        story_list.ts      # Listing predefined stories to pick (wizard + DialogPictureStoryPicker):
+                            #   the featured ten, search by heading/reference, per-book groups
         story_titles.ts    # Picture stories' cover titles laid out in lines, from one file per
                             #   language in story_titles/ (see "A picture story's cover title")
         section_headings.ts # fetch.bible's shared section headings per language (see "Section
@@ -1189,6 +1193,19 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 - **The embedded widget is `cover-widget.paper.bible`, not `cover.paper.bible`** — the latter
   is a public site that wraps the widget in its own iframe and doesn't relay postMessage, so
   embedding it would silently leave the widget running standalone
+- **Pictures are browsed in the image collection's chooser** (`paper_images/chooser`, an iframe
+  at `images.freely.giving/chooser/`, else `localhost:5174` in dev), opened by
+  `DialogImageChooser.vue` from `ImageField` (passage and slide images, sent the passage and
+  the picture in use so those come first) and from the cover editor. Only a choice's collection
+  and image ids are believed (`read_chooser_choice()`, which refuses ids that could leave their
+  place in a URL): every URL and credit is built here from `image_endpoint` and the manifest,
+  so the chooser can't point a design anywhere else. The cover widget offers it through
+  `InitMessage.bg_browse_label`: the widget asks (`bg_browse_requested`), the app opens the
+  chooser over it, and answers once with the full-size JPEG's bytes or null
+  (`bg_browse_resolved`). Those bytes come back like any upload, so `handle_finished()` keeps a
+  map of every background it handed over by hash (`known_bgs`: the stored one and anything
+  browsed) and stores a recognised one as what it is — a browsed picture as a credited `url`
+  background, not a fresh upload that would lose its credit
 - **Background suggestions are resolved lazily, and only from what was offered.** InitMessage
   carries `bg_suggestions` (thumbnail urls for backgrounds the user's *other* designs use);
   when one is picked the widget asks for the bytes by echoing back the id, and the app answers

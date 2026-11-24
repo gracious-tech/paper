@@ -23,9 +23,9 @@ div
                 v-list-item-subtitle {{ story_reference_label(story, ui_names_bible) }}
                 template(#append)
                     app-icon(v-if='draft.stories.includes(story.id)' name='check')
-            template(v-for='book of book_order' :key='book')
-                v-list-subheader.group-heading(class='mt-2') {{ book_name(book) }}
-                v-list-item(v-for='story of by_book[book]' :key='story.id' density='compact'
+            template(v-for='group of groups' :key='group.book')
+                v-list-subheader.group-heading(class='mt-2') {{ book_name(group.book) }}
+                v-list-item(v-for='story of group.stories' :key='story.id' density='compact'
                         :active='draft.stories.includes(story.id)' color='primary'
                         @click='toggle(story.id)')
                     template(#prepend)
@@ -43,15 +43,14 @@ div
 
 import {ref, computed, onMounted, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
-import {books_ordered, PassageReference} from '@gracious.tech/fetch-client'
-
-import {content, ensure_bible_books_loaded} from '@/services/content'
+import {ensure_bible_books_loaded} from '@/services/content'
 import {draft_names_bible} from '@/services/new_design'
 import {use_ui_book_names} from '@/services/ui_books'
 import {report_error} from '@/services/errors'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
-    story_reference_label, story_canonical_cmp, story_thumb, story_list_headings}
-    from '@/services/stories'
+    story_reference_label, story_thumb, story_list_headings} from '@/services/stories'
+import {featured_stories, story_query, search_stories, stories_by_book}
+    from '@/services/story_list'
 
 import type {NewDesignDraft} from '@/services/new_design'
 import type {Story} from '@/services/stories'
@@ -64,23 +63,6 @@ const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
 
 const {t, locale} = useI18n()
-
-
-// The ten stories offered first, chosen as the best start for children (the gospel's core events
-// and the best-loved miracles and parables) and listed in the order they happened, which for the
-// parables is when Jesus told them
-const FEATURED_STORY_IDS = [
-    'luk_2:8-20',  // The Shepherds and the Angels
-    'mat_2:1-12',  // The Pilgrimage of the Magi
-    'mrk_2:1-12',  // Jesus Heals a Paralytic
-    'mrk_4:35-41',  // Jesus Calms the Storm
-    'mrk_6:30-44',  // The Feeding of the Five Thousand
-    'luk_10:25-37',  // The Parable of the Good Samaritan
-    'luk_15:11-32',  // The Parable of the Prodigal Son
-    'mrk_10:13-16',  // Jesus Blesses the Children
-    'mrk_15:33-41',  // The Death of Jesus
-    'mrk_16:1-8',  // The Resurrection
-]
 
 
 // Loaded data (fetched once per mount; the wizard resets on every open so no need to cache
@@ -134,62 +116,16 @@ const {names_bible: ui_names_bible, book_name} = use_ui_book_names(locale, () =>
 // The text typed into the search field (null once cleared)
 const search = ref<string|null>('')
 
-// The search text normalised for matching, empty when not searching
-const query = computed(() => (search.value ?? '').trim().toLowerCase())
+// The search text normalised for matching
+const query = computed(() => story_query(search.value))
 
+// The featured stories, hidden while searching as they'd otherwise show twice in the results
+const significant = computed(() => query.value ? [] : featured_stories(stories.value))
 
-// The featured stories in the order they happened, skipping any the collection no longer has.
-// Hidden while searching, as its stories would otherwise show twice in the results
-const significant = computed(() => {
-    if (query.value){
-        return []
-    }
-    const by_id = new Map(stories.value.map(story => [story.id, story]))
-    return FEATURED_STORY_IDS
-        .map(id => by_id.get(id))
-        .filter((story):story is Story => story !== undefined)
-})
-
-
-// Stories matching the search by heading as listed, or whose passage overlaps a reference typed
-// instead ("Mark", "Luke 15", "Mark 4:38"), in the UI's book names or the translation's. Words
-// that aren't references don't parse, so only match headings
-const matching = computed(() => {
-    if (!query.value){
-        return stories.value
-    }
-    const ref = content.collection.string_to_reference(query.value, ui_names_bible.value)
-        ?? content.collection.string_to_reference(query.value, names_bible.value)
-    return stories.value.filter(story => heading(story).toLowerCase().includes(query.value)
-        || (ref && ref.book === story.book && ref.overlaps(new PassageReference({
-            book: story.book,
-            start_chapter: story.start_chapter,
-            start_verse: story.start_verse,
-            end_chapter: story.end_chapter,
-            end_verse: story.end_verse,
-        }))))
-})
-
-
-// Every matching story (including significant ones again), grouped per book, each sorted
-// chronologically
-const by_book = computed(() => {
-    const groups:Record<string, Story[]> = {}
-    for (const story of matching.value){
-        (groups[story.book] ??= []).push(story)
-    }
-    for (const group of Object.values(groups)){
-        group.sort(story_canonical_cmp)
-    }
-    return groups
-})
-
-
-// Books that actually have stories, in canonical Bible order
-const book_order = computed(() => {
-    return books_ordered.filter(book => by_book.value[book]?.length)
-})
-
+// Every matching story (including featured ones again), grouped per book. A reference may be
+// typed in the UI's book names or the translation's
+const groups = computed(() => stories_by_book(search_stories(stories.value, query.value, heading,
+    [ui_names_bible.value, names_bible.value])))
 
 
 // Toggle a single story in/out of the selection
