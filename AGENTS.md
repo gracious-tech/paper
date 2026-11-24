@@ -80,7 +80,9 @@ Live at [paper.bible](https://paper.bible). MIT No Attribution license.
    `202` once it has accepted the job; the compile Lambda then compiles the same frozen
    blueprint with the Typst CLI and records the outcome on the version doc (see the
    async-compile gotcha). A cover that fails in the browser alone goes the same way with
-   `cover_only` (the interior is published first, its cover `pending`). A tab that dies
+   `cover_only` (the interior is published first, its cover `pending`) — except a cover bound
+   into the interior (see the bound-cover gotcha), whose failure sends the whole version
+   instead, as its `doc.pdf` isn't published without it. A tab that dies
    mid-compile throws nothing to fall back from (iOS reloads a page that runs out of memory),
    so opening a design hands the user's pending versions the server hasn't started to it
    (`resume_abandoned_versions()`), and a stuck version's Retry always goes to the server —
@@ -467,14 +469,16 @@ versions/{version_id}         # immutable once created, publicly readable by id 
     owner, created, compile_started, server_started|null, title   # the user's wait is timed
                                #   from compile_started; the server stamps only its own field,
                                #   so a fallback never restarts the clock (attempt_started())
-    status: pending|available|failed, pages, error|null, error_id|null
+    status: pending|available|failed, pages, error|null, error_id|null  # pages counts doc.pdf's,
+                               #   a bound-in cover's 4 included (content_pages() drops them)
     blueprint (frozen), pdf_path, pdf_expires
     pdf_bytes|null, image_count   # interior PDF size and pictures placed, so large or
                                #   image-heavy books can be found later (null/absent on versions
                                #   older than the fields: .bin/backfill_pdf_records fills them)
     cover_status: available|failed|pending|null, cover_render_version|null  # bookcover RENDER_VERSION
                                #   pending = a published interior whose cover the browser couldn't
-                               #   render, handed to /api/compile with cover_only
+                               #   render, handed to /api/compile with cover_only. null for a
+                               #   cover bound into doc.pdf (cover_bound_in), which has no file
     copied_from|null, save_token   # copied verbatim from the parent design at freeze time
     custom_fonts:[{family, style, files:[version_assets/{design_id}/... paths]}]
     wizard_draft|null, simple_mode   # frozen from the design, same field names (WizardState)
@@ -978,7 +982,8 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   the Blueprint: `resolve_trim()` turns `service_id` + `size_id` (or the custom dims) into the
   chosen size, and pages and covers take `resolve_reading_trim()`, which halves a booklet's
   (its chosen size is the sheet that gets folded)
-- **Interior pages bleed only for borderless images.** `resolve_interior_bleed()` (`trim.ts`)
+- **Interior pages bleed only for borderless images** (or a bound-in cover, below).
+  `resolve_interior_bleed()` (`trim.ts`)
   takes the printing service's interior bleed (printing-services' `interior_bleed`; KDP's is
   outer edges only), or the custom service's one `custom_bleed` (shared with the cover), when
   `image_style` is borderless and some content has an image; booklets never bleed. A new design
@@ -991,6 +996,18 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   is the *inside* margin and is on the right of a verso. Previews crop the bleed off
   (`crop_to_trim()`), and the PDF marks each page's TrimBox. Anything new placed at the page
   edge should use those helpers rather than `page.width` or the margins
+- **Some services take the cover inside the interior** (Officeworks, VistaPrint AU:
+  printing-services' `interior_includes_cover`, `cover_in_interior()` in `trim.ts`). Their
+  `doc.pdf` is the whole booklet: front, blank, content, blank, back, every page bled, as the
+  cover pages are. So such a design always bleeds, its content is padded to a multiple of 4
+  (`TypstRequest.sheet_bound`, see `pad_multiple()`), and its cover renders split into front and
+  back pages (`cover_prints_split()`; bookcover keeps bleed on every side, the inner side being
+  the other face's artwork) that `bind_cover_pages()` wraps round the compiled interior before
+  the upload, in both compile paths. The cover insides stay blank deliberately: some services
+  may print there, but it isn't safe to assume. A version like this has no `cover.pdf`
+  (`cover_bound_in()`, `has_cover_file()`), a cover failure fails the version (a booklet, so a
+  retry is cheap), and its stored `pages` include the cover's 4, which `content_pages()` drops
+  wherever they're compared with printing-services' page limits (those count content alone)
 - **Title-page frames are bookcover-core's borders**, the same frames a cover can have round its
   front. `titlepage_frame` stores a `BORDER_IDS` id (an unknown one draws no frame); a framed
   request carries the borders Typst module as the asset `borders.typ` (`BORDERS_TYPST_FILE` in
@@ -1173,7 +1190,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   it, is 1.4x on top); too full even for that at 85% of its box (centred, so always clear of the
   picture), it enlarges its emphasis less (to 1.15x), and only then goes smaller. There's no minimum size setting and nothing shared between slides: items
   compile as separate documents (`assemble.ts`), and one shared size held most slides to the
-  fullest one's, leaving them half-empty
+  fullest one's, leaving them half-empty. A second translation either scales with the slide's
+  fit and takes emphasis (`story_text2: 'equal'`) or, as a `'reference'`, is plain at its own
+  size (`font_size` × `font_size2`, at least 7pt) with a gap of its size above it, alike on every
+  slide, the first translation fitted in the room left. That's the one place a story honours the
+  main font size; only a slide whose own text has to go smaller takes the reference down with it
 - **Collection images are built from their best copy and previewed from a smaller one.** Story
   slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't
   known when it's picked, so nothing is capped) and `preview_url` = its `decent.jpg`. Every

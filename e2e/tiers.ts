@@ -148,6 +148,7 @@ export function build_blueprint(tier:Tier, overrides:Partial<Blueprint> = {}):Bl
         story_emphasis_color: '#4862ad',
         story_layout: 'single',
         story_alternate: false,
+        story_text2: 'equal',
 
         // Title pages
         titlepage_frame: 'straight',

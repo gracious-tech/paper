@@ -286,25 +286,26 @@ describe('BibleContent picture story emphasis on a second translation', () => {
     })
 
     // The story's one slide with emphasis on, both translations reading an exclamation (which
-    // emphasis emboldens), at the given second-translation size
-    const gen_slide = async (font_size2:number):Promise<{body:string, body2:string}> => {
+    // emphasis emboldens), with the second translation shown as given
+    const gen_slide = async (story_text2:'equal'|'reference')
+            :Promise<{body:string, body2:string}> => {
         vi.spyOn(content as never, 'fetch_book_txt').mockImplementation(
             (() => Promise.resolve({get_passage_from_ref: () => 'Be still!'})) as never)
         const blue = {bibles: ['eng', 'spa'], story_emphasis: true,
-            story_emphasis_color: '#4862ad', font_size2} as unknown as Blueprint
+            story_emphasis_color: '#4862ad', story_text2} as unknown as Blueprint
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const result = await (content as any).gen_picture_story_item(blue, story, resources)
         return result.slides[0]
     }
 
-    it('emphasizes both translations at 85% and above', async () => {
-        const slide = await gen_slide(0.85)
+    it('emphasizes both translations when they\'re equal', async () => {
+        const slide = await gen_slide('equal')
         expect(slide.body).toContain('weight: "bold"')
         expect(slide.body2).toContain('weight: "bold"')
     })
 
-    it('leaves a second translation below 85% plain, still emphasizing the first', async () => {
-        const slide = await gen_slide(0.8)
+    it('leaves a reference second translation plain, still emphasizing the first', async () => {
+        const slide = await gen_slide('reference')
         expect(slide.body).toContain('weight: "bold"')
         expect(slide.body2).toBe('Be still!')
     })

@@ -45,10 +45,28 @@ const FIT_EMPHASIS_MIN = 1.15
 // Horizontal slack reserved on each side of the wrapped text (as a fraction of the fitted font
 // size) so glyph overhang doesn't reach the outer clip: true box's edge — see gen_fit_body
 const FIT_GUTTER_EM = 0.12
+// A reference second translation (see StoryText2) is never set smaller than this, however small
+// its own size, unless the slide's own text has had to go smaller still
+const REFERENCE_MIN_PT = 7
+// The space above a reference second translation, as a multiple of its size
+const REFERENCE_GAP = 1.5
 
 
 // The fraction of its box a slide's text may fill: for big text, and for small (see FIT_TARGET_*)
 type FitTarget = [number, number]
+
+
+// How a slide's second translation is set: its font and fallbacks, its own size (an absolute
+// length: the document's font_size scaled by Blueprint.font_size2), its own language/direction
+// args (see gen_locale_args), and whether it's a reference, at that size on every slide (see
+// gen_fit_body) rather than scaled with each slide's fit
+export interface StoryText2 {
+    font:string
+    fallbacks:string[]
+    size:string
+    locale:string
+    reference:boolean
+}
 
 
 // The room a slide's text gets: its box's width and height as Typst lengths
@@ -65,25 +83,23 @@ interface TextRoom {
 // left/right) instead of always using the same side. line_height is the document's own
 // Blueprint.line_height setting, applied here as a literal multiplier of the body's own
 // (dynamically fit) font size rather than the normal (fixed) body font size — see gen_fit_body.
-// font_size/font_text2/font_size2/font_fallbacks2 are the normal-text baselines a slide's body is
-// scaled from/relative to — font_text2/font_size2 only matter when a slide has a second
-// translation, as does locale2 (its own language/direction, see gen_locale_args)
+// font_size is the normal-text baseline a slide's body is scaled from, and text2 how a slide's
+// second translation is set, when it has one
 export function gen_picture_story(
     story:TypstPictureStory, page:PageConfig, image_style:ImageStyle,
     story_layout:'single'|'grid', story_alternate:boolean, line_height:number, font_size:string,
-    font_text2:string, font_size2:string, font_fallbacks2:string[], locale2:string,
+    text2:StoryText2,
 ):string {
     if (story_layout === 'grid') {
         return gen_grid_pages(
-            story.slides, page, image_style, story_alternate, line_height, font_size, font_text2,
-            font_size2, font_fallbacks2, locale2)
+            story.slides, page, image_style, story_alternate, line_height, font_size, text2)
     }
     // Each slide is its own page; separate them with hard page breaks. Not alternating always
     // places the image on top; alternating flips it per slide (even = top, odd = bottom)
     return story.slides
         .map((slide, i) => gen_slide(
             slide, page, image_style, story_alternate && i % 2 !== 0 ? 'bottom' : 'top',
-            line_height, font_size, font_text2, font_size2, font_fallbacks2, locale2))
+            line_height, font_size, text2))
         .join('\n\n#pagebreak()\n\n')
 }
 
@@ -102,19 +118,26 @@ export function gen_picture_story(
 // below the normal font_size (as before it was fitted), and when it doesn't fit at that size it
 // flows onto further pages at it, so its page count is the same as unfitted text's.
 //
-// When body2 is given it's scaled and stacked together with body (sharing one search), scaled by
-// the same ratio the user's font_size2/font_size settings already express, so the two
-// translations' relative sizing is preserved rather than fit independently. avail_w/avail_h must
-// be absolute Typst length expressions (not percentages) since #measure needs a concrete width
+// When body2 is given it's stacked below body and measured with it (sharing one search). It's
+// scaled by the same ratio text2.size/font_size already express, so the two translations'
+// relative sizing is preserved rather than fit independently; or, as a reference, set at its own
+// size on every slide (never larger than body's) and a gap of its own size, body being fitted in
+// the room it leaves. avail_w/avail_h must be absolute Typst length expressions (not percentages)
+// since #measure needs a concrete width
 function gen_fit_body(
-    body:string, body2:string|null, line_height:number, font_size:string, font_size2:string,
-    font_text2:string, font_fallbacks2:string[], locale2:string, avail_w:string,
-    avail_h:string, target:FitTarget, flow = false,
+    body:string, body2:string|null, line_height:number, font_size:string, text2:StoryText2,
+    avail_w:string, avail_h:string, target:FitTarget, flow = false,
 ):string {
     const normal_size = parse_unit(font_size).num
     const search_floor = normal_size * FIT_MIN_SIZE_RATIO
-    const ratio2 = body2 ? parse_unit(font_size2).num / normal_size : 1
-    const fonts2 = [font_text2, ...font_fallbacks2].map(f => `"${escape_typst_str(f)}"`).join(', ')
+    const own_size2 = parse_unit(text2.size).num
+    const size2 = text2.reference
+        ? `calc.min(${Math.max(own_size2, REFERENCE_MIN_PT)}pt, size)`
+        : `size * ${own_size2 / normal_size}`
+    // The space above the second translation, a reference's fixed with it so it's alike on every
+    // slide (in the first's ems it would widen with each slide's fit)
+    const gap2 = text2.reference ? `${REFERENCE_GAP} * ${size2}` : '1em'
+    const fonts2 = [text2.font, ...text2.fallbacks].map(f => `"${escape_typst_str(f)}"`).join(', ')
     const body2_content = body2 ? `pb-emphasis-size => [\n${body2}\n]` : 'none'
     const leading = `${line_height}em`
     const output = flow ? `if not fits(${normal_size}pt, avail_h, emphasis) {
@@ -151,8 +174,8 @@ ${body}
         set par(leading: ${leading}, spacing: ${leading})
         body_content(emph)
         if body2_content != none {
-            v(1em)
-            set text(size: size * ${ratio2}, font: (${fonts2})${locale2})
+            v(${gap2})
+            set text(size: ${size2}, font: (${fonts2})${text2.locale})
             body2_content(emph)
         }
     })
@@ -203,8 +226,7 @@ ${body}
 // exactly one page.
 function gen_slide(
     slide:TypstPictureStorySlide, page:PageConfig, image_style:ImageStyle,
-    image_position:'top'|'bottom', line_height:number, font_size:string, font_text2:string,
-    font_size2:string, font_fallbacks2:string[], locale2:string,
+    image_position:'top'|'bottom', line_height:number, font_size:string, text2:StoryText2,
 ):string {
     // The content area (within the margins), the region places are measured in
     const content_w = `(${page.width}) - (${page.margin_left}) - (${page.margin_right})`
@@ -219,8 +241,8 @@ function gen_slide(
             return reserve
         }
         return `#${gen_fit_body(
-            slide.body, slide.body2, line_height, font_size, font_size2, font_text2,
-            font_fallbacks2, locale2, content_w, content_h, FIT_TARGET_SINGLE, true)}`
+            slide.body, slide.body2, line_height, font_size, text2, content_w, content_h,
+            FIT_TARGET_SINGLE, true)}`
     }
 
     const filename = escape_typst_str(slide.image.filename)
@@ -240,8 +262,8 @@ function gen_slide(
     const image_place = gen_half_image(filename, page, image_style, image_position, content_h,
         image_w)
     const fit = gen_fit_body(
-        slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
-        locale2, room.width, 'text_h', FIT_TARGET_SINGLE)
+        slide.body, slide.body2, line_height, font_size, text2, room.width, 'text_h',
+        FIT_TARGET_SINGLE)
     return `${reserve}
 #context {
     let img_h = ${img_h}
@@ -324,8 +346,7 @@ function gen_full_image(
 // full-height-reserving-block approach as gen_slide so each page of rows can't grow past one page
 function gen_grid_pages(
     slides:TypstPictureStorySlide[], page:PageConfig, image_style:ImageStyle,
-    story_alternate:boolean, line_height:number, font_size:string, font_text2:string,
-    font_size2:string, font_fallbacks2:string[], locale2:string,
+    story_alternate:boolean, line_height:number, font_size:string, text2:StoryText2,
 ):string {
     const content_h = `${page.height} - ${page.margin_top} - ${page.margin_bottom}`
     const reserve = `#block(width: 100%, height: ${content_h})`
@@ -337,8 +358,7 @@ function gen_grid_pages(
             // globally across the whole story (not restarting each page)
             const image_left = !story_alternate || (start + row) % 2 === 0
             return gen_grid_row(
-                slide, row, image_left, page, image_style, line_height, font_size, font_text2,
-                font_size2, font_fallbacks2, locale2)
+                slide, row, image_left, page, image_style, line_height, font_size, text2)
         })
         pages.push(`${reserve}\n${rows.join('\n')}`)
     }
@@ -350,8 +370,7 @@ function gen_grid_pages(
 // the slide is missing one of them (mirrors gen_slide's image-only/body-only/blank handling)
 function gen_grid_row(
     slide:TypstPictureStorySlide, row:number, image_left:boolean, page:PageConfig,
-    image_style:ImageStyle, line_height:number, font_size:string, font_text2:string,
-    font_size2:string, font_fallbacks2:string[], locale2:string,
+    image_style:ImageStyle, line_height:number, font_size:string, text2:StoryText2,
 ):string {
     const row_h = grid_row_height(page)
     const content_w = typst_pt(content_size(page).width)
@@ -365,8 +384,8 @@ function gen_grid_row(
             return ''
         }
         const fit = gen_fit_body(
-            slide.body, slide.body2, line_height, font_size, font_size2, font_text2,
-            font_fallbacks2, locale2, content_w, cell_h, FIT_TARGET_GRID)
+            slide.body, slide.body2, line_height, font_size, text2, content_w, cell_h,
+            FIT_TARGET_GRID)
         return gen_grid_text_place('0pt', dy, content_w, cell_h, '0pt', fit)
     }
 
@@ -390,8 +409,8 @@ function gen_grid_row(
     const image_place = gen_grid_cell_image(
         filename, image_style, image_dx, image_dy, image_w, typst_pt(size.height))
     const fit = gen_fit_body(
-        slide.body, slide.body2, line_height, font_size, font_size2, font_text2, font_fallbacks2,
-        locale2, room.width, room.height, FIT_TARGET_GRID)
+        slide.body, slide.body2, line_height, font_size, text2, room.width, room.height,
+        FIT_TARGET_GRID)
     const text_place = gen_grid_text_place(text_dx, dy, text_cell_w, cell_h, text_inset, fit)
     return `${image_place}\n${text_place}`
 }

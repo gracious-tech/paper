@@ -439,9 +439,13 @@ function gen_content_item(item:TypstContentItem, request:TypstRequest):string {
         case 'picture_story':
             return gen_picture_story(item, request.page, request.image_style,
                 request.story_layout, request.story_alternate, request.typography.line_height,
-                request.typography.font_size, request.typography.font_text2,
-                request.typography.font_size2, request.typography.font_fallbacks2,
-                gen_locale_args(request.typography.lang2, request.typography.dir2))
+                request.typography.font_size, {
+                    font: request.typography.font_text2,
+                    fallbacks: request.typography.font_fallbacks2,
+                    size: request.typography.font_size2,
+                    locale: gen_locale_args(request.typography.lang2, request.typography.dir2),
+                    reference: request.story_text2 === 'reference',
+                })
         case 'toc':
             return gen_toc(item, request.titlepage.font, request.typography.font_size,
                 request.typography.line_height, request.typography.spacing)

@@ -140,6 +140,7 @@ export function blueprint_options():Record<string, unknown>{
         story_emphasis_color: '#4862ad',
         story_layout: 'single',
         story_alternate: false,
+        story_text2: 'equal',
         titlepage_frame: 'subtle',
         titlepage_color_text: null,
         titlepage_color_icon: null,

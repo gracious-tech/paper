@@ -214,6 +214,12 @@ v-card-text(class='overflow-y-auto')
     AppColor(v-if='blue.story_emphasis' v-model='blue.story_emphasis_color'
         :label='$t("editor.advanced.emphasis_color")')
 
+    template(v-if='blue.bibles.length > 1')
+        AppOptionToggle(v-model='blue.story_text2' :label='$t("editor.advanced.second_translation")'
+            :items='story_text2_items' class='mt-4 mb-2')
+        p(v-if="blue.story_text2 === 'reference'" class='hint')
+            | {{$t("editor.advanced.story_text2_note")}}
+
     v-divider(class='my-8')
 
     h2 {{$t("editor.advanced.blank_pages")}}
@@ -325,6 +331,11 @@ const lines_items = computed(() => [
 const story_layout_items = computed(() => [
     {value: 'single', title: t("editor.advanced.story_single")},
     {value: 'grid', title: t("editor.advanced.story_grid")},
+])
+
+const story_text2_items = computed(() => [
+    {value: 'equal', title: t("editor.advanced.story_text2_equal")},
+    {value: 'reference', title: t("editor.advanced.story_text2_reference")},
 ])
 
 

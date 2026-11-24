@@ -15,7 +15,7 @@ function gen(story:Parameters<typeof gen_picture_story>[0],
         image_style:Parameters<typeof gen_picture_story>[2] = 'padded',
         page = TEST_PAGE):string {
     return gen_picture_story(story, page, image_style, layout, alternate, 1.5, '10pt',
-        'Noto Serif', '10pt', ['serif'], '')
+        {font: 'Noto Serif', fallbacks: ['serif'], size: '10pt', locale: '', reference: false})
 }
 
 
@@ -357,11 +357,25 @@ describe('body fitting', () => {
         const story = make_story({slides: [image_slide('a.jpg', 'First')]})
         story.slides[0]!.body2 = 'Second'
         const out = gen_picture_story(story, TEST_PAGE, 'padded', 'single', false, 1.5, '10pt',
-            'Noto Serif', '12pt', ['serif'], gen_locale_args('es', 'rtl'))
+            {font: 'Noto Serif', fallbacks: ['serif'], size: '12pt',
+                locale: gen_locale_args('es', 'rtl'), reference: false})
         expect(out).toContain('First')
         expect(out).toContain('Second')
         expect(out).toContain('size: size * 1.2')
         expect(out).toContain('lang: "es", dir: rtl')
+    })
+
+    it('sets a reference second translation at its own size, never above the first', () => {
+        const story = make_story({slides: [image_slide('a.jpg', 'First')]})
+        story.slides[0]!.body2 = 'Second'
+        const gen_ref = (size:string) => gen_picture_story(story, TEST_PAGE, 'padded', 'single',
+            false, 1.5, '10pt',
+            {font: 'Noto Serif', fallbacks: ['serif'], size, locale: '', reference: true})
+        expect(gen_ref('8pt')).toContain('size: calc.min(8pt, size)')
+        // Its gap is in its own size too, so it's alike on every slide
+        expect(gen_ref('8pt')).toContain('v(1.5 * calc.min(8pt, size))')
+        // Floored, however small its own size
+        expect(gen_ref('4pt')).toContain('size: calc.min(7pt, size)')
     })
 
     it('omits the second-translation scope when the slide has only one body', () => {

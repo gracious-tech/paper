@@ -275,6 +275,7 @@ export function make_blueprint_schema(defaults:Blueprint):z.ZodType<Blueprint>{
         story_emphasis_color: z.string().nullable().catch(defaults.story_emphasis_color),
         story_layout: z.enum(['single', 'grid']).catch(defaults.story_layout),
         story_alternate: z.boolean().catch(defaults.story_alternate),
+        story_text2: z.enum(['equal', 'reference']).catch(defaults.story_text2),
 
         // Title pages
         titlepage_frame: z.string().nullable().catch(defaults.titlepage_frame),
