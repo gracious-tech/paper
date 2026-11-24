@@ -729,6 +729,7 @@ export class BibleContent {
             multi_align: blue.bibles_align,
             half_blank: blue.half_blank,
             show_headings: blue.show_headings,
+            headings_font: blue.font_headings ?? blue.font_text,
             headings_bold: blue.show_headings_bold,
             headings_italic: blue.show_headings_italic,
             headings_size: blue.show_headings_size,

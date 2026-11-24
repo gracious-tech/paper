@@ -68,6 +68,18 @@ describe('gen_passage', () => {
             }
         })
 
+        it('aligns the chapter heading like the section headings', () => {
+            // The chapter heading's rule, up to the next heading rule
+            const chapter_rule = (headings_align:'start'|'center') => {
+                const result = call(make_passage({headings_align}))
+                const start = result.indexOf(
+                    `#show heading.where(level: ${CHAPTER_HEADING_LEVEL}):`)
+                return result.slice(start, result.indexOf('#show heading.where', start + 1))
+            }
+            expect(chapter_rule('center')).toContain('set align(center)')
+            expect(chapter_rule('start')).not.toContain('set align(center)')
+        })
+
         it('level 2 headings are italic', () => {
             const result = call(make_passage({show_headings: true}))
             // Level 2 rule should contain italic
@@ -621,6 +633,30 @@ describe('gen_passage', () => {
             expect(result).toContain('v(3em)')
             expect(result).toContain('size: 1.2em, dir: ltr, [The Creation]')
             expect(result.indexOf('Genesis 1:1-31')).toBeLessThan(result.indexOf('The Creation'))
+        })
+
+        // Not being a paragraph, the title escapes the preamble's flattening, so without its own
+        // the leading would be added on top of each wrapped line's height
+        it('flattens its lines so a wrapped title advances by the leading alone', () => {
+            const result = call(make_passage({passage_title: 'Genesis 1:1-31'}))
+            expect(result).toContain('set text(hyphenate: false, top-edge: 0pt, bottom-edge: 0pt)')
+            // with the first line's cap height put back above it
+            expect(result).toContain(
+                'v(measure(text(top-edge: "cap-height", bottom-edge: "baseline", line)).height)')
+        })
+
+        it('takes the headings\' font, weight and size, but not italic or alignment', () => {
+            const title = (overrides:Partial<TypstPassage>) => call(make_passage({
+                passage_title: 'Genesis', headings_italic: true, headings_align: 'start',
+                ...overrides}))
+            const result = title({headings_size: 0.9})
+            expect(result).toContain('set text(font: "Heading Font", hyphenate: false,')
+            // Twice the headings' size, so 1.8x the body text at their default
+            expect(result).toContain('text(weight: "bold", size: 1.80em, dir: ltr, [Genesis])')
+            expect(result).toContain('align(center, line)')
+            expect(result).not.toContain('style: "italic", size: 1.80em')
+            expect(title({headings_bold: false, headings_size: 1.2}))
+                .toContain('text(weight: "regular", size: 2.40em, dir: ltr, [Genesis])')
         })
 
         it('marks the title page so the running header/footer leaves it off', () => {

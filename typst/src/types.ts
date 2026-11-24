@@ -238,7 +238,9 @@ export interface TypstPassage {
     // Per-passage content display toggles (chapter/verse/wj markers are document-wide,
     // see FeatureConfig on TypstRequest)
     show_headings:boolean
-    // Subheading styling (applies when show_headings is on)
+    // Subheading styling (applies when show_headings is on). The passage's inline title takes the
+    // font, weight and size too, but not italic or alignment (see gen_passage_title)
+    headings_font:string
     headings_bold:boolean
     headings_italic:boolean
     headings_size:number    // Multiplier relative to text size (1 = same as text)

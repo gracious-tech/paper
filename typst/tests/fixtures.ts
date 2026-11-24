@@ -88,6 +88,7 @@ export function make_passage(overrides:Partial<TypstPassage> = {}):TypstPassage 
         multi_align: 'paragraph',
         half_blank: null,
         show_headings: true,
+        headings_font: 'Heading Font',
         headings_bold: true,
         headings_italic: true,
         headings_size: 0.9,

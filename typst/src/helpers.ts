@@ -7,8 +7,8 @@ import type {ImageStyle} from './types.js'
 // draws nothing and takes no space, so it can sit in the flow without disturbing it
 export const TITLE_MARKER = '#metadata(none)<pb-title>'
 
-// Whether the page currently being laid out carries one of those markers — the test the running
-// header/footer makes to leave itself off a book-opening page (see gen_title_page_gate in
+// Whether the page currently being laid out carries one of those markers — the test a running
+// header makes to leave itself off a page an inline title opens (see gen_title_page_gate in
 // preamble.ts). Both page numbers are physical (unaffected by counter(page).update), so they
 // compare directly. Must be evaluated inside a #context block
 export const TITLE_ON_PAGE =

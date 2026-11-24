@@ -137,15 +137,16 @@ ${places.join('\n')}
 }
 
 
-// Inline passage title/subtitle sizing, relative to the body text size. The subtitle sits well
-// below the title's size so it reads as subordinate rather than as a second title line
-const PASSAGE_TITLE_SIZE = '1.8em'
+// Inline passage title/subtitle sizing. The title is this multiple of the section headings' size,
+// so it stays clearly above them whatever their size (1.8x the body text at the default 0.9).
+// The subtitle, relative to the body text, sits well below the title's size so it reads as
+// subordinate rather than as a second title line
+const PASSAGE_TITLE_HEADINGS_MULT = 2
 const PASSAGE_SUBTITLE_SIZE = '1.2em'
-// Baseline-to-baseline advance from the title down to the subtitle. It has to be explicit:
-// paragraph line boxes are collapsed to their baseline document-wide (see preamble.ts), so a
-// plain stack/paragraph gap would leave the two lines printing on top of each other. Slightly
-// more than the title's own leading (1.4 x 1.2em), so the subtitle reads as a separate line
-// attached to the title rather than as another wrapped line of it
+// Gap from the title's last baseline down to the top of the subtitle's capitals. It has to be
+// explicit, since the title block's lines have no height of their own (see gen_passage_title).
+// Generous, so the subtitle reads as a separate line attached to the title rather than as
+// another wrapped line of it
 const PASSAGE_SUBTITLE_GAP = '3em'
 // Gap from the heading text down to the decorative icon below it
 const PASSAGE_ICON_GAP = 3
@@ -159,27 +160,44 @@ const PASSAGE_TITLE_BELOW = 2.8
 // Generate the centred title (+ optional subtitle + icon) shown above a passage when passage
 // titles render inline ('heading' mode) rather than as their own title page. Returned as a bare
 // content expression so the caller can put it in the flow, float it to page scope, or repeat it
-// once per facing half. Leading is fixed at 1.4x each line's own size (em resolves per line)
+// once per facing half. It's styled like the section headings, in their font, weight and (larger)
+// size, but never italic and always centred, as a title. Leading is fixed at 1.4x each line's own
+// size (em resolves per line)
 // rather than inherited from the body, so a wrapped title spaces the same in every design — the
-// same treatment a full title page gets. Justification and hyphenation are always off: a centred
-// title must never be stretched to the measure or broken across lines. Paragraph spacing is
-// zeroed so the title/subtitle gap is exactly PASSAGE_SUBTITLE_GAP — the document's own
-// paragraph spacing would otherwise stack on top of it and vary with the user's line height.
-function gen_passage_title(
-    title:string, subtitle:string|null, icon:string|null, page:PageConfig, spacing:number,
-):string {
+// same treatment a full title page gets. The block isn't a paragraph, so the preamble's rule
+// flattening every line's height to its baseline doesn't reach it; it flattens its own instead,
+// as section headings do, or the leading would be added on top of each line's height. Each line
+// is then preceded by its cap height, which the flattening takes from its first line, so the
+// space above the title and subtitle is unchanged. Justification and hyphenation are always off:
+// a centred title must never be stretched to the measure or broken across lines. Paragraph
+// spacing is zeroed so the title/subtitle gap is exactly PASSAGE_SUBTITLE_GAP — the document's
+// own paragraph spacing would otherwise stack on top of it and vary with the user's line height.
+function gen_passage_title(passage:TypstPassage, page:PageConfig):string {
+    const title = passage.passage_title ?? ''
+    const subtitle = passage.passage_subtitle
+    const icon = passage.passage_icon
+    const spacing = passage.spacing
+    // A centred line of the block, its cap height put back above it
+    const centred = (styled:string) => [
+        `let line = ${styled}`,
+        'v(measure(text(top-edge: "cap-height", bottom-edge: "baseline", line)).height)',
+        'align(center, line)',
+    ]
+    const weight = passage.headings_bold ? '"bold"' : '"regular"'
+    const size = `${(passage.headings_size * PASSAGE_TITLE_HEADINGS_MULT).toFixed(2)}em`
     // Title and subtitle each read in the direction of their own text (a user-typed title needn't
     // be in the translation's language)
     const lines = [
         'set par(leading: 1.4em, spacing: 0pt, justify: false)',
-        'set text(hyphenate: false)',
-        `align(center, text(weight: "bold", size: ${PASSAGE_TITLE_SIZE}`
-            + `${gen_detected_dir_arg(title)}, [${escape_typst(title)}]))`,
+        `set text(font: "${escape_typst_str(passage.headings_font)}", hyphenate: false,`
+            + ' top-edge: 0pt, bottom-edge: 0pt)',
+        ...centred(`text(weight: ${weight}, size: ${size}`
+            + `${gen_detected_dir_arg(title)}, [${escape_typst(title)}])`),
     ]
     if (subtitle) {
         lines.push(`v(${PASSAGE_SUBTITLE_GAP})`)
-        lines.push(`align(center, text(size: ${PASSAGE_SUBTITLE_SIZE}`
-            + `${gen_detected_dir_arg(subtitle)}, [${escape_typst(subtitle)}]))`)
+        lines.push(...centred(`text(size: ${PASSAGE_SUBTITLE_SIZE}`
+            + `${gen_detected_dir_arg(subtitle)}, [${escape_typst(subtitle)}])`))
     }
     // Decorative icon under the heading, embedded as a recolored SVG. Assumed square, so it's
     // sized to the smaller of 80% of the trim width and 40% of its height (page.width/height
@@ -193,7 +211,7 @@ function gen_passage_title(
         lines.push(`align(center, image.decode(${icon_bytes},`
             + ` width: ${icon_w.toFixed(2)}${page_w.unit}))`)
     }
-    return `{\n    ${lines.join('\n    ')}\n}`
+    return `context {\n    ${lines.join('\n    ')}\n}`
 }
 
 
@@ -223,9 +241,7 @@ export function gen_passage(
     // (page) scope so it spans the full width above both columns — a plain block would sit
     // inside the first column
     if (passage.passage_title) {
-        const block = gen_passage_title(
-            passage.passage_title, passage.passage_subtitle, passage.passage_icon, page,
-            passage.spacing)
+        const block = gen_passage_title(passage, page)
         // Flag the page for the running header/footer, which leaves itself off it entirely
         parts.push(TITLE_MARKER)
         if (passage_columns(passage) === 2) {
@@ -294,9 +310,7 @@ export function gen_passage_facing(
     // The passage title (+ optional subtitle) repeats on both halves, since each becomes its
     // own physical page
     if (passage.passage_title) {
-        const block = gen_passage_title(
-            passage.passage_title, passage.passage_subtitle, passage.passage_icon, page,
-            passage.spacing)
+        const block = gen_passage_title(passage, page)
         // Same page flag as the single-page path — both halves of the double page carry the
         // title, so the whole spread's furniture goes (see gen_facing_furniture in generate.ts)
         parts.push(TITLE_MARKER)
@@ -596,14 +610,15 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
 }`
 
     // Reset the base size for every heading, then style the 'heading' chapter style's own level
-    // (see gen_preamble) at a level-1 title's size, with its own margins. That rule is emitted whatever show_headings says:
-    // the setting governs the content's own section headings, while chapter headings are shown or
-    // hidden by the separate chapter-number settings. Typst's own gap below a heading is zeroed
-    // so each rule's trailing `v()` is the whole gap (left alone, it adds a fixed amount that
-    // ignores line_height)
+    // (see gen_preamble) at a level-1 title's size, with its own margins, aligned like the
+    // section headings. That rule is emitted whatever show_headings says: the setting governs the
+    // content's own section headings, while chapter headings are shown or hidden by the separate
+    // chapter-number settings. Typst's own gap below a heading is zeroed so each rule's trailing
+    // `v()` is the whole gap (left alone, it adds a fixed amount that ignores line_height)
+    const centre = passage.headings_align === 'center'
     const rules = [`#show heading: set text(size: ${font_size})`,
         '#show heading: set block(below: 0pt)']
-    rules.push(rule(CHAPTER_HEADING_LEVEL, CHAPTER_HEADING_MARGIN_LINES, 1.2))
+    rules.push(rule(CHAPTER_HEADING_LEVEL, CHAPTER_HEADING_MARGIN_LINES, 1.2, centre))
 
     // With section headings off, hide only the levels the fetched content itself uses, and the
     // reference ranges that belong to them
@@ -615,7 +630,6 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
         return rules.join('\n')
     }
 
-    const centre = passage.headings_align === 'center'
     rules.push(rule(1, m[1], 1.2, true), rule(2, m[2], 1, centre), rule(3, m[3], 0.9, centre))
     rules.push(range('mr', 1, true), range('sr', 2, centre))
     return rules.join('\n')

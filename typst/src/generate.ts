@@ -372,7 +372,7 @@ function gen_facing_furniture(
         dir === 'rtl' ? heading1 : heading2)
 
     // A facing document renders exactly one passage, so its own title (if any) is what decides
-    // whether the double page it opens on carries furniture at all — see gen_title_page_gate
+    // whether the double page it opens on drops header furniture — see gen_title_page_gate
     const row = gen_physical_row(dir, ['1fr', '1fr'], [
         furniture_half_row(dir, false, left.outer, left.center),
         furniture_half_row(dir, true, right.outer, right.center),
@@ -381,7 +381,7 @@ function gen_facing_furniture(
     return `{
         ${FURNITURE_RULES}
         let n = counter(page).get().first()
-        ${gen_title_page_gate(has_title, row)}
+        ${gen_title_page_gate(has_title, request.running_position, row)}
     }`
 }
 

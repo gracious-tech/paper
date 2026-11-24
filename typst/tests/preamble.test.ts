@@ -218,10 +218,16 @@ describe('gen_preamble', () => {
         expect(result).toContain('footer: none')
     })
 
-    it('drops the furniture on a page carrying an inline passage title', () => {
-        const result = gen_preamble(make_request({running_pages: true,
+    it('drops header furniture on a page carrying an inline passage title', () => {
+        const result = gen_preamble(make_request({running_pages: true, running_position: 'header',
             content: [make_passage({passage_title: 'Genesis'})]}))
         expect(result).toContain('query(<pb-title>)')
+    })
+
+    it('keeps footer furniture on a page carrying an inline passage title', () => {
+        const result = gen_preamble(make_request({running_pages: true, running_position: 'footer',
+            content: [make_passage({passage_title: 'Genesis'})]}))
+        expect(result).not.toContain('query(<pb-title>)')
     })
 
     it('skips the title-page query when no item has an inline title', () => {

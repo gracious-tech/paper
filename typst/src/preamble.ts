@@ -94,13 +94,16 @@ export function gen_furniture_cell(enabled:boolean, expr:string, gate:string|nul
 }
 
 
-// Wrap a built furniture row so a page carrying an inline passage title prints no furniture at
-// all — neither running heading nor page number. A book opening is announced by its own title,
-// and leaving the running head and folio off that page is standard book practice. `has_title`
-// says whether the document being generated has such a title anywhere, so documents without one
-// never pay for the per-page query (see TITLE_MARKER / TITLE_ON_PAGE in helpers.ts)
-export function gen_title_page_gate(has_title:boolean, row:string):string {
-    return has_title ? `if ${TITLE_ON_PAGE} { none } else { ${row} }` : row
+// Wrap a built furniture row so a page carrying an inline passage title prints none of it when
+// it's in the header, where it would crowd the title opening the page. Furniture in the footer
+// stays, since it's clear of the title and keeps the page numbered (an illustrated Bible titles
+// most of its pages this way). `has_title` says whether the document being generated has such a
+// title anywhere, so documents without one never pay for the per-page query (see TITLE_MARKER /
+// TITLE_ON_PAGE in helpers.ts)
+export function gen_title_page_gate(has_title:boolean, position:'header'|'footer', row:string)
+        :string {
+    return has_title && position === 'header'
+        ? `if ${TITLE_ON_PAGE} { none } else { ${row} }` : row
 }
 
 
@@ -210,7 +213,7 @@ function gen_page_furniture_row(request:TypstRequest, seed:RunningSeed):string {
         states.active)
     const {outer, center} = gen_furniture_slots(request, number, heading)
 
-    // Whether any item in this document opens with an inline title, which suppresses the
+    // Whether any item in this document opens with an inline title, which suppresses header
     // furniture on the page it lands on — see gen_title_page_gate
     const has_title = request.content.some(
         item => item.type === 'passage' && item.passage_title)
@@ -231,7 +234,7 @@ function gen_page_furniture_row(request:TypstRequest, seed:RunningSeed):string {
             'center_cell',
             'if recto { outer_cell } else { none }',
         ], 'align: horizon')}
-        ${gen_title_page_gate(has_title, 'row')}
+        ${gen_title_page_gate(has_title, request.running_position, 'row')}
     }`
 }
 
