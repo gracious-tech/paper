@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "일반 책처럼 절 번호 없음",
   "svc.wizard.type_regular": "일반 성경",
   "svc.wizard.type_regular_desc": "절 번호와 소제목 포함",
-  "svc.wizard.type_story": "그림 성경 (절마다 그림)",
+  "svc.wizard.type_story": "그림 이야기",
   "svc.wizard.type_story_desc": "개별 본문, 절마다 그림 포함",
   "svc.wizard.type_study": "스터디 성경",
   "svc.wizard.type_study_desc": "독자를 돕는 풍부한 각주",

@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "Sans numéros de verset, comme un livre ordinaire",
   "svc.wizard.type_regular": "Bible classique",
   "svc.wizard.type_regular_desc": "Avec numéros de verset et titres",
-  "svc.wizard.type_story": "Bible illustrée (une image par verset)",
+  "svc.wizard.type_story": "Histoires illustrées",
   "svc.wizard.type_story_desc": "Des passages choisis, avec une image pour chaque verset",
   "svc.wizard.type_study": "Bible d’étude",
   "svc.wizard.type_study_desc": "Des notes de bas de page détaillées pour guider le lecteur",

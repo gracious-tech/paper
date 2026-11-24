@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "சாதாரணப் புத்தகம்போல, வசன எண்கள் இல்லாமல்",
   "svc.wizard.type_regular": "வழக்கமான பைபிள்",
   "svc.wizard.type_regular_desc": "வசன எண்களும் தலைப்புகளும் கொண்டது",
-  "svc.wizard.type_story": "படங்களுடன் கூடிய பைபிள் (ஒவ்வொரு வசனத்துக்கும் ஒரு படம்)",
+  "svc.wizard.type_story": "படக் கதைகள்",
   "svc.wizard.type_story_desc": "தனித்தனி வசனப்பகுதிகள், ஒவ்வொரு வசனத்துக்கும் ஒரு படத்துடன்",
   "svc.wizard.type_study": "ஆய்வு பைபிள்",
   "svc.wizard.type_study_desc": "வாசகர்களுக்கு வழிகாட்ட விரிவான அடிக்குறிப்புகள்",

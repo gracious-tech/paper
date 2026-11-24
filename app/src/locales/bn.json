@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "পদ নম্বর ছাড়া, সাধারণ বইয়ের মতো",
   "svc.wizard.type_regular": "সাধারণ বাইবেল",
   "svc.wizard.type_regular_desc": "পদ নম্বর ও শিরোনামসহ",
-  "svc.wizard.type_story": "সচিত্র বাইবেল (প্রতি পদে ছবি)",
+  "svc.wizard.type_story": "ছবির গল্প",
   "svc.wizard.type_story_desc": "আলাদা আলাদা শাস্ত্রাংশ, প্রতিটি পদের জন্য একটি ছবিসহ",
   "svc.wizard.type_study": "অধ্যয়ন বাইবেল",
   "svc.wizard.type_study_desc": "পাঠকদের পথ দেখাতে বিস্তারিত পাদটীকা",

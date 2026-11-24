@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "Ohne Versnummern, wie ein normales Buch",
   "svc.wizard.type_regular": "Klassische Bibel",
   "svc.wizard.type_regular_desc": "Mit Versnummern und Überschriften",
-  "svc.wizard.type_story": "Illustrierte Bibel (ein Bild pro Vers)",
+  "svc.wizard.type_story": "Bildergeschichten",
   "svc.wizard.type_story_desc": "Einzelne Bibelstellen, mit einem Bild zu jedem Vers",
   "svc.wizard.type_study": "Studienbibel",
   "svc.wizard.type_study_desc": "Ausführliche Fußnoten als Lesehilfe",

@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "没有节号，就像普通书籍一样",
   "svc.wizard.type_regular": "常规圣经",
   "svc.wizard.type_regular_desc": "带有节号和标题",
-  "svc.wizard.type_story": "插图圣经（每节一幅图）",
+  "svc.wizard.type_story": "图画故事",
   "svc.wizard.type_story_desc": "单独经文，每节配一幅插图",
   "svc.wizard.type_study": "研读本圣经",
   "svc.wizard.type_study_desc": "丰富的脚注，为读者提供指引",

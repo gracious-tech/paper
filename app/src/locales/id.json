@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "Tanpa nomor ayat, seperti buku biasa",
   "svc.wizard.type_regular": "Alkitab biasa",
   "svc.wizard.type_regular_desc": "Dengan nomor ayat dan judul perikop",
-  "svc.wizard.type_story": "Alkitab bergambar (gambar per ayat)",
+  "svc.wizard.type_story": "Cerita bergambar",
   "svc.wizard.type_story_desc": "Perikop pilihan, dengan gambar untuk setiap ayat",
   "svc.wizard.type_study": "Alkitab studi",
   "svc.wizard.type_study_desc": "Catatan kaki yang lengkap untuk menuntun pembaca",
