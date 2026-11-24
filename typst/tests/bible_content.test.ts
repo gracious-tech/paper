@@ -271,6 +271,46 @@ describe('BibleContent picture story direction', () => {
 })
 
 
+describe('BibleContent picture story emphasis on a second translation', () => {
+
+    const content = new BibleContent({endpoint: 'http://example.invalid/'})
+    const resources = {eng: make_resource({id: 'eng'}), spa: make_resource({id: 'spa'})}
+    const story:ContentPictureStory = {
+        type: 'picture_story', id: 's1', title: null, title_subtitle: '', title_icon: null,
+        slides: [{id: 'sl1', image: null, mode: 'passage', book: 'mrk', start_chapter: 4,
+            start_verse: 39, end_chapter: 4, end_verse: 39, doc: {type: 'doc', content: []}}],
+    }
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+    })
+
+    // The story's one slide with emphasis on, both translations reading an exclamation (which
+    // emphasis emboldens), at the given second-translation size
+    const gen_slide = async (font_size2:number):Promise<{body:string, body2:string}> => {
+        vi.spyOn(content as never, 'fetch_book_txt').mockImplementation(
+            (() => Promise.resolve({get_passage_from_ref: () => 'Be still!'})) as never)
+        const blue = {bibles: ['eng', 'spa'], story_emphasis: true,
+            story_emphasis_color: '#4862ad', font_size2} as unknown as Blueprint
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const result = await (content as any).gen_picture_story_item(blue, story, resources)
+        return result.slides[0]
+    }
+
+    it('emphasizes both translations at 85% and above', async () => {
+        const slide = await gen_slide(0.85)
+        expect(slide.body).toContain('weight: "bold"')
+        expect(slide.body2).toContain('weight: "bold"')
+    })
+
+    it('leaves a second translation below 85% plain, still emphasizing the first', async () => {
+        const slide = await gen_slide(0.8)
+        expect(slide.body).toContain('weight: "bold"')
+        expect(slide.body2).toBe('Be still!')
+    })
+})
+
+
 describe('BibleContent before init', () => {
 
     it('refuses to hand out the collection until init() has fetched it', () => {

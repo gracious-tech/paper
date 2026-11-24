@@ -45,6 +45,11 @@ const DEFAULT_ENDPOINT = 'https://v1.fetch.bible/'
 // Blueprint.footnote_size or font_size — below this print type stops being reliably legible
 const MIN_FOOTNOTE_SIZE_PT = 6
 
+// A picture story's second translation set smaller than this (Blueprint.font_size2) skips
+// story_emphasis: reducing its size is taken to mean it's there for reference, not to be
+// prominently displayed
+const MIN_EMPHASIS_SIZE2 = 0.85
+
 
 // Options for constructing a BibleContent instance
 export interface BibleContentOptions {
@@ -790,7 +795,8 @@ export class BibleContent {
     // the first (see gen_picture_story). A text slide is prose-converted from its rich-text doc
     // and never has a second body (it's free text, not tied to a translation). When
     // blue.story_emphasis is on, passage prose auto-italicizes questions and emboldens
-    // exclamations (enlarged + colored per blue.story_emphasis_color). Layout (single/grid) and
+    // exclamations (enlarged + colored per blue.story_emphasis_color), except a second
+    // translation set below MIN_EMPHASIS_SIZE2, which stays plain. Layout (single/grid) and
     // image-side alternation are decided at generate time,
     // not here — see gen_picture_story in content_picture_story.ts
     private async gen_picture_story_item(
@@ -837,7 +843,7 @@ export class BibleContent {
                     const instance2 =
                         await this.fetch_book_txt(blue.bibles[1], slide.book, report_fetch)
                     const text2 = instance2 ? story_passage_text(instance2, ref, lang2, splits) : ''
-                    body2 = blue.story_emphasis
+                    body2 = blue.story_emphasis && blue.font_size2 >= MIN_EMPHASIS_SIZE2
                         ? emphasize_sentences(text2, blue.story_emphasis_color, quote_state2)
                         : escape_typst(text2)
                 }
