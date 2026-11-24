@@ -137,11 +137,15 @@ ${places.join('\n')}
 }
 
 
-// Inline passage title/subtitle sizing. The title is this multiple of the section headings' size,
-// so it stays clearly above them whatever their size (1.8x the body text at the default 0.9).
+// Inline passage title/subtitle sizing. The title is a multiple of the section headings' size, so
+// it stays clearly above them whatever their size (1.8x the body text at the default 0.9). With
+// section headings off there's nothing for it to outrank, so it steps down a little (1.44x): at
+// full size it was too heavy for an illustrated Bible, which titles every section this way under
+// its picture (already a strong break) with headings off. Kept modest, since turning headings off
+// shouldn't visibly reshape the titles, and a separate title size setting was judged not worth it
 // The subtitle, relative to the body text, sits well below the title's size so it reads as
 // subordinate rather than as a second title line
-const PASSAGE_TITLE_HEADINGS_MULT = 2
+const PASSAGE_TITLE_HEADINGS_MULT = {shown: 2, hidden: 1.6}
 const PASSAGE_SUBTITLE_SIZE = '1.2em'
 // Gap from the title's last baseline down to the top of the subtitle's capitals. It has to be
 // explicit, since the title block's lines have no height of their own (see gen_passage_title).
@@ -162,8 +166,8 @@ const PASSAGE_TITLE_BELOW = 2.8
 // content expression so the caller can put it in the flow, float it to page scope, or repeat it
 // once per facing half. It's styled like the section headings, in their font, weight and (larger)
 // size, but never italic and always centred, as a title. Leading is fixed at 1.4x each line's own
-// size (em resolves per line)
-// rather than inherited from the body, so a wrapped title spaces the same in every design — the
+// size (em resolves per line) rather than inherited from the body, so a wrapped title spaces the
+// same in every design — the
 // same treatment a full title page gets. The block isn't a paragraph, so the preamble's rule
 // flattening every line's height to its baseline doesn't reach it; it flattens its own instead,
 // as section headings do, or the leading would be added on top of each line's height. Each line
@@ -184,7 +188,8 @@ function gen_passage_title(passage:TypstPassage, page:PageConfig):string {
         'align(center, line)',
     ]
     const weight = passage.headings_bold ? '"bold"' : '"regular"'
-    const size = `${(passage.headings_size * PASSAGE_TITLE_HEADINGS_MULT).toFixed(2)}em`
+    const mult = PASSAGE_TITLE_HEADINGS_MULT[passage.show_headings ? 'shown' : 'hidden']
+    const size = `${(passage.headings_size * mult).toFixed(2)}em`
     // Title and subtitle each read in the direction of their own text (a user-typed title needn't
     // be in the translation's language)
     const lines = [

@@ -659,6 +659,13 @@ describe('gen_passage', () => {
                 .toContain('text(weight: "regular", size: 2.40em, dir: ltr, [Genesis])')
         })
 
+        // With no section headings to stand above, it needn't be as large
+        it('steps down a little when section headings are off', () => {
+            expect(call(make_passage({passage_title: 'Genesis', headings_size: 0.9,
+                show_headings: false})))
+                .toContain('text(weight: "bold", size: 1.44em, dir: ltr, [Genesis])')
+        })
+
         it('marks the title page so the running header/footer leaves it off', () => {
             expect(call(make_passage({passage_title: 'Genesis 1:1-31'})))
                 .toContain('#metadata(none)<pb-title>')

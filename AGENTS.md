@@ -1076,7 +1076,9 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   translation's own headings are turned off, since they fall where its sections do and would
   repeat mid-section. A book in any other language leaves its sections untitled (`''`) with the
   translation's headings on, falling wherever they do. Either way users are free to retitle,
-  resize or re-range sections afterwards. An inline title only drops furniture in the header,
+  resize or re-range sections afterwards. With headings off, inline titles are a little smaller
+  (`PASSAGE_TITLE_HEADINGS_MULT`), mainly so these section titles aren't too heavy under their
+  pictures. An inline title only drops furniture in the header,
   so a section's page keeps its number in the footer (`gen_title_page_gate()`). Books and
   chapters are title items, so each can be edited
   or deleted alone: a book opens on one reading its name, or each section that starts a chapter
