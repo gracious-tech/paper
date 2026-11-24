@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "Không có số câu, giống như một cuốn sách bình thường",
   "svc.wizard.type_regular": "Kinh Thánh thông thường",
   "svc.wizard.type_regular_desc": "Có số câu và các tiêu đề",
-  "svc.wizard.type_story": "Truyện tranh",
+  "svc.wizard.type_story": "Sách tranh",
   "svc.wizard.type_story_desc": "Từng đoạn riêng lẻ, mỗi câu có một hình",
   "svc.wizard.type_study": "Kinh Thánh nghiên cứu",
   "svc.wizard.type_study_desc": "Nhiều chú thích để hướng dẫn người đọc",

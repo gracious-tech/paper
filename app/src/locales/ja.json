@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "節番号なしで、普通の本のように読める",
   "svc.wizard.type_regular": "標準的な聖書",
   "svc.wizard.type_regular_desc": "節番号と見出し付き",
-  "svc.wizard.type_story": "絵物語",
+  "svc.wizard.type_story": "絵本",
   "svc.wizard.type_story_desc": "個別の聖書箇所、節ごとに挿絵付き",
   "svc.wizard.type_study": "注解付き聖書",
   "svc.wizard.type_study_desc": "読者の理解を助ける充実した脚注",

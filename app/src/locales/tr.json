@@ -612,7 +612,7 @@
   "svc.wizard.type_reading_desc": "Ayet numaraları olmadan, sıradan bir kitap gibi",
   "svc.wizard.type_regular": "Standart Kutsal Kitap",
   "svc.wizard.type_regular_desc": "Ayet numaraları ve başlıklarla",
-  "svc.wizard.type_story": "Resimli hikâyeler",
+  "svc.wizard.type_story": "Resimli kitap",
   "svc.wizard.type_story_desc": "Seçilen pasajlar, her ayet için bir resimle",
   "svc.wizard.type_study": "Çalışma Kutsal Kitabı",
   "svc.wizard.type_study_desc": "Okuyuculara rehberlik eden kapsamlı dipnotlar",
