@@ -19,13 +19,13 @@ v-dialog(:model-value='modelValue' @update:model-value='close' max-width='520'
                 v-list-subheader(v-if='significant.length' class='mt-2') {{$t("common.significant_stories")}}
                 v-list-item(v-for='story of significant' :key='"sig_" + story.id'
                         @click='select_story(story)')
-                    v-list-item-title {{ story.heading }}
+                    v-list-item-title {{ heading(story) }}
                     v-list-item-subtitle {{ story_reference_label(story) }}
                 template(v-for='book of book_order' :key='book')
                     v-list-subheader(class='mt-2') {{ book_name(book) }}
                     v-list-item(v-for='story of by_book[book]' :key='story.id'
                             @click='select_story(story)')
-                        v-list-item-title {{ story.heading }}
+                        v-list-item-title {{ heading(story) }}
                         v-list-item-subtitle {{ story_reference_label(story) }}
         v-card-actions
             v-spacer
@@ -43,7 +43,7 @@ import {content} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
 import {report_error} from '@/services/errors'
 import {fetch_stories, fetch_story_sections, fetch_image_credits, get_story_significance,
-    story_reference_label, story_canonical_cmp} from '@/services/stories'
+    story_reference_label, story_canonical_cmp, story_list_headings} from '@/services/stories'
 import {books_ordered} from '@gracious.tech/fetch-client'
 import {use_is_mobile} from '@/services/display'
 
@@ -58,7 +58,7 @@ const emit = defineEmits<{
     (event:'select-custom'):void
 }>()
 
-const {t} = useI18n()
+const {t, locale} = useI18n()
 
 // Fullscreen on mobile (scrollable picker)
 const is_mobile = use_is_mobile()
@@ -92,6 +92,21 @@ watch(() => props.modelValue, async open => {
         loading.value = false
     }
 }, {immediate: true})
+
+
+// Each story's heading in the UI's language where there is one (see story_list_headings), by id.
+// The story picked is still the stored one, headed in its book's language once it's added
+const headings = ref<Record<string, string>>({})
+watch([stories, locale], async ([list, loc]) => {
+    const fetched = await story_list_headings(list, loc)
+    // Only the latest, should the language change while an earlier one loads
+    if (list === stories.value && loc === locale.value){
+        headings.value = fetched
+    }
+}, {immediate: true})
+
+// A story's heading as listed
+const heading = (story:Story):string => headings.value[story.id] ?? story.heading
 
 
 // Stories with both min importance and min popularity of 4, sorted chronologically

@@ -2,7 +2,7 @@
 // the slides a user then edits. The story list and sections are fetched from outside services,
 // so the fetches are stand-ins here and what's under test is what's done with the data
 
-import {describe, it, expect, afterEach, vi} from 'vitest'
+import {describe, it, expect, afterEach, beforeEach, vi} from 'vitest'
 
 import {content, reset_content, set_books, set_translations} from './stubs/content'
 import {fetch_stories, fetch_image_credits, fetch_section_images, collection_image,
@@ -10,7 +10,8 @@ import {fetch_stories, fetch_image_credits, fetch_section_images, collection_ima
     story_cover_image, story_reference_label, story_subtitle, story_to_slides, illustration_styles,
     illustrated_book_content, illustrated_cover_image, design_collections,
     suggest_section_image, story_thumb, match_story_heading, own_sections, story_heading,
-    story_in} from '@/services/stories'
+    story_in, collection_section_headings, story_list_headings} from '@/services/stories'
+import {SectionHeadings, reset_section_headings} from '@/services/section_headings'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
 import type {CollectionSection, Story, StoryVerse} from '@/services/stories'
@@ -190,8 +191,66 @@ describe('own_sections', () => {
 
 describe('story_heading / story_in', () => {
 
+    // fetch.bible's shared headings: Mark 4:35-41 in Vietnamese and English only
+    function serve_headings(languages = ['vie', 'eng']):void {
+        const storm = {vie: 'Chúa Giê-xu Dẹp Yên Bão Tố', eng: 'Shared storm'}
+        vi.stubGlobal('fetch', vi.fn(async (url:string) => {
+            const name = url.split('/sections/headings/')[1]?.replace('.json', '') ?? ''
+            if (name === 'index'){
+                return new Response(JSON.stringify(Object.fromEntries(
+                    languages.map(language => [language, {language}]))))
+            }
+            const heading = storm[name as keyof typeof storm]
+            return heading ? new Response(JSON.stringify({language: name, sections: {mrk: [
+                {start_chapter: 4, start_verse: 35, end_chapter: 4, end_verse: 41, heading}]}}))
+                : new Response('', {status: 404})
+        }))
+    }
+
+    beforeEach(() => {
+        serve_headings()
+    })
+
+    afterEach(() => {
+        reset_section_headings()
+    })
+
     it('is the stored heading without a translation', async () => {
         expect(await story_heading(mark_story('4:35', '4:41'), undefined)).toBe('BSB heading')
+    })
+
+    it('is fetch.bible\'s shared heading in the translation\'s language, over its own', async () => {
+        set_translations(['vie_bib'])
+        const fetch_extras = vi.fn(
+            () => Promise.resolve(extra_with([mark_section('4:35', '4:41', 'Bão')])))
+        content.collection.fetch_translation_extras = fetch_extras
+        expect(await story_heading(mark_story('4:35', '4:41'), 'vie_bib'))
+            .toBe('Chúa Giê-xu Dẹp Yên Bão Tố')
+        // A story narrowed from its section is headed as the section
+        expect(await story_heading(mark_story('4:37', '4:41'), 'vie_bib'))
+            .toBe('Chúa Giê-xu Dẹp Yên Bão Tố')
+        expect(fetch_extras).not.toHaveBeenCalled()
+    })
+
+    // The pickers' list, in the UI's language rather than any book's
+    it('lists stories in the UI\'s language where it has shared headings, else as stored',
+            async () => {
+        const stories = [{...mark_story('4:35', '4:41'), id: 'storm'},
+            {...make_story(), id: 'shepherds'}]
+        const preferred = vi.fn(([locale]:string[]) =>
+            ({id: `${locale}_x`, language: locale === 'vi' ? 'vie' : 'eng'}))
+        content.collection.get_preferred_resource =
+            preferred as unknown as typeof content.collection.get_preferred_resource
+        // Luke has no shared Vietnamese heading here, so keeps its stored one
+        expect(await story_list_headings(stories, 'vi'))
+            .toEqual({storm: 'Chúa Giê-xu Dẹp Yên Bão Tố', shepherds: 'The shepherds'})
+        expect(await story_list_headings(stories, 'en'))
+            .toEqual({storm: 'BSB heading', shepherds: 'The shepherds'})
+    })
+
+    it('is the shared English heading in English', async () => {
+        set_translations(['eng_ev'])
+        expect(await story_heading(mark_story('4:35', '4:41'), 'eng_ev')).toBe('Shared storm')
     })
 
     it('is the translation\'s own heading for the story', async () => {
@@ -201,8 +260,10 @@ describe('story_heading / story_in', () => {
         expect(await story_in(story, 'fra_own')).toEqual({...story, heading: 'La tempête apaisée'})
     })
 
-    it('is the stored heading for a translation in a language we have headings in', async () => {
+    // Without fetch.bible's, English keeps the BSB's, never a translation's own
+    it('is the stored heading in English without shared headings', async () => {
         set_translations(['eng_ev'])
+        serve_headings([])
         const fetch_extras = vi.fn(
             () => Promise.resolve(extra_with([mark_section('4:35', '4:41', 'Storm')])))
         content.collection.fetch_translation_extras = fetch_extras
@@ -577,12 +638,18 @@ describe('illustrated_book_content', () => {
             sections.slice(0, 1), {}, true))).toEqual([['Mark', '']])
     })
 
-    it('titles each passage with its section\'s heading when titled', () => {
-        const sections = [section('mrk', [1, 1], [1, 8]), section('mrk', [1, 9], [1, 13])]
+    it('titles each passage with its section\'s heading, given headings', () => {
+        const sections = [section('mrk', [1, 9], [1, 13]), section('mrk', [1, 1], [1, 8])]
         const items = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
-            sections, {}, false, true)
+            sections, {}, false, collection_section_headings(sections))
         expect(items.map(item => item.title))
             .toEqual(['Mark', 'Heading 1:1', 'Heading 1:9'])
+        // in another language's words, matched by range
+        const vie = new SectionHeadings({mrk: [
+            {start_chapter: 1, start_verse: 1, end_chapter: 1, end_verse: 8, heading: 'Giăng'},
+            {start_chapter: 1, start_verse: 9, end_chapter: 1, end_verse: 13, heading: 'Báp-têm'}]})
+        expect(illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible', sections, {},
+            false, vie).map(item => item.title)).toEqual(['Mark', 'Giăng', 'Báp-têm'])
     })
 
     it('opens a book of a single section on its own title page too', () => {

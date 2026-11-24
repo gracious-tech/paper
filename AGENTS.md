@@ -292,6 +292,8 @@ paper_bible/
                             #   assembly), section images, illustrated Bibles' styles + passages
         story_titles.ts    # Picture stories' cover titles laid out in lines, from one file per
                             #   language in story_titles/ (see "A picture story's cover title")
+        section_headings.ts # fetch.bible's shared section headings per language (see "Section
+                            #   headings are fetch.bible's shared set")
         content.ts         # Bible data service (fetch-client via paper-bible-typst), plus
                             #   fetch.bible's translation descriptions for the picker
         bible_details.ts   # The picker's line under each translation: year · literalness ·
@@ -1029,9 +1031,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   (ISO 639-3, by story id, a list of `{text, small?}` lines). Only the breaks are stored:
   `apply_title_lines()` (`cover.ts`) sets big lines at 1.6, small at 0.6 of that, and a gap
   that clears the deepest line above any gap, and bookcover's `title_shrink_together` fits them,
-  so a layout holds at any book size. A language without a file uses English's, since a
-  translation without its own headings keeps the BSB's, and a layout applies only while its
-  lines join (with spaces) into the story's heading, so a reworded heading falls back to one
+  so a layout holds at any book size. Files are named by `doc_language()` (`vie`, `cmn-Hant`)
+  and lay out fetch.bible's shared headings in that language (see "Section headings"), so a
+  language gains one once fetch.bible heads it. A language without a file uses English's, and a
+  layout applies only while its lines join into the story's heading, whitespace aside (Chinese,
+  Japanese and Thai break lines with no space between), so a reworded heading falls back to one
   line rather than printing stale text. The wizard lays out only a title it set automatically.
   A rename the title follows puts it back on one line (`followed_cover_fields()`). Every
   picture-story cover also has `auto_text_tint: false` (black or white text, not a tint from
@@ -1057,17 +1061,29 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   quotation opening mid-sentence also starts a sentence, so "Jesus took up this question and
   said," goes and the Good Samaritan opens on the parable. The editor clears it when the slide's
   start moves
+- **Section headings are fetch.bible's shared set, in the book's language**
+  (`section_headings.ts`): one breakdown (the BSB's, the same ranges as the collection's
+  `sections.json`) headed per language, from `sections/headings/index.json` and `<id>.json` on
+  fetch.bible, fetched directly until fetch-client 2.7 is on npm. A book takes the file for its
+  `doc_language()` (language, plus script where fetch.bible publishes several), never the UI
+  language's: a printed heading in another language is out of place. Both files are validated
+  with zod, a malformed one is reported, and anything missing or failing leaves the book as it
+  was before these existed (below). Regular text designs still print their translation's own
+  headings
 - **A predefined story is headed in our words where we have them, else its translation's**:
-  `stories.json` carries the BSB's heading, which a design whose first translation is in one of
-  `SECTION_HEADING_LANGUAGES` keeps (as an illustrated Bible titles its sections). For any other,
-  `story_in()` swaps in the translation's own (from its fetch.bible extras) when the wizard
-  builds the design or the editor adds the story. `match_story_heading()` picks the section
+  `story_in()` takes the shared heading of the section the story starts in, in its design's
+  first translation's language, when the wizard builds the design or the editor adds the story.
+  Without one, English keeps the BSB's heading `stories.json` carries, and any other language
+  the translation's own (from its fetch.bible extras). `match_story_heading()` picks the section
   sharing at least half the story's verses and at least half its own, else one holding the whole
   story (a broader heading beats one in another language). Failing both, the heading is the
   story's reference in the translation's book names, not an English heading in a book in another
   language, and `story_subtitle()` then leaves its subtitle blank rather than repeat it. A
   translation whose only "headings" are fetch.bible's chapter openings has none
-  (`own_sections()`). The wizard's story list itself still shows the BSB's headings
+  (`own_sections()`). The story pickers (the wizard's and the editor's) list stories in the UI's
+  language instead, as interface text (`story_list_headings()`: the shared headings in the
+  language of fetch.bible's preferred translation for the UI locale, else the BSB's), without
+  touching the stories themselves, which story_in() heads by their book once picked
 - **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's
   `illustrated` type takes books plus a picture style (an image collection, `illustration_style`
   on the draft), and `illustrated_book_content()` in `stories.ts` makes each section the
@@ -1075,11 +1091,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   image where it has one. Sections come only from `sections.json`, a fixed breakdown whatever
   translation prints them, which lists each covered book whole; a section the style can't
   illustrate is still printed, unpictured. Each section is titled inline under its picture
-  (`passage_title: 'heading'`, whatever the service) with the collection's heading for it, where
-  the book's language is in `SECTION_HEADING_LANGUAGES` (only the BSB's English so far), and the
-  translation's own headings are turned off, since they fall where its sections do and would
-  repeat mid-section. A book in any other language leaves its sections untitled (`''`) with the
-  translation's headings on, falling wherever they do. Either way users are free to retitle,
+  (`passage_title: 'heading'`, whatever the service) with fetch.bible's shared heading for it in
+  the book's language (the collection's own English ones stand in for English's should they fail
+  to load), and the translation's own headings are turned off, since they fall where its
+  sections do and would repeat mid-section. A book in a language without shared headings leaves
+  its sections untitled (`''`) with the translation's headings on, falling wherever they do. Either way users are free to retitle,
   resize or re-range sections afterwards. With headings off, inline titles are a little smaller
   (`PASSAGE_TITLE_HEADINGS_MULT`), mainly so these section titles aren't too heavy under their
   pictures. An inline title only drops furniture in the header,

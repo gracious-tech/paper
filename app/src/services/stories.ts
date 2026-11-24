@@ -4,8 +4,11 @@ import {FetchClient, PassageReference, books_ordered} from '@gracious.tech/fetch
 import {content, endpoint, ensure_bible_books_loaded} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
+import {fetch_bible_section_headings, fetch_section_headings, SectionHeadings}
+    from '@/services/section_headings'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
+import type {SectionHeading} from '@/services/section_headings'
 import type {Blueprint, ContentPassage, ContentPassageImage, ContentTitle, CoverBgImage,
     ImageCredit, PictureStorySlide} from '@/services/types'
 
@@ -478,15 +481,22 @@ export function own_sections(extra:TranslationExtra, book:string)
 const translation_extras = new Map<string, Promise<TranslationExtra>>()
 
 
-// A story's heading: our own (the BSB's, which stories.json carries) for a translation in a
-// language we have them in (SECTION_HEADING_LANGUAGES), as an illustrated Bible's sections are
-// titled, so every translation of that language heads it alike. Any other translation's own words
-// (see translation_heading) where it has them, else the story's reference in its book names
-// ("Marko 4:35-41"), since a heading in another language would be out of place in its book.
-// Ours only when even its book names can't be loaded (no reason to stop a book being made, so
-// not reported)
+// A story's heading: fetch.bible's shared heading for its section in the translation's language
+// where it has one (see section_headings.ts), as an illustrated Bible's sections are titled, so
+// every translation of that language heads it alike. Failing that, English keeps the BSB's, which
+// stories.json carries, and any other translation its own words (see translation_heading) where it
+// has them, else the story's reference in its book names ("Marko 4:35-41"), since a heading in
+// another language would be out of place in its book. The BSB's only when even its book names
+// can't be loaded (no reason to stop a book being made, so not reported)
 export async function story_heading(story:Story, bible:string|undefined):Promise<string> {
-    if (!bible || SECTION_HEADING_LANGUAGES.has(content.translations[bible]?.language ?? '')){
+    if (!bible){
+        return story.heading
+    }
+    const shared = (await fetch_bible_section_headings(bible))?.heading_for(story.book, story)
+    if (shared){
+        return shared
+    }
+    if (content.translations[bible]?.language === 'eng'){
         return story.heading
     }
     const own = await translation_heading(story, bible)
@@ -531,6 +541,22 @@ async function translation_heading(story:Story, bible:string):Promise<string|nul
 // A story headed for a translation (see story_heading)
 export async function story_in(story:Story, bible:string|undefined):Promise<Story> {
     return {...story, heading: await story_heading(story, bible)}
+}
+
+
+// Each story's heading to show while picking one, by story id: fetch.bible's shared heading in
+// the UI's language (the language of fetch.bible's preferred translation for `locale`, a UI tag)
+// where it has one, else the BSB's English that stories.json carries. For the list only: a picked
+// story is headed in its book's language when it's added (see story_in)
+export async function story_list_headings(stories:readonly Story[], locale:string)
+        :Promise<Record<string, string>> {
+    const preferred = content.collection.get_preferred_resource([locale])
+    const language = preferred.script ? `${preferred.language}-${preferred.script}`
+        : preferred.language
+    // English's shared headings are the ones stories.json already carries
+    const headings = language === 'eng' ? null : await fetch_section_headings(language)
+    return Object.fromEntries(stories.map(story =>
+        [story.id, headings?.heading_for(story.book, story) ?? story.heading]))
 }
 
 
@@ -587,10 +613,17 @@ function collection_image_ref(collection:string, image_id:string, credit:ImageCr
 }
 
 
-// Languages (ISO 639-3) the collection's section headings are in, so an illustrated Bible printed
-// in one is titled section by section in them. Only the BSB's English so far; a book in any other
-// language keeps to its translation's own headings, wherever they fall
-export const SECTION_HEADING_LANGUAGES = new Set(['eng'])
+// The collection's own section headings (the BSB's English, the same as fetch.bible's English
+// ones), to stand in for those should they fail to load
+export function collection_section_headings(sections:CollectionSection[]):SectionHeadings {
+    const books:Record<string, SectionHeading[]> = {}
+    for (const section of [...sections].sort(section_canonical_cmp)){
+        (books[section.book] ??= []).push({heading: section.heading,
+            start_chapter: section.start_chapter, start_verse: section.start_verse,
+            end_chapter: section.end_chapter, end_verse: section.end_verse})
+    }
+    return new SectionHeadings(books)
+}
 
 
 // An illustrated Bible's content for one book: a title page reading `title`, then one passage
@@ -599,15 +632,15 @@ export const SECTION_HEADING_LANGUAGES = new Set(['eng'])
 // instead needs no page for the book itself (the cover names it), so each section that starts a
 // chapter is preceded by a title page of its own reading `chapter_title(chapter)` (e.g.
 // "Chapter 2"), so it can be deleted on its own. Among several books the
-// chapters get no pages, being marked by badges instead (see build_new_blueprint). A `titled`
-// book titles each passage with its section's heading (the BSB's, see SECTION_HEADING_LANGUAGES),
-// else leaves them untitled for the translation's own headings to show. Empty for a book the
+// chapters get no pages, being marked by badges instead (see build_new_blueprint). Given
+// `headings` (in the book's language, see section_headings.ts), each passage is titled with its
+// section's, else left untitled for the translation's own headings to show. Empty for a book the
 // collection doesn't cover. `credits` (from fetch_image_credits) credits the pictures in the
 // copyright statement
 export function illustrated_book_content(book:string, title:string,
         chapter_title:(chapter:number) => string, style:string,
         sections:CollectionSection[], credits:Record<string, ImageCredit>,
-        lone = false, titled = false):(ContentTitle|ContentPassage)[] {
+        lone = false, headings:SectionHeadings|null = null):(ContentTitle|ContentPassage)[] {
     const book_sections = sections
         .filter(section => section.book === book)
         .sort(section_canonical_cmp)
@@ -628,7 +661,7 @@ export function illustrated_book_content(book:string, title:string,
             start_verse: section.start_verse,
             end_chapter: section.end_chapter,
             end_verse: section.end_verse,
-            title: titled ? section.heading : '',
+            title: headings?.heading_for(book, section) ?? '',
             title_subtitle: '',
             title_icon: null,
             image: image_id ? collection_image_ref(style, image_id, credits[style]) : null,

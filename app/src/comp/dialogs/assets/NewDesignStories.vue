@@ -19,7 +19,7 @@ div
                     @click='toggle(story.id)')
                 template(#prepend)
                     img.thumb(v-if='thumbs[story.id]' :src='thumbs[story.id]' alt='' loading='lazy')
-                v-list-item-title {{ story.heading }}
+                v-list-item-title {{ heading(story) }}
                 v-list-item-subtitle {{ story_reference_label(story, names_bible) }}
                 template(#append)
                     app-icon(v-if='draft.stories.includes(story.id)' name='check')
@@ -31,7 +31,7 @@ div
                     template(#prepend)
                         img.thumb(v-if='thumbs[story.id]' :src='thumbs[story.id]' alt=''
                             loading='lazy')
-                    v-list-item-title {{ story.heading }}
+                    v-list-item-title {{ heading(story) }}
                     v-list-item-subtitle {{ story_reference_label(story, names_bible) }}
                     template(#append)
                         app-icon(v-if='draft.stories.includes(story.id)' name='check')
@@ -49,7 +49,8 @@ import {content, ensure_bible_books_loaded} from '@/services/content'
 import {draft_names_bible} from '@/services/new_design'
 import {report_error} from '@/services/errors'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
-    story_reference_label, story_canonical_cmp, story_thumb} from '@/services/stories'
+    story_reference_label, story_canonical_cmp, story_thumb, story_list_headings}
+    from '@/services/stories'
 
 import type {NewDesignDraft} from '@/services/new_design'
 import type {Story} from '@/services/stories'
@@ -61,7 +62,7 @@ import type {Story} from '@/services/stories'
 const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
 
-const {t} = useI18n()
+const {t, locale} = useI18n()
 
 
 // The ten stories offered first, chosen as the best start for children (the gospel's core events
@@ -107,6 +108,20 @@ onMounted(async () => {
 })
 
 
+// Each story's heading in the UI's language where there is one (see story_list_headings), by id
+const headings = ref<Record<string, string>>({})
+watch([stories, locale], async ([list, loc]) => {
+    const fetched = await story_list_headings(list, loc)
+    // Only the latest, should the language change while an earlier one loads
+    if (list === stories.value && loc === locale.value){
+        headings.value = fetched
+    }
+}, {immediate: true})
+
+// A story's heading as listed
+const heading = (story:Story):string => headings.value[story.id] ?? story.heading
+
+
 // The translation books are named in and references are typed in, its local names loaded
 const names_bible = computed(() => draft_names_bible(draft))
 watch(names_bible, bible => void ensure_bible_books_loaded(bible), {immediate: true})
@@ -132,14 +147,14 @@ const significant = computed(() => {
 })
 
 
-// Stories matching the search by heading, or whose passage overlaps a reference typed instead
+// Stories matching the search by heading as listed, or whose passage overlaps a reference typed instead
 // ("Mark", "Luke 15", "Mark 4:38"). Words that aren't references don't parse, so only match headings
 const matching = computed(() => {
     if (!query.value){
         return stories.value
     }
     const ref = content.collection.string_to_reference(query.value, names_bible.value)
-    return stories.value.filter(story => story.heading.toLowerCase().includes(query.value)
+    return stories.value.filter(story => heading(story).toLowerCase().includes(query.value)
         || (ref && ref.book === story.book && ref.overlaps(new PassageReference({
             book: story.book,
             start_chapter: story.start_chapter,

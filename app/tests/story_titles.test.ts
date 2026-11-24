@@ -40,6 +40,16 @@ describe('story_title_lines', () => {
                 .toEqual(await story_title_lines(greatest, 'eng_bsb'))
         })
 
+    it('lays out a heading in another language from that language\'s layouts', async () => {
+        set_translations(['vie_bib'])
+        const shepherds = {id: 'luk_2:8-20', heading: 'Mục Đồng và Thiên Sứ'}
+        expect(await story_title_lines(shepherds, 'vie_bib')).toEqual([
+            {text: 'Mục Đồng'}, {text: 'và', small: true}, {text: 'Thiên Sứ'}])
+        // whitespace aside, as scripts written without spaces break lines where none is
+        expect(await story_title_lines({...shepherds, heading: 'MụcĐồngvàThiênSứ'}, 'vie_bib'))
+            .not.toBe(null)
+    })
+
     it('leaves a heading without a layout that reads as it on one line', async () => {
         // Reworded since its layout was made
         expect(await story_title_lines({...greatest, heading: 'Who Is the Greatest?'}, 'eng_bsb'))
