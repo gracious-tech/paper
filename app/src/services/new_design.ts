@@ -415,11 +415,10 @@ export function wizard_type_pictured(type:NewDesignType|null):boolean{
 }
 
 
-// The English translation each pictured type starts in: a picture story the OET Readers' Text
-// with traditional names, whose plain, readable English suits a picture per verse, and an
-// illustrated Bible the BSB
+// The English translation each pictured type starts in: a picture story the Everyday Version,
+// whose plain, readable English suits a picture per verse, and an illustrated Bible the BSB
 const PICTURED_ENGLISH_BIBLES:Partial<Record<NewDesignType, string>> = {
-    picture_story: 'eng_oett',
+    picture_story: 'eng_ev',
     illustrated: 'eng_bsb',
 }
 

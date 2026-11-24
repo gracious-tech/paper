@@ -147,7 +147,7 @@ describe('build_example_blueprint', () => {
 
     it('reads a picture example in the English translation the wizard starts its type in',
             async () => {
-        set_translations(['eng_bsb', 'eng_oett'])
+        set_translations(['eng_bsb', 'eng_ev'])
         const expect_bibles = async (pictures:NonNullable<ExampleDesign['pictures']>,
                 bibles:string[]) => {
             await build_example_blueprint(example({books: ['mrk'], pictures}),
@@ -155,7 +155,7 @@ describe('build_example_blueprint', () => {
             expect(mocks.build_new_blueprint)
                 .toHaveBeenLastCalledWith(expect.objectContaining({bibles}))
         }
-        await expect_bibles({stories: ['mrk_2:1-12']}, ['eng_oett'])
+        await expect_bibles({stories: ['mrk_2:1-12']}, ['eng_ev'])
         await expect_bibles({style: 'wildbible'}, ['eng_bsb'])
     })
 

@@ -143,16 +143,16 @@ describe('clean_wizard_draft', () => {
 describe('wizard_default_bible', () => {
 
     beforeEach(() => {
-        set_translations(['eng_bsb', 'eng_oett', 'spa_rvr'])
+        set_translations(['eng_bsb', 'eng_ev', 'spa_rvr'])
     })
 
-    it('starts a picture story in OETT and an illustrated Bible in BSB, over other English',
+    it('starts a picture story in EV and an illustrated Bible in BSB, over other English',
             () => {
-        expect(wizard_default_bible('picture_story')).toBe('eng_oett')
+        expect(wizard_default_bible('picture_story')).toBe('eng_ev')
         expect(wizard_default_bible('regular')).toBe('eng_bsb')
         expect(wizard_default_bible(null)).toBe('eng_bsb')
-        // even after the user last used OETT
-        content.collection.get_preferred_resource = () => ({id: 'eng_oett'}) as GetResourcesItem
+        // even after the user last used EV
+        content.collection.get_preferred_resource = () => ({id: 'eng_ev'}) as GetResourcesItem
         expect(wizard_default_bible('illustrated')).toBe('eng_bsb')
     })
 
@@ -161,13 +161,13 @@ describe('wizard_default_bible', () => {
         expect(wizard_default_bible('picture_story')).toBe('spa_rvr')
     })
 
-    it('keeps the usual English one when fetch.bible no longer has OETT', () => {
+    it('keeps the usual English one when fetch.bible no longer has EV', () => {
         set_translations(['eng_bsb'])
         expect(wizard_default_bible('picture_story')).toBe('eng_bsb')
     })
 
     it('subtitles a pictured draft by its translation before its translation step', () => {
-        content.collection.get_preferred_resource = () => ({id: 'eng_oett'}) as GetResourcesItem
+        content.collection.get_preferred_resource = () => ({id: 'eng_ev'}) as GetResourcesItem
         expect(wizard_auto_subtitle(draft({type: 'illustrated', bibles: []})))
             .toMatch(/^eng_bsb/i)
     })
@@ -175,7 +175,7 @@ describe('wizard_default_bible', () => {
     it('swaps a translation left at its type\'s default for the new type\'s', () => {
         const left = draft({type: 'regular', bibles: ['eng_bsb']})
         follow_type_bible(left, 'picture_story')
-        expect(left.bibles).toEqual(['eng_oett'])
+        expect(left.bibles).toEqual(['eng_ev'])
         follow_type_bible({...left, type: 'picture_story'}, 'regular')
         expect(left.bibles).toEqual(['eng_bsb'])
     })
