@@ -128,22 +128,21 @@ test('a regular Bible booklet, built step by step', async ({page}) => {
 test.describe('the illustrated card', () => {
     test.use({expected_reports: /Failed to fetch/})
 
-    test('closes its styles when another type is chosen', async ({page}) => {
+    test('opens its styles in a dialog, which closes without choosing one', async ({page}) => {
         await boot(page)
         const wizard = await open_wizard(page)
-        const styles = current_step(wizard).locator('.styles')
+        const styles = page.locator('.v-overlay__content',
+            {has: page.getByText('Choose a picture style', {exact: true})})
 
-        // Its styles open under it, but choosing another type moves on without one
         await current_step(wizard).getByText('Illustrated Bible (picture per section)',
             {exact: true}).click()
         await expect(styles).toBeVisible()
-        await choose_type(wizard, 'Regular Bible')
 
-        // Back on the type step, they're closed again
-        await wizard.locator('.v-card-actions').getByRole('button', {name: 'Prev', exact: true})
-            .click()
-        await expect(wizard.getByText('What do you want it to look like?')).toBeVisible()
+        // Closing it leaves the wizard on the type step, its other types still to choose from
+        await styles.locator('.v-card-title .v-btn').click()
         await expect(styles).toBeHidden()
+        await expect(wizard.getByText('What do you want it to look like?')).toBeVisible()
+        await choose_type(wizard, 'Regular Bible')
     })
 })
 
