@@ -461,7 +461,8 @@ describe('fetch_section_images / story_cover_image', () => {
 // A section of sections.json, illustrated by the given collections' images
 function section(book:string, start:[number, number], end:[number, number],
         chosen:Record<string, string> = {}):CollectionSection {
-    return {id: `${book}_${start.join(':')}`, book, start_chapter: start[0], start_verse: start[1],
+    return {id: `${book}_${start.join(':')}`, book, heading: `Heading ${start.join(':')}`,
+        start_chapter: start[0], start_verse: start[1],
         end_chapter: end[0], end_verse: end[1], chosen: Object.fromEntries(
             Object.entries(chosen).map(([collection, image_id]) => [collection, {image_id}]))}
 }
@@ -549,6 +550,14 @@ describe('illustrated_book_content', () => {
             sections, {}, true))).toEqual([['Chapter 1', ''], ['Chapter 3', '']])
         expect(titles(illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
             sections.slice(0, 1), {}, true))).toEqual([['Mark', '']])
+    })
+
+    it('titles each passage with its section\'s heading when titled', () => {
+        const sections = [section('mrk', [1, 1], [1, 8]), section('mrk', [1, 9], [1, 13])]
+        const items = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
+            sections, {}, false, true)
+        expect(items.map(item => item.title))
+            .toEqual(['Mark', 'Heading 1:1', 'Heading 1:9'])
     })
 
     it('opens a book of a single section on its own title page too', () => {

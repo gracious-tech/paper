@@ -17,7 +17,7 @@ import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_reference_label, story_canonical_cmp,
     fetch_collection_sections, fetch_book_images, illustrated_book_content,
-    illustrated_cover_image, story_in} from '@/services/stories'
+    illustrated_cover_image, story_in, SECTION_HEADING_LANGUAGES} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
     from '@/services/types'
@@ -225,7 +225,7 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
         notes: 'eng_tyndale',
     }},
     {id: 'illustrated', image: 'illustrated', diff: {
-        passage_title: 'titlepage',
+        passage_title: 'heading',
         titlepage_frame: 'signal',
         show_footnotes: false,
         show_chapters: false,
@@ -234,7 +234,6 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
         running_position: 'footer',
         show_markings: false,
         font_size: 12,
-        show_headings_size: 1.2,
     }, diff_two: {
         // Starting larger, two translations shrink it less far than other types
         font_size: 10,
@@ -729,16 +728,23 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         const [sections, credits] = await Promise.all(
             [fetch_collection_sections(), fetch_image_credits()])
         const style = draft.illustration_style ?? ''
-        const doc_t = doc_translator(doc_language(blueprint, content.translations))
+        const language = doc_language(blueprint, content.translations)
+        const doc_t = doc_translator(language)
         const chapter_title = (chapter:number) => doc_t('doc.chapter', {n: chapter})
         const books = canonical_books(draft.books)
         const lone = books.length === 1
+        const titled = SECTION_HEADING_LANGUAGES.has(language?.split('-')[0] ?? '')
         blueprint.content = books.flatMap(book => {
             const title = content.collection.reference_to_string(
                 new PassageReference({book}), blueprint.bibles[0])
             return illustrated_book_content(book, title, chapter_title, style, sections,
-                credits, lone)
+                credits, lone, titled)
         })
+        // Sections are titled under their pictures, inline so their pages keep their numbers. A
+        // book in a language we have section headings for has the translation's own turned off,
+        // since theirs fall where its sections do, not ours, and would repeat mid-section
+        blueprint.passage_title = 'heading'
+        blueprint.show_headings = !titled
         blueprint.show_chapters = !lone
         if (!lone){
             blueprint.show_chapters_style = 'pill'

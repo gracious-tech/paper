@@ -69,6 +69,7 @@ interface CollectionMeta {
 export interface CollectionSection {
     id:string
     book:string
+    heading:string
     start_chapter:number
     start_verse:number
     end_chapter:number
@@ -558,20 +559,27 @@ function collection_image_ref(collection:string, image_id:string, credit:ImageCr
 }
 
 
+// Languages (ISO 639-3) the collection's section headings are in, so an illustrated Bible printed
+// in one is titled section by section in them. Only the BSB's English so far; a book in any other
+// language keeps to its translation's own headings, wherever they fall
+export const SECTION_HEADING_LANGUAGES = new Set(['eng'])
+
+
 // An illustrated Bible's content for one book: a title page reading `title`, then one passage
 // per section of the book (in order, so the whole book is printed), each with the style's
 // picture for it where there is one. A `lone` book (the design's only one) of several chapters
 // instead needs no page for the book itself (the cover names it), so each section that starts a
 // chapter is preceded by a title page of its own reading `chapter_title(chapter)` (e.g.
 // "Chapter 2"), so it can be deleted on its own. Among several books the
-// chapters get no pages, being marked by badges instead (see build_new_blueprint). The passages
-// have no titles, since the translation's text carries its own section headings. Empty for a book the
+// chapters get no pages, being marked by badges instead (see build_new_blueprint). A `titled`
+// book titles each passage with its section's heading (the BSB's, see SECTION_HEADING_LANGUAGES),
+// else leaves them untitled for the translation's own headings to show. Empty for a book the
 // collection doesn't cover. `credits` (from fetch_image_credits) credits the pictures in the
 // copyright statement
 export function illustrated_book_content(book:string, title:string,
         chapter_title:(chapter:number) => string, style:string,
         sections:CollectionSection[], credits:Record<string, ImageCredit>,
-        lone = false):(ContentTitle|ContentPassage)[] {
+        lone = false, titled = false):(ContentTitle|ContentPassage)[] {
     const book_sections = sections
         .filter(section => section.book === book)
         .sort(section_canonical_cmp)
@@ -592,7 +600,7 @@ export function illustrated_book_content(book:string, title:string,
             start_verse: section.start_verse,
             end_chapter: section.end_chapter,
             end_verse: section.end_verse,
-            title: '',
+            title: titled ? section.heading : '',
             title_subtitle: '',
             title_icon: null,
             image: image_id ? collection_image_ref(style, image_id, credits[style]) : null,

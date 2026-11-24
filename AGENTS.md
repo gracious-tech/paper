@@ -1070,8 +1070,15 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   collection's `sections.json` lists for a book into its own passage, with that style's chosen
   image where it has one. Sections come only from `sections.json`, a fixed breakdown whatever
   translation prints them, which lists each covered book whole; a section the style can't
-  illustrate is still printed, unpictured. Titles are title items, never the passages' own
-  (all `''`, since the translation's text has its own section headings), so each can be edited
+  illustrate is still printed, unpictured. Each section is titled inline under its picture
+  (`passage_title: 'heading'`, whatever the service) with the collection's heading for it, where
+  the book's language is in `SECTION_HEADING_LANGUAGES` (only the BSB's English so far), and the
+  translation's own headings are turned off, since they fall where its sections do and would
+  repeat mid-section. A book in any other language leaves its sections untitled (`''`) with the
+  translation's headings on, falling wherever they do. Either way users are free to retitle,
+  resize or re-range sections afterwards. An inline title only drops furniture in the header,
+  so a section's page keeps its number in the footer (`gen_title_page_gate()`). Books and
+  chapters are title items, so each can be edited
   or deleted alone: a book opens on one reading its name, or each section that starts a chapter
   on one reading the document string `doc.chapter` ("Chapter 2", in the book's language, with no
   subtitle), depending on how many books the design has (see the next gotcha). `default_title()` titles

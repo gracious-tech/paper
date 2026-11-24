@@ -20,6 +20,7 @@ vi.mock('@/services/story_titles', () => ({
 }))
 vi.mock('@/services/stories', () => ({
     STORY_COLLECTION: 'wildbible',
+    SECTION_HEADING_LANGUAGES: new Set(['eng']),
     fetch_stories: vi.fn(async () => [
         {id: 'mrk_4:1-9', heading: 'The Sower', book: 'mrk', start_chapter: 4},
         {id: 'mrk_1:1-8', heading: 'John the Baptist', book: 'mrk', start_chapter: 1},
@@ -397,12 +398,15 @@ describe('illustrated Bibles', () => {
         ])
         // with their chapters marked by badges, having no title pages of their own
         expect([blueprint.show_chapters, blueprint.show_chapters_style]).toEqual([true, 'pill'])
-        // A section the user titles gets a title page too
-        expect(blueprint.passage_title).toBe('titlepage')
+        // Sections are titled inline, in our headings since the book is English, with the
+        // translation's own off
+        expect(blueprint.passage_title).toBe('heading')
+        expect(blueprint.show_headings).toBe(false)
+        expect(vi.mocked(illustrated_book_content).mock.lastCall?.[7]).toBe(true)
         // and each section opens like a story, under a centred heading with room around it
         expect([blueprint.show_headings_align, blueprint.spacing]).toEqual(['center', 'relaxed'])
-        // in larger text than the default, under headings larger still
-        expect([blueprint.font_size, blueprint.show_headings_size]).toEqual([12, 1.2])
+        // in larger text than the default, any headings turned on keeping the default size
+        expect([blueprint.font_size, blueprint.show_headings_size]).toEqual([12, 0.9])
     })
 
     it('gives a single book no contents page, its chapters opening on title pages', async () => {
@@ -416,6 +420,20 @@ describe('illustrated Bibles', () => {
         await build_new_blueprint(draft({type: 'illustrated', illustration_style: 'sweetpub',
             books: ['mat', 'mrk']}))
         expect(vi.mocked(illustrated_book_content).mock.lastCall?.[6]).toBe(false)
+    })
+
+    it('keeps to the translation\'s own headings in a language without ours', async () => {
+        set_books('spa_rvr', {mat: {available: true, nt: true}})
+        const blueprint = await build_new_blueprint(draft({type: 'illustrated',
+            illustration_style: 'sweetpub', bibles: ['spa_rvr'], books: ['mat']}))
+        expect(vi.mocked(illustrated_book_content).mock.lastCall?.[7]).toBe(false)
+        expect([blueprint.passage_title, blueprint.show_headings]).toEqual(['heading', true])
+    })
+
+    it('titles sections inline even when printed professionally', async () => {
+        const blueprint = await build_new_blueprint(draft({type: 'illustrated',
+            illustration_style: 'sweetpub', books: ['mat'], service_id: 'lulu'}))
+        expect(blueprint.passage_title).toBe('heading')
     })
 
     it('illustrates a photo cover with a picture in its style, as no picture story', async () => {
