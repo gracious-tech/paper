@@ -499,12 +499,13 @@ const HEADING_FIRST = /^\s*(#ch(?:_quiet)?\(\d+\)\s*)?={1,6}\s/
 // Generate heading show rules. line_height is the body line advance multiplier (Blueprint
 // line_height) — heading margins scale with it, see HEADING_MARGIN_LINES.
 function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:number):string {
-    // User-configurable subheading styling — bold/italic apply to all levels, while size is a
-    // multiplier relative to the body text (1 = same as text). Level 2 (== Section: s, s1-4)
-    // is the reference size, level 1 (= Title: ms) renders slightly larger and level 3
-    // (=== Minor: sp, qa, superscriptions) slightly smaller.
+    // User-configurable subheading styling — bold applies to all levels and italic to the
+    // section headings' (not the chapter heading's, which marks the text's structure rather than
+    // its content), while size is a multiplier relative to the body text (1 = same as text).
+    // Level 2 (== Section: s, s1-4) is the reference size, level 1 (= Title: ms) renders slightly
+    // larger and level 3 (=== Minor: sp, qa, superscriptions) slightly smaller.
     const weight = passage.headings_bold ? '"bold"' : '"regular"'
-    const style = passage.headings_italic ? '"italic"' : '"normal"'
+    const style = (italic:boolean) => italic ? '"italic"' : '"normal"'
     const size = (mult:number) => `${(passage.headings_size * mult).toFixed(2)}em`
 
     // A vertical gap around a heading: `lines` body-line advances, scaled by the user's
@@ -565,7 +566,7 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     // Major headings (level 1) are always centred; the rest stay at the start of the line unless
     // the design centres them (headings_align), along with a section's reference range. Centring
     // needs the full width, since a block of inline content otherwise shrinks to fit it.
-    const lead = (before:number, mult:number, centre:boolean) => `it => context {
+    const lead = (before:number, mult:number, centre:boolean, italic:boolean) => `it => context {
     let open = state("ch-float-open", false).get() or state("ch-heading-open", false).get()
     state("ch-float-open", false).update(false)
     state("ch-heading-open", false).update(false)
@@ -573,7 +574,7 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     state("bilingual-cell-top", false).update(false)
     let tight = state("heading-tight", false).get()
     state("heading-tight", false).update(false)
-    let body = text(weight: ${weight}, style: ${style}, size: ${size(mult)}, it.body)
+    let body = text(weight: ${weight}, style: ${style(italic)}, size: ${size(mult)}, it.body)
     if not open and not cell_top and not tight {
         let cap = measure(text(top-edge: "cap-height", bottom-edge: "baseline", body)).height
         v(${gap(before, 'above')} + cap)
@@ -591,8 +592,8 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     // straight to the first line's
     const m = HEADING_MARGIN_LINES
     const rule = (level:number, margins:{before:number, after:number}, mult:number,
-            centre = false) =>
-        `#show heading.where(level: ${level}): ${lead(margins.before, mult, centre)}
+            centre = false, italic = passage.headings_italic) =>
+        `#show heading.where(level: ${level}): ${lead(margins.before, mult, centre, italic)}
     v(${gap(margins.after, 'below')})
 }`
 
@@ -616,14 +617,14 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
 
     // Reset the base size for every heading, then style the 'heading' chapter style's own level
     // (see gen_preamble) at a level-1 title's size, with its own margins, aligned like the
-    // section headings. That rule is emitted whatever show_headings says: the setting governs the
+    // section headings but never italic. That rule is emitted whatever show_headings says: the setting governs the
     // content's own section headings, while chapter headings are shown or hidden by the separate
     // chapter-number settings. Typst's own gap below a heading is zeroed so each rule's trailing
     // `v()` is the whole gap (left alone, it adds a fixed amount that ignores line_height)
     const centre = passage.headings_align === 'center'
     const rules = [`#show heading: set text(size: ${font_size})`,
         '#show heading: set block(below: 0pt)']
-    rules.push(rule(CHAPTER_HEADING_LEVEL, CHAPTER_HEADING_MARGIN_LINES, 1.2, centre))
+    rules.push(rule(CHAPTER_HEADING_LEVEL, CHAPTER_HEADING_MARGIN_LINES, 1.2, centre, false))
 
     // With section headings off, hide only the levels the fetched content itself uses, and the
     // reference ranges that belong to them

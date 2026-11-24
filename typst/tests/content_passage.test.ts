@@ -68,16 +68,21 @@ describe('gen_passage', () => {
             }
         })
 
+        // The chapter heading's rule, up to the next heading rule
+        const chapter_rule = (overrides:Partial<TypstPassage>) => {
+            const result = call(make_passage(overrides))
+            const start = result.indexOf(`#show heading.where(level: ${CHAPTER_HEADING_LEVEL}):`)
+            return result.slice(start, result.indexOf('#show heading.where', start + 1))
+        }
+
         it('aligns the chapter heading like the section headings', () => {
-            // The chapter heading's rule, up to the next heading rule
-            const chapter_rule = (headings_align:'start'|'center') => {
-                const result = call(make_passage({headings_align}))
-                const start = result.indexOf(
-                    `#show heading.where(level: ${CHAPTER_HEADING_LEVEL}):`)
-                return result.slice(start, result.indexOf('#show heading.where', start + 1))
-            }
-            expect(chapter_rule('center')).toContain('set align(center)')
-            expect(chapter_rule('start')).not.toContain('set align(center)')
+            expect(chapter_rule({headings_align: 'center'})).toContain('set align(center)')
+            expect(chapter_rule({headings_align: 'start'})).not.toContain('set align(center)')
+        })
+
+        it('never italicises the chapter heading, as it can the section headings', () => {
+            expect(chapter_rule({headings_italic: true})).toContain('style: "normal"')
+            expect(call(make_passage({headings_italic: true}))).toContain('style: "italic"')
         })
 
         it('level 2 headings are italic', () => {
