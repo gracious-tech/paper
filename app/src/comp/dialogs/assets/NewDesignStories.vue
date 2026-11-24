@@ -43,7 +43,7 @@ div
 
 import {ref, computed, onMounted} from 'vue'
 import {useI18n} from '@/services/i18n'
-import {books_ordered} from '@gracious.tech/fetch-client'
+import {books_ordered, PassageReference} from '@gracious.tech/fetch-client'
 
 import {content} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
@@ -127,12 +127,21 @@ const significant = computed(() => {
 })
 
 
-// Stories matching the search by the heading each row displays (book names aren't searched)
+// Stories matching the search by heading, or whose passage overlaps a reference typed instead
+// ("Mark", "Luke 15", "Mark 4:38"). Words that aren't references don't parse, so only match headings
 const matching = computed(() => {
     if (!query.value){
         return stories.value
     }
-    return stories.value.filter(story => story.heading.toLowerCase().includes(query.value))
+    const ref = content.collection.string_to_reference(query.value, default_bible())
+    return stories.value.filter(story => story.heading.toLowerCase().includes(query.value)
+        || (ref && ref.book === story.book && ref.overlaps(new PassageReference({
+            book: story.book,
+            start_chapter: story.start_chapter,
+            start_verse: story.start_verse,
+            end_chapter: story.end_chapter,
+            end_verse: story.end_verse,
+        }))))
 })
 
 
