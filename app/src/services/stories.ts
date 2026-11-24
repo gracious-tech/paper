@@ -57,6 +57,8 @@ interface CollectionMeta {
     license:string
     license_name?:string
     attribution:string
+    // The id of the image that best represents the collection as a whole, if it names one
+    image?:string
 }
 
 
@@ -179,9 +181,10 @@ export async function fetch_illustration_styles():Promise<IllustrationStyle[]> {
 
 
 // Every collection that illustrates any section, in the manifest's order, with the books it
-// illustrates and its picture for the first of them as a sample
+// illustrates and a sample picture: the image the collection names to represent it, else its
+// picture for the first section it illustrates
 export function illustration_styles(sections:CollectionSection[],
-        orgs:Record<string, Pick<CollectionMeta, 'title'>>):IllustrationStyle[] {
+        orgs:Record<string, Pick<CollectionMeta, 'title'|'image'>>):IllustrationStyle[] {
     const ordered = [...sections].sort(section_canonical_cmp)
     const styles:IllustrationStyle[] = []
     for (const [id, meta] of Object.entries(orgs)){
@@ -190,10 +193,11 @@ export function illustration_styles(sections:CollectionSection[],
         if (!first){
             continue
         }
+        const sample = meta.image ?? first.image_id
         styles.push({id, title: meta.title,
             books: [...new Set(illustrated.map(section => section.book))],
-            sample: {thumb: collection_file_url(id, first.image_id, 'thumb.avif'),
-                fallback: collection_file_url(id, first.image_id, 'decent.jpg')}})
+            sample: {thumb: collection_file_url(id, sample, 'thumb.avif'),
+                fallback: collection_file_url(id, sample, 'decent.jpg')}})
     }
     return styles
 }

@@ -494,6 +494,14 @@ describe('illustration_styles', () => {
         ])
     })
 
+    it('samples the image a collection names to represent it, where it names one', () => {
+        const [style] = illustration_styles(SECTIONS, {
+            wildbible: {title: 'Wild Bible', image: 'mrk_11:10'}})
+        expect(style?.sample).toEqual({
+            thumb: `${image_endpoint}wildbible/mrk_11:10/thumb.avif`,
+            fallback: `${image_endpoint}wildbible/mrk_11:10/decent.jpg`})
+    })
+
 })
 
 
