@@ -54,9 +54,8 @@ div
 import {computed, ref, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 
-import {content} from '@/services/content'
-import {default_bible} from '@/services/blueprints'
-import {draft_uses_passages} from '@/services/new_design'
+import {content, ensure_bible_books_loaded} from '@/services/content'
+import {draft_uses_passages, draft_names_bible} from '@/services/new_design'
 import {fetch_illustration_styles} from '@/services/stories'
 import {report_error} from '@/services/errors'
 import NewDesignPassages from '@/comp/dialogs/assets/NewDesignPassages.vue'
@@ -67,9 +66,9 @@ import type {IllustrationStyle} from '@/services/stories'
 
 
 // Wizard step 2: pick which Bible books to include, either whole books (testament columns with
-// select-all shortcuts) or a custom free-text list of specific passages. Book/passage names come
-// from the user's preferred translation since actual translations aren't chosen until the next
-// step. Only one of `draft.books`/`draft.passages` is used at build time (see `book_mode`), but
+// select-all shortcuts) or a custom free-text list of specific passages. Books are named in the
+// draft's first translation, which follows the translations step even when it's revisited after
+// that. Only one of `draft.books`/`draft.passages` is used at build time (see `book_mode`), but
 // both are kept so toggling between the two modes never loses what was already entered. An
 // illustrated Bible offers only whole books, and only those its picture style illustrates
 const props = defineProps<{draft:NewDesignDraft}>()
@@ -78,10 +77,14 @@ const draft = props.draft
 const {t} = useI18n()
 
 
-// All books (including any the preferred translation lacks — availability depends on the
-// translations chosen next, and the editor already warns about mismatches)
-const all_books = content.collection.get_books(
-    default_bible(), {whole: true})
+// The translation books are named in, its local names loaded (they're English until then)
+const names_bible = computed(() => draft_names_bible(draft))
+watch(names_bible, bible => void ensure_bible_books_loaded(bible), {immediate: true})
+
+
+// All books (including any the translation lacks — the translations step and the editor already
+// warn about mismatches)
+const all_books = computed(() => Object.values(content.books[names_bible.value] ?? {}))
 
 
 // Whether this is an illustrated Bible's books step
@@ -113,10 +116,10 @@ watch(illustrated, async is_illustrated => {
 // The books on offer: every book, or just those an illustrated Bible's style illustrates
 const books = computed(() => {
     if (!illustrated.value){
-        return all_books
+        return all_books.value
     }
     const style = styles.value.find(item => item.id === draft.illustration_style)
-    return all_books.filter(book => style?.books.includes(book.id))
+    return all_books.value.filter(book => style?.books.includes(book.id))
 })
 
 
@@ -130,7 +133,8 @@ const groups = computed(() => [
 
 // Whether the user has selected every book of the Bible
 const whole_bible = computed(() => {
-    return !illustrated.value && all_books.length > 0 && draft.books.length >= all_books.length
+    return !illustrated.value && all_books.value.length > 0
+        && draft.books.length >= all_books.value.length
 })
 
 

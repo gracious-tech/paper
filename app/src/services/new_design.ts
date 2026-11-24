@@ -445,6 +445,14 @@ export function wizard_default_bible(type:NewDesignType|null):string{
 }
 
 
+// The translation the wizard names books in and reads typed references against: the draft's first
+// one, else the one its translations step will start it on
+export function draft_names_bible(draft:NewDesignDraft):string{
+    const bible = draft.bibles[0]
+    return bible && bible in content.translations ? bible : wizard_default_bible(draft.type)
+}
+
+
 // Swap a draft's lone translation for the given type's default when it's still the current
 // type's (so it was never picked by hand), before the type changes to it
 export function follow_type_bible(draft:NewDesignDraft, type:NewDesignType):void{

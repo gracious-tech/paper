@@ -20,7 +20,7 @@ div
                 template(#prepend)
                     img.thumb(v-if='thumbs[story.id]' :src='thumbs[story.id]' alt='' loading='lazy')
                 v-list-item-title {{ story.heading }}
-                v-list-item-subtitle {{ story_reference_label(story) }}
+                v-list-item-subtitle {{ story_reference_label(story, names_bible) }}
                 template(#append)
                     app-icon(v-if='draft.stories.includes(story.id)' name='check')
             template(v-for='book of book_order' :key='book')
@@ -32,7 +32,7 @@ div
                         img.thumb(v-if='thumbs[story.id]' :src='thumbs[story.id]' alt=''
                             loading='lazy')
                     v-list-item-title {{ story.heading }}
-                    v-list-item-subtitle {{ story_reference_label(story) }}
+                    v-list-item-subtitle {{ story_reference_label(story, names_bible) }}
                     template(#append)
                         app-icon(v-if='draft.stories.includes(story.id)' name='check')
 
@@ -41,12 +41,12 @@ div
 
 <script lang='ts' setup>
 
-import {ref, computed, onMounted} from 'vue'
+import {ref, computed, onMounted, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 import {books_ordered, PassageReference} from '@gracious.tech/fetch-client'
 
-import {content} from '@/services/content'
-import {default_bible} from '@/services/blueprints'
+import {content, ensure_bible_books_loaded} from '@/services/content'
+import {draft_names_bible} from '@/services/new_design'
 import {report_error} from '@/services/errors'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_reference_label, story_canonical_cmp, story_thumb} from '@/services/stories'
@@ -107,6 +107,11 @@ onMounted(async () => {
 })
 
 
+// The translation books are named in and references are typed in, its local names loaded
+const names_bible = computed(() => draft_names_bible(draft))
+watch(names_bible, bible => void ensure_bible_books_loaded(bible), {immediate: true})
+
+
 // The text typed into the search field (null once cleared)
 const search = ref<string|null>('')
 
@@ -133,7 +138,7 @@ const matching = computed(() => {
     if (!query.value){
         return stories.value
     }
-    const ref = content.collection.string_to_reference(query.value, default_bible())
+    const ref = content.collection.string_to_reference(query.value, names_bible.value)
     return stories.value.filter(story => story.heading.toLowerCase().includes(query.value)
         || (ref && ref.book === story.book && ref.overlaps(new PassageReference({
             book: story.book,
@@ -167,9 +172,7 @@ const book_order = computed(() => {
 
 // Localized book name for a group's subheader
 const book_name = (book:string):string => {
-    const books = content.collection.get_books(
-        default_bible(), {object: true, whole: true})
-    return books[book]?.name ?? book
+    return content.books[names_bible.value]?.[book]?.name ?? book
 }
 
 
