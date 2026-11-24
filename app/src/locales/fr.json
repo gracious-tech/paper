@@ -604,7 +604,7 @@
   "svc.wizard.cover_painted": "Peint",
   "svc.wizard.cover_pattern": "Illustration",
   "svc.wizard.cover_two_thirds": "Deux tiers",
-  "svc.wizard.type_illustrated": "Bible illustrée (une image par section)",
+  "svc.wizard.type_illustrated": "Bible illustrée",
   "svc.wizard.type_illustrated_desc": "Des livres entiers, avec une image pour chaque section",
   "svc.wizard.type_notes": "Bible à annoter",
   "svc.wizard.type_notes_desc": "Beaucoup d’espace pour écrire des notes",

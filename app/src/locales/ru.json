@@ -604,7 +604,7 @@
   "svc.wizard.cover_painted": "Мазки кисти",
   "svc.wizard.cover_pattern": "Иллюстрация",
   "svc.wizard.cover_two_thirds": "Две трети",
-  "svc.wizard.type_illustrated": "Иллюстрированная Библия (картинка к каждому разделу)",
+  "svc.wizard.type_illustrated": "Иллюстрированная Библия",
   "svc.wizard.type_illustrated_desc": "Книги целиком, с картинкой к каждому разделу",
   "svc.wizard.type_notes": "Библия для заметок",
   "svc.wizard.type_notes_desc": "Много места для записей",

@@ -604,7 +604,7 @@
   "svc.wizard.cover_painted": "نقاشی‌شده",
   "svc.wizard.cover_pattern": "تصویرسازی",
   "svc.wizard.cover_two_thirds": "دو سوم",
-  "svc.wizard.type_illustrated": "کتاب مقدس مصور (تصویری برای هر قسمت)",
+  "svc.wizard.type_illustrated": "کتاب مقدس مصور",
   "svc.wizard.type_illustrated_desc": "کتاب‌های کامل، با تصویری برای هر قسمت",
   "svc.wizard.type_notes": "کتاب مقدس یادداشت‌برداری",
   "svc.wizard.type_notes_desc": "فضای فراوان برای نوشتن یادداشت",

@@ -604,7 +604,7 @@
   "svc.wizard.cover_painted": "手绘",
   "svc.wizard.cover_pattern": "插画",
   "svc.wizard.cover_two_thirds": "三分之二",
-  "svc.wizard.type_illustrated": "插图圣经（每段一幅图）",
+  "svc.wizard.type_illustrated": "插图圣经",
   "svc.wizard.type_illustrated_desc": "完整书卷，每个段落配一幅插图",
   "svc.wizard.type_notes": "笔记圣经",
   "svc.wizard.type_notes_desc": "留有大量书写笔记的空间",
