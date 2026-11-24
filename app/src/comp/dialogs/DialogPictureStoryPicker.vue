@@ -20,13 +20,13 @@ v-dialog(:model-value='modelValue' @update:model-value='close' max-width='520'
                 v-list-item(v-for='story of significant' :key='"sig_" + story.id'
                         @click='select_story(story)')
                     v-list-item-title {{ heading(story) }}
-                    v-list-item-subtitle {{ story_reference_label(story) }}
+                    v-list-item-subtitle {{ story_reference_label(story, names_bible) }}
                 template(v-for='book of book_order' :key='book')
                     v-list-subheader(class='mt-2') {{ book_name(book) }}
                     v-list-item(v-for='story of by_book[book]' :key='story.id'
                             @click='select_story(story)')
                         v-list-item-title {{ heading(story) }}
-                        v-list-item-subtitle {{ story_reference_label(story) }}
+                        v-list-item-subtitle {{ story_reference_label(story, names_bible) }}
         v-card-actions
             v-spacer
             v-btn(@click='close') {{$t("common.cancel")}}
@@ -39,13 +39,13 @@ v-dialog(:model-value='modelValue' @update:model-value='close' max-width='520'
 import {ref, computed, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 
-import {content} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
 import {report_error} from '@/services/errors'
 import {fetch_stories, fetch_story_sections, fetch_image_credits, get_story_significance,
     story_reference_label, story_canonical_cmp, story_list_headings} from '@/services/stories'
 import {books_ordered} from '@gracious.tech/fetch-client'
 import {use_is_mobile} from '@/services/display'
+import {use_ui_book_names} from '@/services/ui_books'
 
 import type {Story} from '@/services/stories'
 
@@ -139,12 +139,8 @@ const book_order = computed(() => {
 })
 
 
-// Localized book name for a group's subheader
-const book_name = (book:string):string => {
-    const books = content.collection.get_books(
-        default_bible(), {object: true, whole: true})
-    return books[book]?.name ?? book
-}
+// Books named in the UI's language, else the default translation's
+const {names_bible, book_name} = use_ui_book_names(locale, default_bible)
 
 
 // Methods

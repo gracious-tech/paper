@@ -294,6 +294,8 @@ paper_bible/
                             #   language in story_titles/ (see "A picture story's cover title")
         section_headings.ts # fetch.bible's shared section headings per language (see "Section
                             #   headings are fetch.bible's shared set")
+        ui_books.ts        # Book names in the UI's language for pick lists, from fetch.bible's
+                            #   preferred translation for the UI locale
         content.ts         # Bible data service (fetch-client via paper-bible-typst), plus
                             #   fetch.bible's translation descriptions for the picker
         bible_details.ts   # The picker's line under each translation: year · literalness ·
@@ -1083,7 +1085,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   (`own_sections()`). The story pickers (the wizard's and the editor's) list stories in the UI's
   language instead, as interface text (`story_list_headings()`: the shared headings in the
   language of fetch.bible's preferred translation for the UI locale, else the BSB's), without
-  touching the stories themselves, which story_in() heads by their book once picked
+  touching the stories themselves, which story_in() heads by their book once picked. Lists of
+  books to pick from (the wizard's books step, both pickers' groups and references) are named
+  the same way (`use_ui_book_names()` in `ui_books.ts`), while the passages step keeps the
+  draft's translation's names, since typed passages are read against them; the wizard's story
+  search reads a reference typed in either
 - **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's
   `illustrated` type takes books plus a picture style (an image collection, `illustration_style`
   on the draft), and `illustrated_book_content()` in `stories.ts` makes each section the

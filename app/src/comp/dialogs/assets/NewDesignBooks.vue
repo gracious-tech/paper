@@ -36,7 +36,7 @@ div
                     v-list-item(v-for='book of group.books' :key='book.id' density='compact'
                             :active='draft.books.includes(book.id)' color='primary'
                             @click='toggle(book.id)')
-                        v-list-item-title {{ book.name }}
+                        v-list-item-title {{ book_name(book.id) }}
                         template(#append)
                             app-icon(v-if='draft.books.includes(book.id)' name='check')
 
@@ -56,6 +56,7 @@ import {useI18n} from '@/services/i18n'
 
 import {content, ensure_bible_books_loaded} from '@/services/content'
 import {draft_uses_passages, draft_names_bible} from '@/services/new_design'
+import {use_ui_book_names} from '@/services/ui_books'
 import {fetch_illustration_styles} from '@/services/stories'
 import {report_error} from '@/services/errors'
 import NewDesignPassages from '@/comp/dialogs/assets/NewDesignPassages.vue'
@@ -66,20 +67,24 @@ import type {IllustrationStyle} from '@/services/stories'
 
 
 // Wizard step 2: pick which Bible books to include, either whole books (testament columns with
-// select-all shortcuts) or a custom free-text list of specific passages. Books are named in the
-// draft's first translation, which follows the translations step even when it's revisited after
-// that. Only one of `draft.books`/`draft.passages` is used at build time (see `book_mode`), but
+// select-all shortcuts) or a custom free-text list of specific passages. Books are listed in the
+// UI's language (passages are typed in the draft's first translation's names, see
+// NewDesignPassages). Only one of `draft.books`/`draft.passages` is used at build time (see `book_mode`), but
 // both are kept so toggling between the two modes never loses what was already entered. An
 // illustrated Bible offers only whole books, and only those its picture style illustrates
 const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
 
-const {t} = useI18n()
+const {t, locale} = useI18n()
 
 
-// The translation books are named in, its local names loaded (they're English until then)
+// The draft's translation, which decides the books on offer, its local names loaded (they're
+// English until then)
 const names_bible = computed(() => draft_names_bible(draft))
 watch(names_bible, bible => void ensure_bible_books_loaded(bible), {immediate: true})
+
+// Books named in the UI's language, else the draft's translation's
+const {book_name} = use_ui_book_names(locale, () => names_bible.value)
 
 
 // All books (including any the translation lacks — the translations step and the editor already

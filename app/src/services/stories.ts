@@ -6,6 +6,7 @@ import {default_bible} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 import {fetch_bible_section_headings, fetch_section_headings, SectionHeadings}
     from '@/services/section_headings'
+import {ui_bible} from '@/services/ui_books'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
 import type {SectionHeading} from '@/services/section_headings'
@@ -550,7 +551,7 @@ export async function story_in(story:Story, bible:string|undefined):Promise<Stor
 // story is headed in its book's language when it's added (see story_in)
 export async function story_list_headings(stories:readonly Story[], locale:string)
         :Promise<Record<string, string>> {
-    const preferred = content.collection.get_preferred_resource([locale])
+    const preferred = ui_bible(locale)
     const language = preferred.script ? `${preferred.language}-${preferred.script}`
         : preferred.language
     // English's shared headings are the ones stories.json already carries

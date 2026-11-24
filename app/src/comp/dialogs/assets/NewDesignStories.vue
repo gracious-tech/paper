@@ -20,7 +20,7 @@ div
                 template(#prepend)
                     img.thumb(v-if='thumbs[story.id]' :src='thumbs[story.id]' alt='' loading='lazy')
                 v-list-item-title {{ heading(story) }}
-                v-list-item-subtitle {{ story_reference_label(story, names_bible) }}
+                v-list-item-subtitle {{ story_reference_label(story, ui_names_bible) }}
                 template(#append)
                     app-icon(v-if='draft.stories.includes(story.id)' name='check')
             template(v-for='book of book_order' :key='book')
@@ -32,7 +32,7 @@ div
                         img.thumb(v-if='thumbs[story.id]' :src='thumbs[story.id]' alt=''
                             loading='lazy')
                     v-list-item-title {{ heading(story) }}
-                    v-list-item-subtitle {{ story_reference_label(story, names_bible) }}
+                    v-list-item-subtitle {{ story_reference_label(story, ui_names_bible) }}
                     template(#append)
                         app-icon(v-if='draft.stories.includes(story.id)' name='check')
 
@@ -47,6 +47,7 @@ import {books_ordered, PassageReference} from '@gracious.tech/fetch-client'
 
 import {content, ensure_bible_books_loaded} from '@/services/content'
 import {draft_names_bible} from '@/services/new_design'
+import {use_ui_book_names} from '@/services/ui_books'
 import {report_error} from '@/services/errors'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_reference_label, story_canonical_cmp, story_thumb, story_list_headings}
@@ -122,9 +123,12 @@ watch([stories, locale], async ([list, loc]) => {
 const heading = (story:Story):string => headings.value[story.id] ?? story.heading
 
 
-// The translation books are named in and references are typed in, its local names loaded
+// The draft's translation, whose names a reference may be typed in, its local names loaded
 const names_bible = computed(() => draft_names_bible(draft))
 watch(names_bible, bible => void ensure_bible_books_loaded(bible), {immediate: true})
+
+// Books are listed in the UI's language, which a reference may be typed in too
+const {names_bible: ui_names_bible, book_name} = use_ui_book_names(locale, () => names_bible.value)
 
 
 // The text typed into the search field (null once cleared)
@@ -147,13 +151,15 @@ const significant = computed(() => {
 })
 
 
-// Stories matching the search by heading as listed, or whose passage overlaps a reference typed instead
-// ("Mark", "Luke 15", "Mark 4:38"). Words that aren't references don't parse, so only match headings
+// Stories matching the search by heading as listed, or whose passage overlaps a reference typed
+// instead ("Mark", "Luke 15", "Mark 4:38"), in the UI's book names or the translation's. Words
+// that aren't references don't parse, so only match headings
 const matching = computed(() => {
     if (!query.value){
         return stories.value
     }
-    const ref = content.collection.string_to_reference(query.value, names_bible.value)
+    const ref = content.collection.string_to_reference(query.value, ui_names_bible.value)
+        ?? content.collection.string_to_reference(query.value, names_bible.value)
     return stories.value.filter(story => heading(story).toLowerCase().includes(query.value)
         || (ref && ref.book === story.book && ref.overlaps(new PassageReference({
             book: story.book,
@@ -184,11 +190,6 @@ const book_order = computed(() => {
     return books_ordered.filter(book => by_book.value[book]?.length)
 })
 
-
-// Localized book name for a group's subheader
-const book_name = (book:string):string => {
-    return content.books[names_bible.value]?.[book]?.name ?? book
-}
 
 
 // Toggle a single story in/out of the selection
