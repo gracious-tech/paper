@@ -16,6 +16,7 @@
   "doc.books.two": "{first} ve {second}",
   "doc.books.wisdom": "Bilgelik Kitapları",
   "doc.chapter": "{n}. Bölüm",
+  "doc.contents": "İçindekiler",
   "doc.copyright.created_with": "{link} ile oluşturuldu",
   "doc.copyright.customize": "Bunu kendiniz özelleştirip yazdırın",
   "doc.copyright.images": "Görseller",

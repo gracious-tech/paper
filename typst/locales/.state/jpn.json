@@ -16,6 +16,7 @@
   "doc.books.two": "{first} and {second}",
   "doc.books.wisdom": "The Wisdom Books",
   "doc.chapter": "Chapter {n}",
+  "doc.contents": "Contents",
   "doc.copyright.created_with": "Created with {link}",
   "doc.copyright.customize": "Customize and print this yourself",
   "doc.copyright.images": "Images",

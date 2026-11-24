@@ -16,6 +16,7 @@
   "doc.books.two": "{first} et {second}",
   "doc.books.wisdom": "Les Livres de sagesse",
   "doc.chapter": "Chapitre {n}",
+  "doc.contents": "Table des matières",
   "doc.copyright.created_with": "Créé avec {link}",
   "doc.copyright.customize": "Personnalisez et imprimez-le vous-même",
   "doc.copyright.images": "Images",

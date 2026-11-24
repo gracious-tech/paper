@@ -16,6 +16,7 @@
   "doc.books.two": "{first} และ {second}",
   "doc.books.wisdom": "หนังสือปรีชาญาณ",
   "doc.chapter": "บทที่ {n}",
+  "doc.contents": "สารบัญ",
   "doc.copyright.created_with": "สร้างด้วย {link}",
   "doc.copyright.customize": "ปรับแต่งและพิมพ์เล่มนี้ได้ด้วยตนเอง",
   "doc.copyright.images": "ภาพประกอบ",

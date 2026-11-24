@@ -16,6 +16,7 @@
   "doc.books.two": "{first}與{second}",
   "doc.books.wisdom": "詩歌智慧書",
   "doc.chapter": "第{n}章",
+  "doc.contents": "目錄",
   "doc.copyright.created_with": "由 {link} 製作",
   "doc.copyright.customize": "自行訂製並列印本書",
   "doc.copyright.images": "圖片",

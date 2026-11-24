@@ -16,6 +16,7 @@
   "doc.books.two": "{first} ও {second}",
   "doc.books.wisdom": "প্রজ্ঞার পুস্তকসমূহ",
   "doc.chapter": "অধ্যায় {n}",
+  "doc.contents": "সূচিপত্র",
   "doc.copyright.created_with": "{link} দিয়ে তৈরি",
   "doc.copyright.customize": "এটি নিজের মতো করে সাজিয়ে নিজেই ছাপান",
   "doc.copyright.images": "ছবি",

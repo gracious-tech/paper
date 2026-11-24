@@ -16,6 +16,7 @@
   "doc.books.two": "{first}・{second}",
   "doc.books.wisdom": "知恵文学",
   "doc.chapter": "第{n}章",
+  "doc.contents": "目次",
   "doc.copyright.created_with": "{link}で作成",
   "doc.copyright.customize": "ご自分でカスタマイズして印刷できます",
   "doc.copyright.images": "画像",

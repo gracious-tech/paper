@@ -16,6 +16,7 @@
   "doc.books.two": "{first} و {second}",
   "doc.books.wisdom": "کتاب‌های شعر و حکمت",
   "doc.chapter": "باب {n}",
+  "doc.contents": "فهرست",
   "doc.copyright.created_with": "ساخته‌شده با {link}",
   "doc.copyright.customize": "این کتاب را خودتان سفارشی و چاپ کنید",
   "doc.copyright.images": "تصاویر",

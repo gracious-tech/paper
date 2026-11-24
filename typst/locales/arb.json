@@ -16,6 +16,7 @@
   "doc.books.two": "{first} و{second}",
   "doc.books.wisdom": "الأسفار الشعرية",
   "doc.chapter": "الأصحاح {n}",
+  "doc.contents": "المحتويات",
   "doc.copyright.created_with": "أُنشئ باستخدام {link}",
   "doc.copyright.customize": "خصِّص هذا الكتاب واطبعه بنفسك",
   "doc.copyright.images": "الصور",

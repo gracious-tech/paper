@@ -16,6 +16,7 @@
   "doc.books.two": "{first} y {second}",
   "doc.books.wisdom": "Los Libros poéticos",
   "doc.chapter": "Capítulo {n}",
+  "doc.contents": "Índice",
   "doc.copyright.created_with": "Creado con {link}",
   "doc.copyright.customize": "Personalice e imprima su propio ejemplar",
   "doc.copyright.images": "Imágenes",

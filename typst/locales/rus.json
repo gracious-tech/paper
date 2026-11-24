@@ -16,6 +16,7 @@
   "doc.books.two": "{first} и {second}",
   "doc.books.wisdom": "Учительные книги",
   "doc.chapter": "Глава {n}",
+  "doc.contents": "Содержание",
   "doc.copyright.created_with": "Создано с помощью {link}",
   "doc.copyright.customize": "Настройте и напечатайте эту книгу сами",
   "doc.copyright.images": "Иллюстрации",

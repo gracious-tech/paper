@@ -16,6 +16,7 @@
   "doc.books.two": "{first}·{second}",
   "doc.books.wisdom": "시가서",
   "doc.chapter": "제{n}장",
+  "doc.contents": "목차",
   "doc.copyright.created_with": "{link}에서 제작",
   "doc.copyright.customize": "원하는 대로 바꾸어 직접 인쇄해 보세요",
   "doc.copyright.images": "이미지",

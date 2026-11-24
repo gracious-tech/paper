@@ -16,6 +16,7 @@
   "doc.books.two": "{first} e {second}",
   "doc.books.wisdom": "I Libri sapienziali",
   "doc.chapter": "Capitolo {n}",
+  "doc.contents": "Indice",
   "doc.copyright.created_with": "Creato con {link}",
   "doc.copyright.customize": "Personalizza e stampa questo libro in autonomia",
   "doc.copyright.images": "Immagini",

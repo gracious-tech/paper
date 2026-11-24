@@ -16,6 +16,7 @@
   "doc.books.two": "{first} und {second}",
   "doc.books.wisdom": "Die poetischen Bücher",
   "doc.chapter": "Kapitel {n}",
+  "doc.contents": "Inhalt",
   "doc.copyright.created_with": "Erstellt mit {link}",
   "doc.copyright.customize": "Selbst anpassen und drucken",
   "doc.copyright.images": "Bilder",
