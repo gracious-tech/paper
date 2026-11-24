@@ -224,16 +224,6 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
         show_footnotes: false,
         notes: 'eng_tyndale',
     }},
-    {id: 'picture_story', image: 'picture_story', diff: {
-        hyphenate: false,
-        line_height: 2,
-        passage_title: 'titlepage',
-        titlepage_frame: 'signal',
-        titlepage_always: 'left',
-        running_pages: false,
-        running_position: 'footer',
-        show_markings: false,
-    }},
     {id: 'illustrated', image: 'illustrated', diff: {
         passage_title: 'titlepage',
         titlepage_frame: 'signal',
@@ -248,6 +238,16 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
     }, diff_two: {
         // Starting larger, two translations shrink it less far than other types
         font_size: 10,
+    }},
+    {id: 'picture_story', image: 'picture_story', diff: {
+        hyphenate: false,
+        line_height: 2,
+        passage_title: 'titlepage',
+        titlepage_frame: 'signal',
+        titlepage_always: 'left',
+        running_pages: false,
+        running_position: 'footer',
+        show_markings: false,
     }},
 ]
 
