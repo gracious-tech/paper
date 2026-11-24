@@ -58,21 +58,23 @@ function verse_bars(widths:number[]):Bars{
 
 
 // Justified lines of prose from `top`, enough to run off the foot of the page, where each line
-// in `breaks` ends a paragraph (short) and the next is indented
+// in `breaks` ends a paragraph (short) and the next is indented. Spaced as 12pt text on a 6x9"
+// page would be at this scale, the illustrated Bible's size and a typical trim
 function prose(top:number, breaks:number[]):string{
     let svg = ''
-    for (let i = 0; top + i * 15 < HEIGHT; i++){
-        const indent = breaks.includes(i - 1) ? 18 : 0
+    for (let i = 0; top + i * 18 < HEIGHT; i++){
+        const indent = breaks.includes(i - 1) ? 20 : 0
         const width = breaks.includes(i) ? INNER * 0.45 : INNER - indent
-        svg += bar(indent, top + i * 15, width, 5, TEXT_COLOR)
+        svg += bar(indent, top + i * 18, width, 7, TEXT_COLOR)
     }
     return svg
 }
 
 
-// A section's start: a heading, then its prose
+// A section's start: a centred heading, then its prose
 function section_bars(heading:number, breaks:number[]):Bars{
-    return top => bar(0, top + 22, heading, 9, HEADING_COLOR) + prose(top + 46, breaks)
+    return top => bar((INNER - heading) / 2, top + 20, heading, 12, HEADING_COLOR)
+        + prose(top + 50, breaks)
 }
 
 
