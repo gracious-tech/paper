@@ -1,9 +1,10 @@
 // Render the new-design wizard's pictures for the two picture types
 // (src/assets/images/design_types/type_picture_story.webp and type_illustrated.webp): the tops
-// of two facing pages, each a collection picture over placeholder bars for its text. Picture per
-// verse shows two consecutive moments of one story over a line or two of large text each; picture
-// per section shows two different stories, each under a heading and a page of text. The bars
-// carry no words, so one picture serves every UI locale.
+// of two facing pages, of collection pictures and placeholder bars for text. Picture per verse
+// shows two consecutive moments of one story over a line or two of large text each; picture per
+// section shows one section under its picture and heading, its text running on over the facing
+// page, so it reads as mostly text beside the picture book. The bars carry no words, so one
+// picture serves every UI locale.
 //
 // The pictures come from the image collection: production's, unless IMAGES_ENDPOINT names
 // another (e.g. `IMAGES_ENDPOINT=http://localhost:3009/`, served by `.bin/serve collection` from
@@ -56,32 +57,44 @@ function verse_bars(widths:number[]):Bars{
 }
 
 
-// A section's text: a heading, then justified lines running off the foot of the picture, where
-// each line in `breaks` ends a paragraph (short) and the next is indented
-function section_bars(heading:number, breaks:number[]):Bars{
-    return top => {
-        let svg = bar(0, top + 22, heading, 9, HEADING_COLOR)
-        for (let i = 0; i < 12; i++){
-            const indent = breaks.includes(i - 1) ? 18 : 0
-            const width = breaks.includes(i) ? INNER * 0.45 : INNER - indent
-            svg += bar(indent, top + 46 + i * 15, width, 5, TEXT_COLOR)
-        }
-        return svg
+// Justified lines of prose from `top`, enough to run off the foot of the page, where each line
+// in `breaks` ends a paragraph (short) and the next is indented
+function prose(top:number, breaks:number[]):string{
+    let svg = ''
+    for (let i = 0; top + i * 15 < HEIGHT; i++){
+        const indent = breaks.includes(i - 1) ? 18 : 0
+        const width = breaks.includes(i) ? INNER * 0.45 : INNER - indent
+        svg += bar(indent, top + i * 15, width, 5, TEXT_COLOR)
     }
+    return svg
 }
 
 
-// Each type's two pages: a collection image id and its text's bars, left page first
-const TYPES:Record<string, [[string, Bars], [string, Bars]]> = {
+// A section's start: a heading, then its prose
+function section_bars(heading:number, breaks:number[]):Bars{
+    return top => bar(0, top + 22, heading, 9, HEADING_COLOR) + prose(top + 46, breaks)
+}
+
+
+// A section's prose continued from the previous page
+function continued_bars(breaks:number[]):Bars{
+    return top => prose(top, breaks)
+}
+
+
+// Each type's two pages: a collection image id (null for a page of text only) and its text's
+// bars, left page first
+type Page = [string|null, Bars]
+const TYPES:Record<string, [Page, Page]> = {
     // Jesus asleep in the boat, then standing up in the storm
     picture_story: [
         ['mrk_4:38', verse_bars([240, 170])],
         ['mrk_4:39', verse_bars([220, 250, 110])],
     ],
-    // The baptism of Jesus, then Jesus blessing the children
+    // The baptism of Jesus, its section running on over the facing page
     illustrated: [
         ['mrk_1:10', section_bars(130, [3])],
-        ['mrk_10:16', section_bars(170, [1, 7])],
+        [null, continued_bars([5, 14])],
     ],
 }
 
@@ -103,17 +116,18 @@ for (const [type, [left, right]] of Object.entries(TYPES)){
 }
 
 
-// One page: its picture, with the print's rounded corners (4% of the shorter side), above the
-// bars for its text
-async function render_page(image_id:string, bars:Bars):Promise<Buffer>{
-    const text_top = TOP + PICTURE_HEIGHT
+// One page: any picture, with the print's rounded corners (4% of the shorter side), above the
+// bars for its text, which otherwise start at the top margin
+async function render_page(image_id:string|null, bars:Bars):Promise<Buffer>{
+    const text_top = image_id ? TOP + PICTURE_HEIGHT : TOP
     const svg = `<svg width="${PAGE}" height="${HEIGHT}"><g transform="translate(${MARGIN} 0)">${
         bars(text_top)}</g></svg>`
+    const layers:sharp.OverlayOptions[] = [{input: Buffer.from(svg), left: 0, top: 0}]
+    if (image_id){
+        layers.unshift({input: await picture(image_id), left: MARGIN, top: TOP})
+    }
     return sharp({create: {width: PAGE, height: HEIGHT, channels: 3, background: '#ffffff'}})
-        .composite([
-            {input: await picture(image_id), left: MARGIN, top: TOP},
-            {input: Buffer.from(svg), left: 0, top: 0},
-        ]).png().toBuffer()
+        .composite(layers).png().toBuffer()
 }
 
 

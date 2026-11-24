@@ -1475,9 +1475,9 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   notes resource). Right-to-left locales are cropped from the page's right edge, and a language
   whose text doesn't fit a layout gets a `LANGUAGE_OVERRIDES` entry. The two picture types'
   pictures (`type_picture_story.webp`, `type_illustrated.webp`) have no words: the tops of two
-  facing pages, each a Wild Bible picture over grey placeholder bars for its text (two moments of
-  one story over a line or two each, per verse; two different stories under a heading and a page
-  of text, per section), drawn by `.bin/gen_picture_type_images` from the image collection
+  facing pages of Wild Bible pictures and grey placeholder bars for text (two moments of one story
+  over a line or two each, per verse; per section, one section under its picture and heading
+  running on over a facing page of text only, so it reads as mostly text), drawn by `.bin/gen_picture_type_images` from the image collection
   (`IMAGES_ENDPOINT` for a local one), so one picture serves every locale. The bars are laid out
   left to right, right-to-left locales included
 - **Lulu cost estimates need no credentials, by design** (`print_cost.ts`): a quote is Lulu's
