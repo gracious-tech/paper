@@ -239,7 +239,7 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
         show_markings: false,
         font_size: 12,
         // Above the default, as each heads its section under its picture, with room around it
-        show_headings_size: 1.3,
+        show_headings_size: 1.25,
         spacing: 'relaxed',
     }, diff_two: {
         // Starting larger, two translations shrink it less far than other types
