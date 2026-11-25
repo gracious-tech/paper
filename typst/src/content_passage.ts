@@ -161,11 +161,17 @@ const PASSAGE_ICON_GAP = 3
 const PASSAGE_TITLE_BELOW = 2.8
 
 
+// The `fill` argument giving headings their own colour, or nothing so they keep the text's
+function gen_headings_fill(passage:TypstPassage):string {
+    return passage.headings_color ? `, fill: rgb("${passage.headings_color}")` : ''
+}
+
+
 // Generate the centred title (+ optional subtitle + icon) shown above a passage when passage
 // titles render inline ('heading' mode) rather than as their own title page. Returned as a bare
 // content expression so the caller can put it in the flow, float it to page scope, or repeat it
-// once per facing half. It's styled like the section headings, in their font, weight and (larger)
-// size, but never italic and always centred, as a title. Leading is fixed at 1.4x each line's own
+// once per facing half. It's styled like the section headings, in their font, weight, colour and
+// (larger) size, but never italic and always centred, as a title. Leading is fixed at 1.4x each line's own
 // size (em resolves per line) rather than inherited from the body, so a wrapped title spaces the
 // same in every design — the
 // same treatment a full title page gets. The block isn't a paragraph, so the preamble's rule
@@ -190,13 +196,14 @@ function gen_passage_title(passage:TypstPassage, page:PageConfig):string {
     const weight = passage.headings_bold ? '"bold"' : '"regular"'
     const mult = PASSAGE_TITLE_HEADINGS_MULT[passage.show_headings ? 'shown' : 'hidden']
     const size = `${(passage.headings_size * mult).toFixed(2)}em`
+    const fill = gen_headings_fill(passage)
     // Title and subtitle each read in the direction of their own text (a user-typed title needn't
     // be in the translation's language)
     const lines = [
         'set par(leading: 1.4em, spacing: 0pt, justify: false)',
         `set text(font: "${escape_typst_str(passage.headings_font)}", hyphenate: false,`
             + ' top-edge: 0pt, bottom-edge: 0pt)',
-        ...centred(`text(weight: ${weight}, size: ${size}`
+        ...centred(`text(weight: ${weight}, size: ${size}${fill}`
             + `${gen_detected_dir_arg(title)}, [${escape_typst(title)}])`),
     ]
     if (subtitle) {
@@ -499,14 +506,16 @@ const HEADING_FIRST = /^\s*(#ch(?:_quiet)?\(\d+\)\s*)?={1,6}\s/
 // Generate heading show rules. line_height is the body line advance multiplier (Blueprint
 // line_height) — heading margins scale with it, see HEADING_MARGIN_LINES.
 function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:number):string {
-    // User-configurable subheading styling — bold applies to all levels and italic to the
-    // section headings' (not the chapter heading's, which marks the text's structure rather than
-    // its content), while size is a multiplier relative to the body text (1 = same as text).
+    // User-configurable subheading styling — bold and colour apply to all levels and italic to
+    // the section headings' (not the chapter heading's, which marks the text's structure rather
+    // than its content), while size is a multiplier relative to the body text (1 = same as text).
+    // Reference ranges under headings (#mr/#sr) keep the text's colour, like a passage subtitle.
     // Level 2 (== Section: s, s1-4) is the reference size, level 1 (= Title: ms) renders slightly
     // larger and level 3 (=== Minor: sp, qa, superscriptions) slightly smaller.
     const weight = passage.headings_bold ? '"bold"' : '"regular"'
     const style = (italic:boolean) => italic ? '"italic"' : '"normal"'
     const size = (mult:number) => `${(passage.headings_size * mult).toFixed(2)}em`
+    const fill = gen_headings_fill(passage)
 
     // A vertical gap around a heading: `lines` body-line advances, scaled by the user's
     // heading-size multiplier (relative to HEADING_MARGIN_REF_SIZE, so the default design is
@@ -574,7 +583,7 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     state("bilingual-cell-top", false).update(false)
     let tight = state("heading-tight", false).get()
     state("heading-tight", false).update(false)
-    let body = text(weight: ${weight}, style: ${style(italic)}, size: ${size(mult)}, it.body)
+    let body = text(weight: ${weight}, style: ${style(italic)}, size: ${size(mult)}${fill}, it.body)
     if not open and not cell_top and not tight {
         let cap = measure(text(top-edge: "cap-height", bottom-edge: "baseline", body)).height
         v(${gap(before, 'above')} + cap)

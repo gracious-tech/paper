@@ -735,6 +735,7 @@ export class BibleContent {
             headings_bold: blue.show_headings_bold,
             headings_italic: blue.show_headings_italic,
             headings_size: blue.show_headings_size,
+            headings_color: blue.show_headings_color,
             headings_align: blue.show_headings_align,
             spacing: SPACING_SCALE[blue.spacing],
             // Regular translator footnotes are disabled while study notes are on

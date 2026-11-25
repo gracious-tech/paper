@@ -15,8 +15,8 @@ describe('design_colors', () => {
     it('lists the design\'s colors once each, in field order', () => {
         set_blue(make_blueprint({text_color: '#112233', titlepage_color_text: null,
             titlepage_color_icon: '#AABBCC', titlepage_color_frame: '#aabbcc',
-            show_wj_color: '#112233'}))
-        expect(design_colors()).toEqual(expect.arrayContaining(['#112233', '#AABBCC']))
+            show_wj_color: '#112233', show_headings_color: '#445566'}))
+        expect(design_colors()).toEqual(expect.arrayContaining(['#112233', '#AABBCC', '#445566']))
         expect(design_colors().filter(color => color.toLowerCase() === '#aabbcc')).toHaveLength(1)
         expect(design_colors().indexOf('#112233')).toBeLessThan(design_colors().indexOf('#AABBCC'))
     })
@@ -25,7 +25,7 @@ describe('design_colors', () => {
     it('offers nothing when no color is set', () => {
         set_blue(make_blueprint({text_color: null, titlepage_color_text: null,
             titlepage_color_icon: null, titlepage_color_frame: null, show_wj_color: null,
-            story_emphasis_color: null} as never))
+            story_emphasis_color: null, show_headings_color: null} as never))
         expect(design_colors()).toEqual([])
     })
 })

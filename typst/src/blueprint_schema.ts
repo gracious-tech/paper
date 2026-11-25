@@ -234,6 +234,7 @@ export function make_blueprint_schema(defaults:Blueprint):z.ZodType<Blueprint>{
         show_headings_bold: z.boolean().catch(defaults.show_headings_bold),
         show_headings_italic: z.boolean().catch(defaults.show_headings_italic),
         show_headings_size: z.number().catch(defaults.show_headings_size),
+        show_headings_color: z.string().nullable().catch(defaults.show_headings_color),
         show_headings_align: z.enum(['start', 'center']).catch(defaults.show_headings_align),
         show_chapters: z.boolean().catch(defaults.show_chapters),
         show_chapters_style: z.enum(

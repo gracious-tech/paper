@@ -243,11 +243,12 @@ export interface TypstPassage {
     // see FeatureConfig on TypstRequest)
     show_headings:boolean
     // Subheading styling (applies when show_headings is on). The passage's inline title takes the
-    // font, weight and size too, but not italic or alignment (see gen_passage_title)
+    // font, weight, size and color too, but not italic or alignment (see gen_passage_title)
     headings_font:string
     headings_bold:boolean
     headings_italic:boolean
     headings_size:number    // Multiplier relative to text size (1 = same as text)
+    headings_color:string|null  // Hex fill (null = inherit the text's color)
     // Section headings at the start of the line (in the text's own direction) or centred
     headings_align:'start'|'center'
     // The document's spacing scale (see TypographyConfig.spacing)
@@ -479,6 +480,7 @@ export interface Blueprint {
     show_headings_bold:boolean
     show_headings_italic:boolean
     show_headings_size:number  // Multiplier relative to text size (1 = same as text)
+    show_headings_color:string|null  // Hex color for headings (null = same as the text)
     // Section headings at the start of the line (left, or right in RTL text) or centred
     show_headings_align:'start'|'center'
     show_chapters:boolean

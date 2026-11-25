@@ -19,6 +19,7 @@ const COLOR_FIELDS = [
     'titlepage_color_frame',
     'story_emphasis_color',
     'show_wj_color',
+    'show_headings_color',
 ] as const
 
 

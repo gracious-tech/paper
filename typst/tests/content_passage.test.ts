@@ -61,6 +61,18 @@ describe('gen_passage', () => {
             expect(result).toContain(`#show heading.where(level: ${CHAPTER_HEADING_LEVEL}):`)
         })
 
+        // Every heading level, the chapter heading's included, while unset adds no fill so
+        // they keep the text's colour
+        it('colours every heading level when a heading colour is set', () => {
+            const result = call(make_passage({headings_color: '#336699'}))
+            for (const level of [1, 2, 3, CHAPTER_HEADING_LEVEL]) {
+                const start = result.indexOf(`#show heading.where(level: ${level}):`)
+                const rule = result.slice(start, result.indexOf('it.body)', start))
+                expect(rule).toContain('fill: rgb("#336699")')
+            }
+            expect(call(make_passage({headings_color: null}))).not.toContain('fill:')
+        })
+
         it('styles the chapter heading level whether or not headings are shown', () => {
             for (const show_headings of [true, false]) {
                 const result = call(make_passage({show_headings}))
@@ -662,6 +674,15 @@ describe('gen_passage', () => {
             expect(result).not.toContain('style: "italic", size: 1.80em')
             expect(title({headings_bold: false, headings_size: 1.2}))
                 .toContain('text(weight: "regular", size: 2.40em, dir: ltr, [Genesis])')
+        })
+
+        // The title only: the subtitle stays in the text's colour
+        it('takes the headings\' colour', () => {
+            const result = call(make_passage({passage_title: 'Genesis',
+                passage_subtitle: 'The Creation', headings_color: '#336699'}))
+            expect(result).toContain(
+                'text(weight: "bold", size: 1.80em, fill: rgb("#336699"), dir: ltr, [Genesis])')
+            expect(result).toContain('size: 1.2em, dir: ltr, [The Creation]')
         })
 
         // With no section headings to stand above, it needn't be as large

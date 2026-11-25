@@ -130,11 +130,16 @@ v-card-text(class='overflow-y-auto')
     AppFontSelect(v-model='blue.font_headings' :label='$t("editor.advanced.headings_font")' auto
         example='heading' class='mb-4')
 
-    v-checkbox(v-model='blue.show_headings_bold' :label='$t("common.bold")')
-    v-checkbox(v-model='blue.show_headings_italic' :label='$t("common.italic")')
-
     v-slider(v-model='blue.show_headings_size' :label='$t("common.size")' :min='0.8' :max='2'
-        :step='0.05' thumb-label class='my-4')
+        :step='0.05' thumb-label class='mt-4')
+
+    div(class='d-flex flex-wrap ga-6 mb-4')
+        v-checkbox(v-model='blue.show_headings_bold' :label='$t("common.bold")' hide-details)
+        v-checkbox(v-model='blue.show_headings_italic' :label='$t("common.italic")' hide-details)
+
+    //- Unset, headings take the text's colour
+    div(class='mb-4')
+        AppColor(v-model='blue.show_headings_color' :label='$t("editor.advanced.text_color_label")')
 
     AppOptionToggle(v-model='blue.show_headings_align' :label='$t("editor.advanced.headings_align")'
         :items='headings_align_items' class='my-4')

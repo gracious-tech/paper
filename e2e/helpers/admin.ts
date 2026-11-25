@@ -105,6 +105,7 @@ export function blueprint_options():Record<string, unknown>{
         show_headings_bold: true,
         show_headings_italic: false,
         show_headings_size: 0.9,
+        show_headings_color: null,
         show_chapters: true,
         show_chapters_style: 'divider',
         show_chapters_first: true,
