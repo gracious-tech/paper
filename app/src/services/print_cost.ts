@@ -15,6 +15,7 @@
 // pre-tax one and says so.
 
 import {get_service} from 'printing-services'
+import {content_images} from 'paper-bible-typst'
 
 import {LULU_CURRENCIES, lulu_book_price, lulu_page_limits} from '@/services/lulu_prices'
 import {build_pod_package_id} from '@/services/lulu_skus'
@@ -27,14 +28,30 @@ import type {LuluCurrency} from '@/services/lulu_prices'
 import type {Blueprint} from '@/services/types'
 
 
+// The ink and paper a book is actually quoted with. The app never asks for either for Lulu
+// (they don't change the cover's dimensions there), so a blueprint stays on its black & white
+// default even when it places pictures. Those would print as greyscale, so a book with any
+// interior picture is quoted in standard colour unless it already asked for colour, and on
+// white paper since Lulu doesn't print colour on cream
+function lulu_quoted_ink_paper(blueprint:Blueprint):{ink_type:string, paper_type:string}{
+    if (!content_images(blueprint).length || blueprint.ink_type.startsWith('color')){
+        return {ink_type: blueprint.ink_type, paper_type: blueprint.paper_type}
+    }
+    return {
+        ink_type: 'color',
+        paper_type: blueprint.paper_type === 'cream' ? 'white' : blueprint.paper_type,
+    }
+}
+
+
 // The Lulu POD package id for a blueprint, or null when Lulu has no such product (a custom
 // trim size, or a design set up for another printing service)
 export function lulu_pod_package_id(blueprint:Blueprint):string|null{
     if (blueprint.service_id !== 'lulu'){
         return null
     }
-    return build_pod_package_id(blueprint.size_id, blueprint.ink_type, blueprint.binding_type,
-        blueprint.paper_type)
+    const {ink_type, paper_type} = lulu_quoted_ink_paper(blueprint)
+    return build_pod_package_id(blueprint.size_id, ink_type, blueprint.binding_type, paper_type)
 }
 
 
@@ -67,12 +84,13 @@ export function lulu_print_spec(blueprint:Blueprint, pages:number|null):PrintSpe
     // rather than returning an empty list — so an unknown one is dropped as a filter here, and
     // the "no such option" answer comes from the lookups below like any other
     const known = (group:Record<string, unknown>, id:string):boolean => id in group
+    const quoted = lulu_quoted_ink_paper(blueprint)
     const size_id = (known(lulu.raw.sizes, blueprint.size_id)
         ? blueprint.size_id : '') as SizeId
     const binding_type = (known(lulu.raw.binding_types, blueprint.binding_type)
         ? blueprint.binding_type : '') as BindingTypeId
-    const ink_type = (known(lulu.raw.ink_types, blueprint.ink_type)
-        ? blueprint.ink_type : '') as InkTypeId
+    const ink_type = (known(lulu.raw.ink_types, quoted.ink_type)
+        ? quoted.ink_type : '') as InkTypeId
 
     // Each list is scoped to what's actually compatible with the choices made so far, same as
     // OptionsPaper's own dropdowns, so a "cheaper" suggestion is never one the book can't use
@@ -84,7 +102,7 @@ export function lulu_print_spec(blueprint:Blueprint, pages:number|null):PrintSpe
 
     const binding = bindings.find(item => item.id === binding_type)
     const ink = inks.find(item => item.id === ink_type)
-    const paper = papers.find(item => item.id === blueprint.paper_type)
+    const paper = papers.find(item => item.id === quoted.paper_type)
     if (!binding || !ink || !paper){
         return null
     }

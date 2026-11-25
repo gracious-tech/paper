@@ -14,7 +14,7 @@ import {lulu_pod_package_id, lulu_print_spec, currency_for_country, country_item
 import {LULU_CURRENCIES} from '@/services/lulu_prices'
 import {LULU_COUNTRIES} from '@/services/lulu_countries'
 
-import {make_blueprint} from './helpers/blueprint'
+import {make_blueprint, make_passage} from './helpers/blueprint'
 
 
 // A minimal localStorage, since these tests run in node
@@ -48,6 +48,10 @@ afterEach(() => {
 const printable = make_blueprint({service_id: 'lulu', size_id: 'a5', ink_type: 'bw',
     binding_type: 'paperback', paper_type: 'white'})
 
+// The same book with a picture beside one of its passages
+const illustrated = {...printable, content: [make_passage('a', {image: {source: 'upload',
+    url: null, path: null, hash: null, original: null}})]}
+
 
 describe('lulu_pod_package_id', () => {
 
@@ -62,6 +66,17 @@ describe('lulu_pod_package_id', () => {
 
     it('is null for a custom trim size Lulu has no SKU for', () => {
         expect(lulu_pod_package_id({...printable, size_id: ''})).toBe(null)
+    })
+
+    it('quotes standard colour on white paper when the interior has pictures', () => {
+        expect(lulu_pod_package_id(illustrated)).toBe('0583X0827.FC.STD.PB.060UW444.MXX')
+        expect(lulu_pod_package_id({...illustrated, ink_type: 'bw_premium',
+            paper_type: 'cream'})).toBe('0583X0827.FC.STD.PB.060UW444.MXX')
+    })
+
+    it('keeps a colour ink the book already asked for', () => {
+        expect(lulu_pod_package_id({...illustrated, ink_type: 'color_premium'}))
+            .toBe('0583X0827.FC.PRE.PB.060UW444.MXX')
     })
 })
 
@@ -101,6 +116,10 @@ describe('lulu_print_spec', () => {
         expect(dear.cheaper_binding).toBeTruthy()
         // Perfect binding is already the cheapest of the ones a 200-page book can use
         expect(lulu_print_spec(printable, 200)!.cheaper_binding).toBe(null)
+    })
+
+    it('names the colour ink a book with pictures is quoted in', () => {
+        expect(lulu_print_spec(illustrated, 200)!.ink).toMatch(/colou?r/i)
     })
 
     it('works before a page count is known', () => {
