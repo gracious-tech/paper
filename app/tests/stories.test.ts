@@ -5,7 +5,7 @@
 import {describe, it, expect, afterEach, beforeEach, vi} from 'vitest'
 
 import {content, reset_content, set_books, set_translations} from './stubs/content'
-import {fetch_stories, fetch_image_credits, fetch_section_images, collection_image,
+import {fetch_stories, fetch_image_credits, fetch_section_images, fetch_collection_image,
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
     story_cover_image, story_reference_label, story_subtitle, story_to_slides, illustration_styles,
     illustrated_book_content, illustrated_cover_image, design_collections,
@@ -474,9 +474,9 @@ describe('license_display_name', () => {
 })
 
 
-describe('fetch_image_credits / collection_image', () => {
+describe('fetch_image_credits / fetch_collection_image', () => {
 
-    it('builds each collection\'s credit from the manifest, and finds it by image URL', async () => {
+    it('builds each collection\'s credit from the manifest, and credits its images', async () => {
         const fetch = vi.fn(async () => manifest_response({
             sweetpub: {license: 'cc-by-sa', attribution: 'Sweet Publishing', title: 'x'},
         }))
@@ -484,16 +484,16 @@ describe('fetch_image_credits / collection_image', () => {
         const credit = {collection: 'sweetpub', attribution: 'Sweet Publishing',
             license: 'cc-by-sa', license_name: 'CC BY-SA'}
         expect(await fetch_image_credits()).toEqual({sweetpub: credit})
-        // Whichever variant is given, the image comes back as its full and preview copies
-        expect(await collection_image(`${image_endpoint}sweetpub/gen_1:1/thumb.avif`)).toEqual({
-            url: `${image_endpoint}sweetpub/gen_1:1/full.jpg`,
-            preview_url: `${image_endpoint}sweetpub/gen_1:1/decent.jpg`, credit})
-        // A collection the manifest doesn't know has no credit; anywhere else isn't the collection
-        expect(await collection_image(`${image_endpoint}other/x/decent.jpg`)).toEqual({
-            url: `${image_endpoint}other/x/full.jpg`,
-            preview_url: `${image_endpoint}other/x/decent.jpg`})
-        expect(await collection_image('https://example.org/sweetpub/x.jpg')).toBe(null)
-        expect(await collection_image(`${image_endpoint}stories.json`)).toBe(null)
+        // The image comes as its full and preview copies, credited
+        expect(await fetch_collection_image({collection: 'sweetpub', image_id: 'gen_1:1'}))
+            .toEqual({source: 'url', url: `${image_endpoint}sweetpub/gen_1:1/full.jpg`,
+                preview_url: `${image_endpoint}sweetpub/gen_1:1/decent.jpg`, path: null,
+                hash: null, original: null, credit})
+        // A collection the manifest doesn't know has no credit
+        expect(await fetch_collection_image({collection: 'other', image_id: 'x'})).toEqual({
+            source: 'url', url: `${image_endpoint}other/x/full.jpg`,
+            preview_url: `${image_endpoint}other/x/decent.jpg`, path: null, hash: null,
+            original: null})
         expect(fetch).toHaveBeenCalledTimes(1)
         expect(fetch).toHaveBeenCalledWith(`${image_endpoint}manifest.json`)
     })

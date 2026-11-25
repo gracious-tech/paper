@@ -1221,13 +1221,17 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   the picture in use so those come first) and from the cover editor. Only a choice's collection
   and image ids are believed (`read_chooser_choice()`, which refuses ids that could leave their
   place in a URL): every URL and credit is built here from `image_endpoint` and the manifest,
-  so the chooser can't point a design anywhere else. The cover widget offers it through
-  `InitMessage.bg_browse_label`: the widget asks (`bg_browse_requested`), the app opens the
-  chooser over it, and answers once with the full-size JPEG's bytes or null
-  (`bg_browse_resolved`). Those bytes come back like any upload, so `handle_finished()` keeps a
-  map of every background it handed over by hash (`known_bgs`: the stored one and anything
-  browsed) and stores a recognised one as what it is — a browsed picture as a credited `url`
-  background, not a fresh upload that would lose its credit
+  so the chooser can't point a design anywhere else. The cover widget embeds the chooser itself,
+  as the "Bible" tab of its background picker (which it always has; standalone it fetches the
+  images itself). The app sends `InitMessage.bg_collection` (our chooser's URL, the design's
+  passage and the cover's collection image), which has the widget ask the app for each image
+  clicked there: `bg_collection_selected` with the chooser's ids, which `collection_image_ids()`
+  checks before the app answers with the full-size JPEG's bytes or null
+  (`bg_collection_resolved`); the picker stays open so the user can try one after another.
+  Those bytes come back like any upload, so `handle_finished()` keeps a map of every background
+  it handed over by hash (`known_bgs`: the stored one and every collection image sent) and
+  stores a recognised one as what it is — a collection picture as a credited `url` background,
+  not a fresh upload that would lose its credit
 - **Background suggestions are resolved lazily, and only from what was offered.** InitMessage
   carries `bg_suggestions` (thumbnail urls for backgrounds the user's *other* designs use);
   when one is picked the widget asks for the bytes by echoing back the id, and the app answers

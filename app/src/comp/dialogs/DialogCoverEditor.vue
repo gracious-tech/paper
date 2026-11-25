@@ -52,6 +52,9 @@ import {request_reconcile} from '@/services/design_assets'
 import {cover_bg_suggestions} from '@/services/asset_suggestions'
 import {report_error} from '@/services/errors'
 import {ensure_page_estimate} from '@/services/page_estimate'
+import {collection_cover_image, collection_image_id, fetch_image_credits} from '@/services/stories'
+import {IMAGE_CHOOSER_URL, collection_image_ids, design_reference, image_chooser_config}
+    from '@/services/image_chooser'
 import {ensure_server_estimate} from '@/services/server_preview'
 import {compiles_on_server} from '@/services/compile_mode'
 import {content} from '@/services/content'
@@ -59,9 +62,9 @@ import {cover_form_for_render, get_cover_title, get_cover_title_from_form,
     is_known_builtin_background, cover_typst_substitutions} from 'paper-bible-typst'
 
 import type {EmbedFormState} from 'bookcover-core'
-import type {InitMessage, HostMessage, WidgetMessage} from 'bookcover-web'
+import type {BgCollection, InitMessage, HostMessage, WidgetMessage} from 'bookcover-web'
 import type {CoverBgSuggestion} from '@/services/asset_suggestions'
-import type {CoverConfig} from '@/services/types'
+import type {CoverBgImage, CoverConfig} from '@/services/types'
 
 
 const {t, locale} = useI18n()
@@ -107,11 +110,12 @@ const READY_TIMEOUT_MS = 30 * 1000
 // Whether the widget's 'finished' result is being stored (closing the overlay once it is)
 const saving = ref(false)
 
-// Content hash of the bg image bytes last sent to the widget via send_init(), so
-// handle_finished() can tell an unchanged upload (echoed back byte-for-byte) from a genuinely
-// new one, and skip re-uploading identical bytes under a fresh Storage path. Only uploads have
-// bytes to track — a builtin travels as its id alone (bg_image_builtin)
-let sent_bg_hash:string|null = null
+// The backgrounds this app has handed the widget as bytes, by content hash: the stored one sent
+// with the init, and any picked from the image collection since. The widget returns bytes
+// unchanged, so handle_finished() can recognise them and store what they are (an upload kept at
+// its path rather than re-uploaded, a collection image kept as a credited reference) instead of
+// uploading them as new. Only bytes need tracking — a builtin travels as its id alone
+let known_bgs = new Map<string, CoverBgImage>()
 
 // The background suggestions sent with the last init, keyed by the id the widget echoes back
 // when the user picks one. Resolution is answered from this snapshot rather than the live
@@ -168,15 +172,15 @@ const post_init = async (frame_window:Window):Promise<void> => {
     // collection image the user leaves alone stays a reference (and keeps its credit)
     let bg_image:File|null = null
     let bg_image_builtin:string|null = null
-    sent_bg_hash = null
+    known_bgs = new Map()
     if (cover?.bg_image?.kind === 'builtin'){
         bg_image_builtin = cover.bg_image.id
     } else if (cover?.bg_image){
         const image = await load_cover_bg(cover, 'final')
         if (image){
             bg_image = new File([image.data as BlobPart], 'background', {type: image.type})
-            sent_bg_hash = cover.bg_image.kind === 'custom' ? cover.bg_image.hash
-                : await hash_bytes(image.data)
+            known_bgs.set(cover.bg_image.kind === 'custom' ? cover.bg_image.hash
+                : await hash_bytes(image.data), cover.bg_image)
         }
     }
 
@@ -198,6 +202,8 @@ const post_init = async (frame_window:Window):Promise<void> => {
         finished_mode: true,
         hide_size_section: true,
         bg_suggestions: suggestions.map(({path, url, label}) => ({id: path, url, label})),
+        // Where the widget's "Bible" tab starts, and that this app supplies its images
+        bg_collection: collection_chooser_config(),
         // Our UI locale, a browser tag the widget matches against its own catalogs the way it
         // would the browser's (English for one it lacks)
         locale: locale.value,
@@ -281,6 +287,51 @@ const handle_bg_suggestion = async (id:string):Promise<void> => {
 }
 
 
+// Settings for the widget's "Bible" tab (see BgCollection): our chooser (a local one in
+// development), searching the design's passage, with the stored cover's collection image
+// highlighted. Sending them also has the widget ask this app for each image clicked there, so a
+// chosen one keeps its credit (see handle_bg_collection)
+const collection_chooser_config = ():BgCollection => {
+    const stored = blue.cover?.bg_image
+    const config = image_chooser_config(design_reference(blue.content),
+        stored?.kind === 'url' ? collection_image_id(stored.url) : null)
+    return {url: IMAGE_CHOOSER_URL,
+        ...(config.passage ? {passage: config.passage} : {}), current: config.current ?? null}
+}
+
+
+// Hand the widget an image the user clicked in its "Bible" tab, remembering its bytes' hash
+// so that when the widget returns them they're stored as this credited collection image (see
+// known_bgs). The ids come from the chooser through the widget, so they're checked before any
+// URL is built from them. The full-size copy is sent, as the widget would export it in print.
+// Every request is answered, null when it failed (the widget then leaves the background alone)
+const handle_bg_collection = async (collection_id:unknown, image_id:unknown):Promise<void> => {
+    const frame_window = frame.value?.contentWindow
+    if (!frame_window || typeof collection_id !== 'string' || typeof image_id !== 'string'){
+        return
+    }
+    let bg_image:File|null = null
+    const choice = collection_image_ids(collection_id, image_id)
+    if (choice){
+        try {
+            const bg = collection_cover_image(choice.collection, choice.image_id,
+                await fetch_image_credits())
+            const image = await load_cover_bg({bg_image: bg} as CoverConfig, 'final')
+            if (!image){
+                throw new Error('Collection image had no bytes')
+            }
+            known_bgs.set(await hash_bytes(image.data), bg)
+            bg_image = new File([image.data as BlobPart], `${choice.image_id}.jpg`,
+                {type: image.type})
+        } catch (error){
+            report_error('silent', error, {context: {stage: 'cover_bg_collection'}})
+        }
+    }
+    const message:HostMessage = {type: 'bg_collection_resolved', collection_id, image_id, bg_image}
+    frame_window.postMessage(message, COVER_EDITOR_ORIGIN)
+}
+
+
 // Persist the widget's final state onto the design: merge any widget-uploaded fonts into the
 // user's library, upload the bg image if its content changed, then store the cover config on
 // the blueprint (designs.ts autosaves it and bumps save_token like any other edit)
@@ -321,8 +372,11 @@ const handle_finished = async (
         } else if (message.bg_image){
             const bytes = new Uint8Array(await message.bg_image.arrayBuffer())
             const hash = await hash_bytes(bytes)
-            if (hash === sent_bg_hash && blue.cover?.bg_image){
-                bg_image = blue.cover.bg_image
+            const known = known_bgs.get(hash)
+            if (known){
+                bg_image = known
+                replaced_asset = known !== blue.cover?.bg_image
+                    && blue.cover?.bg_image?.kind === 'custom'
             } else {
                 const {path, hash: new_hash} = await upload_cover_bg(
                     current_design_id.value!, bytes, message.bg_image.type)
@@ -394,6 +448,8 @@ const on_message = (event:MessageEvent) => {
         void handle_finished(message)
     } else if (message.type === 'bg_suggestion_selected'){
         void handle_bg_suggestion(message.id)
+    } else if (message.type === 'bg_collection_selected'){
+        void handle_bg_collection(message.collection_id, message.image_id)
     } else if (message.type === 'error'){
         report_widget_error(message)
     }

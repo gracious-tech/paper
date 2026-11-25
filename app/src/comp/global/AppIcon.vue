@@ -53,6 +53,7 @@ import zoom_in from '@material-symbols/svg-400/outlined/zoom_in.svg?component'
 import fit_width from '@material-symbols/svg-400/outlined/fit_width.svg?component'
 import install_mobile from '@material-symbols/svg-400/outlined/install_mobile.svg?component'
 import install_desktop from '@material-symbols/svg-400/outlined/install_desktop.svg?component'
+import photo_library from '@material-symbols/svg-400/outlined/photo_library.svg?component'
 
 import planner_banner from '@/assets/planner_banner.svg?component'
 import donate from '@/assets/icons/donate.svg?component'
@@ -75,7 +76,7 @@ const icons = {
     straighten,
     menu_book, description, print, refresh, warning, check, check_circle, cancel, search, edit, help, mail,
     payments, google, no_accounts, translate, zoom_in, fit_width, install_mobile,
-    install_desktop,
+    install_desktop, photo_library,
 } as Record<string, FunctionalComponent>
 
 

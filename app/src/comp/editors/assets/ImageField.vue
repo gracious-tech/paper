@@ -1,35 +1,40 @@
 <template lang='pug'>
 
-//- Passage image field: choose an external URL or upload an image, shown as a thumbnail with a
-//- clear button once set — mirrors IconField.vue's compact trigger+thumbnail pattern
-div.image-field
+//- Passage image field: upload an image, pick one from the image collection, or take the
+//- collection's suggestion for the passage, shown as a thumbnail with a clear button once set —
+//- mirrors IconField.vue's compact trigger+thumbnail pattern. The label sits beside the buttons,
+//- or above them while a suggestion is offered, so the suggestion fits in their row
+div.image-field(:class='{stacked: !image && suggestion}')
     label.image-label {{$t("common.image")}}
     div.image-body
         div.image-row
             template(v-if='image')
                 img.thumb(:src='image.preview_url ?? image.url ?? ""' alt='')
-                span(class='text-body-small text-medium-emphasis') {{ status_text }}
+                span(v-if='status_text' class='text-body-small text-medium-emphasis') {{ status_text }}
+                //- Swap for another picture from the collection, starting from this one
+                button.pick-btn(type='button' @click='chooser_open = true')
+                    AppIcon(name='photo_library')
+                    span {{$t("editor.image.bible_images")}}
                 v-btn(icon variant='text' size='small' :aria-label='$t("editor.image.remove")'
                     @click='clear')
                     AppIcon(name='close')
             template(v-else)
-                v-btn-toggle(v-model='mode' mandatory density='compact' variant='outlined')
-                    v-btn(value='upload' size='small') {{$t("common.upload")}}
-                    v-btn(value='url' size='small') {{$t("editor.image.url")}}
-                label.pick-btn(v-if='mode === "upload"' :class='{uploading}')
+                label.pick-btn(:class='{uploading}')
                     AppIcon(name='upload')
-                    span {{ uploading ? $t("editor.image.uploading") : $t("editor.image.choose_file") }}
+                    span {{ uploading ? $t("editor.image.uploading") : $t("common.upload") }}
                     input(type='file' accept='image/jpeg,image/png,image/webp' class='d-none'
                         :disabled='uploading' @change='on_file_select')
-                v-text-field(v-else-if='mode === "url"' v-model='url_input'
-                    :label='$t("editor.image.url_label")' hide-details density='compact'
-                    @keyup.enter='apply_url' @blur='apply_url')
-        //- The image collection's picture for this passage, offered only when there is one
-        div.image-row.suggest-row(v-if='!image && suggestion')
-            button.pick-btn.suggest-btn(type='button' @click='use_suggestion')
-                img.suggest-thumb(:src='suggestion.thumb' alt='')
-                span {{$t("editor.image.suggested")}}
+                //- Browse the image collection, starting from the passage's pictures
+                button.pick-btn(type='button' @click='chooser_open = true')
+                    AppIcon(name='photo_library')
+                    span {{$t("editor.image.bible_images")}}
+                //- The image collection's picture for this passage, offered only when there is one
+                button.pick-btn.suggest-btn(v-if='suggestion' type='button' @click='use_suggestion')
+                    img.suggest-thumb(:src='suggestion.thumb' alt='')
+                    span {{$t("editor.image.suggested")}}
         p(v-if='error' class='hint text-error') {{ error }}
+    DialogImageChooser(v-model='chooser_open' :reference='reference' :current='current_choice'
+        :busy='choosing' @choose='use_chosen')
 
 </template>
 
@@ -43,12 +48,14 @@ import {blue} from '@/services/state'
 import {upload_passage_image} from '@/services/content_images'
 import {current_design_id} from '@/services/designs'
 import {request_reconcile} from '@/services/design_assets'
-import {collection_image, fetch_suggested_image} from '@/services/stories'
+import {collection_image_id, fetch_collection_image, fetch_suggested_image}
+    from '@/services/stories'
 import {report_error} from '@/services/errors'
 import AppIcon from '@/comp/global/AppIcon.vue'
+import DialogImageChooser from '@/comp/dialogs/DialogImageChooser.vue'
 
 import type {ContentPassageImage} from '@/services/types'
-import type {SectionReference, SuggestedImage} from '@/services/stories'
+import type {CollectionImageId, SectionReference, SuggestedImage} from '@/services/stories'
 
 
 // Two-way binding: the chosen image config (null = none)
@@ -65,9 +72,16 @@ const {t} = useI18n()
 // overtaken by a newer one is dropped, and a failure just offers nothing
 const suggestion = ref<SuggestedImage|null>(null)
 let suggestion_request = 0
-watch(() => props.reference && {...props.reference}, async reference => {
+// Watched by value, since a parent may build the reference afresh on every render
+const reference_key = computed(() => {
+    const reference = props.reference
+    return reference?.book ? [reference.book, reference.start_chapter, reference.start_verse,
+        reference.end_chapter, reference.end_verse].join(' ') : null
+})
+watch(reference_key, async () => {
     const request = ++suggestion_request
     suggestion.value = null
+    const reference = props.reference
     if (!reference?.book){
         return
     }
@@ -79,7 +93,7 @@ watch(() => props.reference && {...props.reference}, async reference => {
     } catch (err){
         report_error('silent', err, {context: {stage: 'image_suggestion'}})
     }
-}, {immediate: true, deep: true})
+}, {immediate: true})
 
 
 // Use the suggested picture as the image
@@ -90,17 +104,48 @@ function use_suggestion():void {
 }
 
 
-// Source picker (only shown while no image is set yet)
-const mode = ref<'upload'|'url'>(image.value?.source ?? 'upload')
-const url_input = ref(image.value?.source === 'url' ? (image.value.url ?? '') : '')
 const uploading = ref(false)
 const error = ref('')
 
 
-// Short label under the thumbnail, so it's clear where the current image came from
+// Short label beside the thumbnail, so it's clear where the current image came from: the
+// collection's name for one of its pictures (the only images given by URL)
 const status_text = computed(() => {
-    return image.value?.source === 'url' ? t("editor.image.from_url") : t("editor.image.uploaded")
+    if (image.value?.credit){
+        return image.value.credit.attribution
+    }
+    return image.value?.source === 'upload' ? t("editor.image.uploaded") : ''
 })
+
+
+// Whether the image collection's chooser is open, and whether a picture chosen in it is being
+// fetched
+const chooser_open = ref(false)
+const choosing = ref(false)
+
+// The collection picture in use, for the chooser to start from. A painted or torn picture's url
+// is its masked copy, so it's read from the original
+const current_choice = computed(() =>
+    collection_image_id(image.value?.original?.url ?? image.value?.url))
+
+
+// Use the picture chosen in the chooser, credited, closing it once it's set
+async function use_chosen(choice:CollectionImageId):Promise<void> {
+    choosing.value = true
+    try {
+        const previous = image.value?.path ?? null
+        image.value = await fetch_collection_image(choice)
+        error.value = ''
+        release_previous(previous)
+        chooser_open.value = false
+    } catch (err){
+        report_error('silent', err, {context: {stage: 'image_chooser'}})
+        error.value = t("editor.image.collection_failed")
+        chooser_open.value = false
+    } finally {
+        choosing.value = false
+    }
+}
 
 
 // Read the chosen file and upload it, replacing the model with the resulting image config
@@ -137,40 +182,10 @@ function release_previous(previous:string|null):void {
 }
 
 
-// Commit the typed URL as the image config (empty = no image). A URL into the image collection
-// is upgraded once that's known (see use_collection_copies)
-function apply_url():void {
-    const url = url_input.value.trim()
-    const previous = image.value?.path ?? null
-    image.value = url ? {source: 'url', url, path: null, hash: null, original: null} : null
-    release_previous(previous)
-    if (url){
-        void use_collection_copies(url)
-    }
-}
-
-
-// Point an image at this URL's collection copies (the full-size one for the book, the smaller
-// one for previews) with the collection's credit, whichever variant was pasted, unless it was
-// replaced meanwhile
-async function use_collection_copies(url:string):Promise<void> {
-    try {
-        const found = await collection_image(url)
-        if (found && image.value?.source === 'url' && image.value.url === url){
-            image.value = {...image.value, ...found}
-        }
-    } catch (err){
-        report_error('silent', err, {context: {stage: 'image_credit'}})
-    }
-}
-
-
-// Clear the current image and reset back to the picker
+// Clear the current image, back to the source buttons
 function clear():void {
     const previous = image.value?.path ?? null
     image.value = null
-    url_input.value = ''
-    mode.value = 'upload'
     release_previous(previous)
 }
 
@@ -185,6 +200,14 @@ function clear():void {
     gap: 12px
     margin: 6px 0
 
+    &.stacked
+        flex-direction: column
+        align-items: flex-start
+        gap: 6px
+
+        .image-body
+            width: 100%
+
     .image-label
         flex-shrink: 0
         font-size: 0.75rem
@@ -195,6 +218,7 @@ function clear():void {
 
     .image-row
         display: flex
+        flex-wrap: wrap
         align-items: center
         gap: 8px
 
@@ -203,9 +227,6 @@ function clear():void {
             height: 40px
             object-fit: cover
             border-radius: 4px
-
-        &.suggest-row
-            margin-top: 8px
 
     .pick-btn
         display: flex

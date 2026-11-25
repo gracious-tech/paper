@@ -346,22 +346,28 @@ export async function fetch_suggested_image(ref:SectionReference,
 }
 
 
-// An image URL as the collection image it names (`{endpoint}{collection}/{image id}/<any
-// variant>`): its full-size copy for builds, its smaller one for previews, and its collection's
-// credit. null for a URL from anywhere else, which is used as given with no known credit
-export async function collection_image(url:string)
-        :Promise<{url:string, preview_url:string, credit?:ImageCredit}|null> {
-    if (!url.startsWith(image_endpoint)){
+// One image of the collection, by its collection id and image id
+export interface CollectionImageId {
+    collection:string
+    image_id:string
+}
+
+
+// The collection image a URL names (`{endpoint}{collection}/{image id}/<any variant>`), or null
+// for a URL from anywhere else
+export function collection_image_id(url:string|null|undefined):CollectionImageId|null {
+    if (!url?.startsWith(image_endpoint)){
         return null
     }
     const [collection, image_id] = url.slice(image_endpoint.length).split('/')
-    if (!collection || !image_id){
-        return null
-    }
-    const credit = (await fetch_image_credits())[collection]
-    return {url: collection_file_url(collection, image_id, 'full.jpg'),
-        preview_url: collection_file_url(collection, image_id, 'decent.jpg'),
-        ...(credit ? {credit} : {})}
+    return collection && image_id ? {collection, image_id} : null
+}
+
+
+// A collection image as a content item's image, credited (see collection_image_ref)
+export async function fetch_collection_image(id:CollectionImageId):Promise<ContentPassageImage> {
+    const credit = (await fetch_image_credits())[id.collection]
+    return collection_image_ref(id.collection, id.image_id, credit)
 }
 
 

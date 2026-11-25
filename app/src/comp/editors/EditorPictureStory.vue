@@ -40,7 +40,8 @@ v-card-text(class='flex-grow-1 d-flex flex-column overflow-y-auto')
                 PassageField(v-if='slide.mode === "passage"' :passage='slide_ref(slide)'
                     @update:passage='val => set_slide_ref(slide, val)' density='compact' variant='plain')
                 app-prose(v-else v-model='slide.doc')
-                ImageField(v-model:image='slide.image')
+                ImageField(v-model:image='slide.image'
+                    :reference='slide.mode === "passage" ? slide_ref(slide) : null')
 
     div
         v-btn(@click='add_slide' variant='outlined' size='small') {{$t("editor.story.add_slide")}}
