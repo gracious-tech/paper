@@ -16,7 +16,7 @@ import {collection, doc, addDoc, getDoc, setDoc, updateDoc, runTransaction, serv
 import type {DocumentReference} from 'firebase/firestore'
 import {ref as storage_ref, uploadBytes, getDownloadURL} from 'firebase/storage'
 import {SCHEMA_VERSION, PDF_LIFETIME_MS, LARGE_PDF_BYTES, LARGE_PDF_LIFETIME_MS,
-    COMPILE_STATS_LIFETIME_MS, content_images} from 'paper-bible-typst'
+    COMPILE_STATS_LIFETIME_MS, content_images, cover_bound_in} from 'paper-bible-typst'
 import {RENDER_VERSION} from 'bookcover-core'
 
 import {firestore, firebase_storage} from '@/services/firebase'
@@ -25,6 +25,7 @@ import {user} from '@/services/auth'
 import {design_display_name, current_design_id, gen_name_auto} from '@/services/designs'
 import {bible_content} from '@/services/content'
 import {typst_generator} from '@/services/typst'
+import type {CompiledPdf, TypstWorkerClient} from '@/services/typst'
 import {is_mobile_now} from '@/services/display'
 import {plan_version_fonts, fonts_for_blueprint, load_font_from_meta}
     from '@/services/custom_fonts'
@@ -322,6 +323,23 @@ async function render_cover_here(id:string, blueprint:Blueprint, pages:number,
 }
 
 
+async function bind_cover_here(id:string, blueprint:Blueprint, interior:CompiledPdf,
+        fonts:CustomFont[], generator:TypstWorkerClient):Promise<CompiledPdf>{
+    // Render a version's cover in this browser and bind it into its interior, for a service that
+    // takes the cover inside the interior (see cover_bound_in). Unlike render_cover_here a
+    // failure throws: doc.pdf can't be published without its cover, so the caller hands the
+    // whole version to the server instead
+
+    // A phone may not hold the cover's compiler beside the book's (see render_cover_here)
+    if (is_mobile_now()){
+        generator.release_memory()
+    }
+    const cover = await render_cover_pdf(blueprint, interior.pages, 'final', fonts,
+        `https://paper.bible/v/${id}`)
+    return await generator.bind_cover(interior.bytes, cover)
+}
+
+
 // The doc fields that record a cover handed to the server. compile_started is restamped so the
 // handover is timed from now (see cover_stuck), not from the interior compile before it
 function cover_status_fields(status:'available'|'pending'):Record<string, unknown>{
@@ -493,26 +511,36 @@ export async function compile_and_upload(job:VersionCompileJob,
             // Compile in the worker with exactly this version's fonts. The worker counts the
             // pages for the history badge as it goes, so the PDF is never parsed a second time
             // on this thread
-            const {bytes, pages} = await generator.compile_pdf(request, on_progress, false, fonts)
+            const interior = await generator.compile_pdf(request, on_progress, false, fonts)
             const interior_ms = performance.now() - interior_start
 
             // Record the successful in-browser compile for offline performance analysis
             void record_compile_stat({
-                version_id: id, design_id, engine: 'browser', interior_ms, pages, ok: true,
-                estimated_pages: page_estimate, gutter_auto: blueprint.margin_gutter_auto,
-                pdf_bytes: bytes.length, image_count: content_images(blueprint).length})
+                version_id: id, design_id, engine: 'browser', interior_ms,
+                pages: interior.pages, ok: true, estimated_pages: page_estimate,
+                gutter_auto: blueprint.margin_gutter_auto, pdf_bytes: interior.bytes.length,
+                image_count: content_images(blueprint).length})
             interior_start = null
+
+            // A service that takes the cover inside the interior gets it bound into doc.pdf
+            // before it's published (see bind_cover_here)
+            let compiled = interior
+            if (cover_bound_in(blueprint)){
+                on_progress({stage: 'cover'})
+                compiled = await bind_cover_here(id, blueprint, interior, fonts, generator)
+            }
+            const {bytes, pages} = compiled
 
             // Publish the PDF, then mark the version available
             await upload_pdf(id, 'doc', bytes)
 
-            // Render + publish the cover as its own separate PDF (a wraparound cover is a
+            // Render + publish any other cover as its own separate PDF (a wraparound cover is a
             // different page size and print services take it as its own file). Rendered after
             // the interior deliberately — its spine width derives from the actual page count
             // just compiled. A cover failure doesn't hold up the interior: the version is
             // published with its cover 'pending', which the server then renders
             let cover:'available'|'pending'|null = null
-            if (blueprint.cover){
+            if (blueprint.cover && !cover_bound_in(blueprint)){
                 on_progress({stage: 'cover'})
                 cover = await render_cover_here(id, blueprint, pages, async () => fonts,
                     'cover_render')
@@ -643,8 +671,10 @@ export async function regenerate_cover(version:Version):Promise<void>{
     // Re-render just the cover for a version whose interior succeeded but whose cover failed.
     // Far cheaper than regenerate_version (no interior recompile) and it sidesteps the
     // create-once doc.pdf a full recompile would 403 on — only the absent cover.pdf is produced.
-    // Tried in this browser first, then handed to the server like a fresh build's cover
-    if (!version.blueprint.cover || version.status !== 'available'){
+    // Tried in this browser first, then handed to the server like a fresh build's cover. A cover
+    // bound into doc.pdf has no file of its own to redo
+    if (!version.blueprint.cover || cover_bound_in(version.blueprint)
+            || version.status !== 'available'){
         return
     }
     // The cover's copyright blurb is generated from each translation's licence metadata
@@ -704,9 +734,10 @@ async function adopt_pending_pdf(version:Version):Promise<boolean>{
     // The cover PDF is uploaded after the interior, so it can be missing even when doc.pdf isn't
     // — render + upload just the cover in that case (cover.pdf is also create-once, but absent).
     // A cover failure here doesn't hold up the interior, same as the main compile path: adopt
-    // the interior and hand the cover to the server
+    // the interior and hand the cover to the server. A cover bound into doc.pdf is already in it
+    // (the interior is only uploaded once bound)
     let cover:'available'|'pending'|null = null
-    if (version.blueprint.cover){
+    if (version.blueprint.cover && !cover_bound_in(version.blueprint)){
         let cover_missing = false
         try {
             await getDownloadURL(

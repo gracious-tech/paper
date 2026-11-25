@@ -179,6 +179,20 @@ function service_dimensions(blue:Blueprint, page_count:number)
 }
 
 
+// Whether the chosen printing service takes the cover as the interior's outer pages (front,
+// blank, content, blank, back: printing-services' interior_includes_cover) rather than as a file
+// of its own. Such a document always bleeds (see resolve_interior_bleed) and is padded to whole
+// folded sheets (see pad_multiple), whether or not it has a cover to bind in
+export function cover_in_interior(blue:Blueprint):boolean {
+    if (blue.booklet || blue.service_id === 'home' || blue.service_id === 'custom'
+            || blue.service_id === '') {
+        return false
+    }
+    const service = get_service(blue.service_id as Parameters<typeof get_service>[0])
+    return !!service?.raw.interior_includes_cover
+}
+
+
 // The binding gutter (extra inner-margin space that's swallowed by the spine) for the
 // blueprint's chosen printing service, size and binding, as calculated by printing-services —
 // returned in the blueprint's own margin unit. Returns 0 when there's no service to ask
@@ -203,11 +217,14 @@ function has_content_image(blue:Blueprint):boolean {
 // cover), but only when there's something to bleed, i.e. borderless images. Without any, a
 // trim-size interior is what every service expects, and KDP would otherwise need its bleed option
 // chosen at upload for nothing. `inside` is whether the spine edge bleeds too (KDP bleeds only
-// the outer three). A booklet is never bled, as its pages are imposed onto folded sheets
+// the outer three). A booklet is never bled, as its pages are imposed onto folded sheets. A
+// service that binds the cover in always bleeds, as every page must match the bled cover's size
 export function resolve_interior_bleed(blue:Blueprint, page_count:number)
         :{bleed:number, inside:boolean} {
     const none = {bleed: 0, inside: true}
-    if (blue.image_style !== 'borderless' || !has_content_image(blue)) {
+    const needs_bleed = cover_in_interior(blue)
+        || (blue.image_style === 'borderless' && has_content_image(blue))
+    if (!needs_bleed) {
         return none
     }
 

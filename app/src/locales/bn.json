@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "প্রচ্ছদের ফিনিশ বেছে নেওয়া",
   "dialog.how_to_print.generic_finish_p": "গ্লসি ফিনিশ উজ্জ্বল দেখায়; ম্যাট ফিনিশ কোমল ও বেশি রুচিশীল দেখায়। দুটোর দাম সাধারণত একই।",
   "dialog.how_to_print.generic_intro": "ভেতরের পৃষ্ঠা ও প্রচ্ছদের PDF ফাইলগুলো আপনার মুদ্রণ সেবাদাতার কাছে পাঠান।",
+  "dialog.how_to_print.generic_intro_bound": "PDF ফাইলটি আপনার মুদ্রণ সেবাদাতার কাছে পাঠান। এতে প্রচ্ছদ আগে থেকেই আছে।",
   "dialog.how_to_print.generic_paper_h": "কাগজ বেছে নেওয়া",
   "dialog.how_to_print.generic_paper_p": "মোটা কাগজ বেশি উন্নতমানের মনে হয়, তবে বইকে ভারী করে ও খরচ বাড়ায়। ক্রিম রঙের কাগজে লেখা পড়তে বেশি আরামদায়ক লাগে; সাদা কাগজ বেশি ঝকঝকে দেখায় এবং ছবির জন্য বেশি উপযুক্ত।",
   "dialog.how_to_print.generic_proof_h": "প্রথমে একটি কপি অর্ডার করুন",

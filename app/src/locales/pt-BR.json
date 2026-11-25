@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Escolha do acabamento da capa",
   "dialog.how_to_print.generic_finish_p": "Acabamentos brilhantes têm cores vibrantes; acabamentos foscos parecem mais suaves e elegantes. Normalmente ambos custam o mesmo.",
   "dialog.how_to_print.generic_intro": "Envie os PDFs do miolo e da capa ao seu serviço de impressão.",
+  "dialog.how_to_print.generic_intro_bound": "Envie o PDF ao seu serviço de impressão. Ele já inclui a capa.",
   "dialog.how_to_print.generic_paper_h": "Escolha do papel",
   "dialog.how_to_print.generic_paper_p": "Papel mais grosso transmite mais qualidade, mas aumenta o volume e o custo. Papel creme é mais agradável para a leitura de texto; papel branco tem aparência mais nítida e combina melhor com imagens.",
   "dialog.how_to_print.generic_proof_h": "Peça um exemplar primeiro",

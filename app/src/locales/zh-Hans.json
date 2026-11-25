@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "选择封面覆膜",
   "dialog.how_to_print.generic_finish_p": "亮膜色彩鲜艳；哑膜质感更柔和、更典雅。两者价格通常相同。",
   "dialog.how_to_print.generic_intro": "将内页 PDF 和封面 PDF 发送给您的印刷服务商。",
+  "dialog.how_to_print.generic_intro_bound": "将 PDF 发送给您的印刷服务商。其中已包含封面。",
   "dialog.how_to_print.generic_paper_h": "选择纸张",
   "dialog.how_to_print.generic_paper_p": "较厚的纸张手感更高档，但会增加厚度和成本。米黄色纸张用于文字阅读感觉更温暖；白色纸张看起来更清爽，也更适合图片。",
   "dialog.how_to_print.generic_proof_h": "先订购一本",

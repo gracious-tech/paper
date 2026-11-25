@@ -69,6 +69,16 @@ describe('generate_pdf', () => {
         expect(await page_count(bytes)).toBe(1)
     })
 
+    it('pads a sheet-bound book to a multiple of 4 for print, and only to even on screen',
+            async () => {
+        const request = make_request({arrangement: 'book', sheet_bound: true,
+            content: [make_passage(), make_passage(), make_passage(), make_passage(),
+                make_passage()]})
+        expect(await page_count(await generate_pdf(request, fake_compile))).toBe(8)
+        expect(await page_count(await generate_pdf(request, fake_compile, undefined, true)))
+            .toBe(6)
+    })
+
     it('does not pad a title page when titlepage_always is unset', async () => {
         // No forcing at all (the default) — a lone title is just its own 1-page content, no
         // "other side blank" padding either before or after
@@ -211,6 +221,16 @@ describe('last_item_at_end', () => {
         })
         const heights = await page_heights(
             await generate_pdf(request, marking_compile(), undefined, true))
+        expect(heights).toEqual([200, 200, 200, PINNED_HEIGHT])
+    })
+
+    it('lands the pinned text page at the end of a sheet-bound book\'s padding', async () => {
+        // 2 passage pages + the text page = 3, padded to 4 for print with the blank before it
+        const request = make_request({
+            arrangement: 'book', last_item_at_end: true, sheet_bound: true,
+            content: [make_passage(), make_passage(), pinned_text()],
+        })
+        const heights = await page_heights(await generate_pdf(request, marking_compile()))
         expect(heights).toEqual([200, 200, 200, PINNED_HEIGHT])
     })
 

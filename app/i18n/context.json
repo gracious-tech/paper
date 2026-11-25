@@ -14,6 +14,7 @@
   "common.us_letter": "The North American paper size (8.5 × 11 in), offered beside A4.",
   "dialog.account.delete_word": "The word the user must type to confirm deleting their account; it is also inserted into dialog.account.delete_confirm as {word}. Use a single word in capitals where the script has them.",
   "dialog.fonts.get_font_step": "\"Get font\" and \"Download all\" are button names on Google Fonts' website; keep them as that site shows them.",
+  "dialog.how_to_print.generic_intro_bound": "For printing services that take the book's cover as the first and last pages of the same PDF, rather than as a file of its own.",
   "dialog.how_to_print.lulu_color_bw": "The exact name of an option on Lulu's English-only website, which the user has to find there. Keep it in English as Lulu shows it.",
   "dialog.how_to_print.lulu_color_std": "The exact name of an option on Lulu's English-only website, which the user has to find there. Keep it in English as Lulu shows it.",
   "dialog.how_to_print.lulu_finish_glossy": "The exact name of an option on Lulu's English-only website, which the user has to find there. Keep it in English as Lulu shows it.",

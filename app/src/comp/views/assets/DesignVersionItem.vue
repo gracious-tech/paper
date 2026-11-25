@@ -62,7 +62,7 @@ v-list-item(:active='!is_mobile && version.id === selected_version_id' color='pr
                 v-list-item(:href='version_pdf_link(version, "interior")' target='_blank'
                         :disabled='version.status !== "available" || expired')
                     v-list-item-title {{$t("view.version.open_interior")}}
-                v-list-item(v-if='version.blueprint.cover'
+                v-list-item(v-if='has_cover_file(version)'
                         :href='version_pdf_link(version, "cover")' target='_blank'
                         :disabled='version.status !== "available" || expired || cover_failed || version.cover_status === "pending"')
                     v-list-item-title {{$t("view.version.open_cover")}}
@@ -97,8 +97,8 @@ import {binding_page_issue} from '@/services/binding_advice'
 import {create_design_from_version, restore_version_into_design} from '@/services/designs'
 import {version_pdf_link, delete_version, cover_failed as version_cover_failed,
     cover_pending as version_cover_pending, version_expired, use_pending_clock, share_version,
-    selected_version_id, design_needs_editor, version_contact_url, version_retryable}
-    from '@/services/versions'
+    selected_version_id, design_needs_editor, version_contact_url, version_retryable,
+    has_cover_file, content_pages} from '@/services/versions'
 import {regenerate_version, regenerate_cover, retry_version}
     from '@/services/version_compile'
 import {format_relative_time, format_datetime} from '@/services/utils'
@@ -232,8 +232,9 @@ const retry_cover = async () => {
 // and if so whether it fell short or ran over. Skipped for the latest version — it already
 // gets the full alert bar in DesignVersionsList's summary just above this row
 const binding_issue = computed(() => {
-    return !props.is_latest && props.version.status === 'available' && props.version.pages !== null
-        ? binding_page_issue(props.version.blueprint, props.version.pages)
+    const pages = content_pages(props.version)
+    return !props.is_latest && props.version.status === 'available' && pages !== null
+        ? binding_page_issue(props.version.blueprint, pages)
         : null
 })
 
@@ -242,14 +243,15 @@ const binding_issue = computed(() => {
 // shown in a dismissable dialog when the warning icon is clicked. Mirrors the alert bar the
 // latest version gets in DesignVersionsList's summary
 const show_binding_detail = () => {
-    if (!binding_issue.value || props.version.pages === null){
+    const pages = content_pages(props.version)
+    if (!binding_issue.value || pages === null){
         return
     }
     const key = binding_issue.value.fewer
         ? 'view.version_list.binding_min_warning'
         : 'view.version_list.binding_max_warning'
     void alert_dialog(t(key, {name: binding_issue.value.name, limit: binding_issue.value.limit,
-        final: props.version.pages}))
+        final: pages}))
 }
 
 

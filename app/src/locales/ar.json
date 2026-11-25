@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "اختيار تشطيب الغلاف",
   "dialog.how_to_print.generic_finish_p": "يبدو التشطيب اللامع زاهيًا، بينما يبدو التشطيب المطفأ (غير اللامع) أنعم وأكثر أناقة. وعادةً ما تكون تكلفتهما واحدة.",
   "dialog.how_to_print.generic_intro": "أرسل ملفَّي PDF للصفحات الداخلية وللغلاف إلى خدمة الطباعة التي تتعامل معها.",
+  "dialog.how_to_print.generic_intro_bound": "أرسل ملف PDF إلى خدمة الطباعة التي تتعامل معها. فهو يتضمّن الغلاف بالفعل.",
   "dialog.how_to_print.generic_paper_h": "اختيار الورق",
   "dialog.how_to_print.generic_paper_p": "يمنح الورق الأسمك إحساسًا بالفخامة لكنه يزيد السماكة والتكلفة. الورق الكريمي أدفأ لقراءة النصوص، أما الورق الأبيض فيبدو أكثر وضوحًا ويناسب الصور أكثر.",
   "dialog.how_to_print.generic_proof_h": "اطلب نسخة واحدة أولًا",

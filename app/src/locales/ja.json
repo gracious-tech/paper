@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "表紙の仕上げの選び方",
   "dialog.how_to_print.generic_finish_p": "光沢仕上げは鮮やかに、マット仕上げは柔らかく上品に見えます。どちらも通常は同じ価格です。",
   "dialog.how_to_print.generic_intro": "本文と表紙のPDFを印刷サービスに送ってください。",
+  "dialog.how_to_print.generic_intro_bound": "PDFを印刷サービスに送ってください。表紙はすでに含まれています。",
   "dialog.how_to_print.generic_paper_h": "用紙の選び方",
   "dialog.how_to_print.generic_paper_p": "厚い紙は高級感がありますが、本が厚くなり費用もかさみます。クリーム色の紙は文字が温かみのある印象になり、白い紙はくっきりと見えて画像に向いています。",
   "dialog.how_to_print.generic_proof_h": "まず1冊だけ注文する",

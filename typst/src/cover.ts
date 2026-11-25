@@ -8,7 +8,8 @@
 
 import {get_builtin_bg, resolve_dimensions} from 'bookcover-core'
 
-import {convert_unit, resolve_reading_trim, usable_length, usable_custom_trim} from './trim.js'
+import {convert_unit, resolve_reading_trim, usable_length, usable_custom_trim, cover_in_interior}
+    from './trim.js'
 
 import type {DimensionInputs} from 'bookcover-core'
 import type {Blueprint, CoverConfig} from './types.js'
@@ -107,12 +108,34 @@ export function cover_form_for_render(cover:CoverConfig, blueprint:Blueprint,
 // Whether the printable cover file has the front and back as two pages of their own (front
 // first) rather than one wraparound sheet (bookcover's pdf_pages option). Home printing that
 // isn't a booklet has nothing to wrap the cover around, so it always splits. A custom service
-// splits when the user asks for it, which also drops its spine (see cover_form_for_render)
+// splits when the user asks for it, which also drops its spine (see cover_form_for_render). A
+// service that binds the cover into the interior takes its faces as pages (see bind_cover_pages)
 export function cover_prints_split(blueprint:Blueprint):boolean{
     if (blueprint.service_id === 'home'){
         return !blueprint.booklet
     }
+    if (cover_in_interior(blueprint)){
+        return true
+    }
     return blueprint.service_id === 'custom' && blueprint.cover_split
+}
+
+
+// Pages a bound-in cover adds to a document: front, its blank inside, the back's blank inside, back
+export const COVER_BOUND_PAGES = 4
+
+
+// Whether a version's cover is bound into its doc.pdf as pages rather than published as its own
+// cover.pdf: it has a cover and its service takes the cover inside the interior
+export function cover_bound_in(blueprint:Blueprint):boolean{
+    return !!blueprint.cover && cover_in_interior(blueprint)
+}
+
+
+// How many of a compiled document's pages are the bound-in cover's (its faces and their blank
+// insides), for comparing a document's real page count with limits that count content alone
+export function bound_cover_pages(blueprint:Blueprint):number{
+    return cover_bound_in(blueprint) ? COVER_BOUND_PAGES : 0
 }
 
 

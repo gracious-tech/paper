@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Choosing cover finish",
   "dialog.how_to_print.generic_finish_p": "Glossy finishes look vibrant; matte finishes look softer and more elegant. Both usually cost the same.",
   "dialog.how_to_print.generic_intro": "Send the interior and cover PDFs to your printing service.",
+  "dialog.how_to_print.generic_intro_bound": "Send the PDF to your printing service. It already includes the cover.",
   "dialog.how_to_print.generic_paper_h": "Choosing paper",
   "dialog.how_to_print.generic_paper_p": "Thicker paper feels more premium but adds bulk and cost. Cream paper reads warmer for text; white paper looks crisper and suits images better.",
   "dialog.how_to_print.generic_proof_h": "Order one copy first",

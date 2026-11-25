@@ -4,7 +4,7 @@
 // in typst.ts via simple id-tagged request/response messages.
 //
 // It also owns every pdf-lib post-processing step the app needs (page counts, the preview
-// notice strips, merging a rendered cover into a preview). pdf-lib is a ~700KB dependency that
+// notice strips, merging a rendered cover into a preview, binding a version's cover in). pdf-lib is a ~700KB dependency that
 // the compile pipeline in paper-bible-typst already pulls in here, so keeping these beside the
 // compiler both keeps that weight out of the main bundle and stops a multi-megabyte PDF being
 // parsed on the UI thread.
@@ -12,7 +12,7 @@
 import {version as compiler_version} from '@myriaddreamin/typst-ts-web-compiler/package.json'
 import {version as renderer_version} from '@myriaddreamin/typst-ts-renderer/package.json'
 import {init as init_typst} from 'paper-bible-typst-web'
-import {collect_fonts} from 'paper-bible-typst'
+import {collect_fonts, bind_cover_pages} from 'paper-bible-typst'
 import {PDFDocument} from 'pdf-lib'
 
 import type {TypstWeb} from 'paper-bible-typst-web'
@@ -30,6 +30,7 @@ export type WorkerAction =
     | {action:'compile_pdf', request:TypstRequest, preview?:boolean, fonts?:CustomFont[]}
     | {action:'compile_svg_preview', request:TypstRequest}
     | {action:'page_count', pdf:Uint8Array}
+    | {action:'bind_cover', interior:Uint8Array, cover:Uint8Array}
 
 // Every request carries an id, echoed back in the matching response
 export type WorkerRequest = WorkerAction & {id:number}
@@ -40,8 +41,8 @@ export type WorkerProgress = {id:number, kind:'progress', event:ProgressEvent}
 
 // Final response to a request: PDF bytes for the PDF actions, one SvgPage per page for
 // compile_svg_preview, a number for page_count, null for
-// init/set_custom_fonts. `pages` accompanies the output of a compile action, counted here so the
-// main thread never has to parse the document itself.
+// init/set_custom_fonts. `pages` accompanies the output of a compile or bind action, counted here
+// so the main thread never has to parse the document itself.
 // worn = the WASM compiler has permanently accumulated enough memory that this whole worker
 // should be recycled (see TypstWeb.worn). fatal = the error was a WASM trap (e.g. an
 // out-of-memory abort), which poisons the compiler for good — the worker must be recycled
@@ -139,11 +140,15 @@ async function handle_action(
         return {result: null, pages: null}
     }
 
-    // The pdf-lib-only action needs no compiler, so it's answered before the init check —
+    // The pdf-lib-only actions need no compiler, so they're answered before the init check —
     // adopting an already-uploaded PDF (see adopt_pending_pdf) must not depend on WASM having
-    // come up
+    // come up, nor binding a cover after release_memory() dropped it
     if (message.action === 'page_count'){
         return {result: (await PDFDocument.load(message.pdf)).getPageCount(), pages: null}
+    }
+    if (message.action === 'bind_cover'){
+        const bound = await bind_cover_pages(message.interior, message.cover)
+        return {result: bound, pages: (await PDFDocument.load(bound)).getPageCount()}
     }
 
     if (!generator){

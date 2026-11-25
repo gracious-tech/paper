@@ -7,7 +7,7 @@
 import {FetchClient, PassageReference} from '@gracious.tech/fetch-client'
 
 import {LruCache, estimate_bytes, escape_typst, emphasize_sentences} from './helpers.js'
-import {resolve_page_config, typst_unit, usable_length} from './trim.js'
+import {resolve_page_config, typst_unit, usable_length, cover_in_interior} from './trim.js'
 import {prose_to_typst, replace_copyright_marker} from './prose.js'
 import {gen_copyright_typst} from './copyright.js'
 import {resolve_icon} from './icon_cache.js'
@@ -640,6 +640,7 @@ export class BibleContent {
             max_chapter: max_chapter_in_content(items),
             arrangement: blue.booklet ? 'booklet' : 'book',
             last_item_at_end: blue.last_item_at_end,
+            sheet_bound: cover_in_interior(blue),
             running_pages: blue.running_pages,
             running_headings: blue.running_headings,
             running_position: blue.running_position,

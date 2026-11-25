@@ -7,6 +7,9 @@ export {generate_typst} from './generate.js'
 // Full pipeline: generates, compiles (via provided function), and post-processes to PDF
 export {generate_pdf} from './pdf_postprocess.js'
 
+// Wraps a compiled interior in its split cover, for services that bind the cover in
+export {bind_cover_pages} from './cover_pages.js'
+
 // Preview pipeline: the printed pages in reading order, one standalone SVG each (the app lays
 // them out as a phone's column or a desktop's facing-page spreads)
 export {generate_svg_preview, split_typst_svg, parse_standalone_svg, svg_page_markup}
@@ -62,14 +65,14 @@ export {make_blueprint_schema, clean_content_items, cover_config_schema} from '.
 // Cover render helpers (blueprint size overlay + render cache key) and the shape check that
 // bounds any builtin background reference
 export {cover_bg_key, cover_form_for_render, cover_render_key, is_builtin_background,
-    is_known_builtin_background, cover_page_geometry, crop_cover_svg, cover_prints_split}
-    from './cover.js'
+    is_known_builtin_background, cover_page_geometry, crop_cover_svg, cover_prints_split,
+    cover_bound_in, bound_cover_pages, COVER_BOUND_PAGES} from './cover.js'
 export type {CoverPageGeometry} from './cover.js'
 
 // Trim-size resolution (service + named size, or custom dimensions) and a mm/in converter —
 // used for the interior margin clamp and, in the app, the cover's create-time back-margin seed
 export {resolve_trim, resolve_reading_trim, convert_unit, typst_unit, resolve_binding_gutter,
-    resolve_interior_bleed, usable_length, resolve_page_config} from './trim.js'
+    resolve_interior_bleed, usable_length, resolve_page_config, cover_in_interior} from './trim.js'
 
 // The shape a painted/torn image is cropped to before its edge is painted on, and where the
 // processed copy lives (made in the browser, found by the server's previews)

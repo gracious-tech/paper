@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "कवर की फ़िनिश चुनना",
   "dialog.how_to_print.generic_finish_p": "ग्लॉसी फ़िनिश चटकीली दिखती है; मैट फ़िनिश अधिक कोमल और सुरुचिपूर्ण दिखती है। दोनों की कीमत आमतौर पर एक जैसी होती है।",
   "dialog.how_to_print.generic_intro": "अंदरूनी पृष्ठों और कवर की PDF फ़ाइलें अपनी प्रिंटिंग सेवा को भेजें।",
+  "dialog.how_to_print.generic_intro_bound": "PDF फ़ाइल अपनी प्रिंटिंग सेवा को भेजें। इसमें कवर पहले से शामिल है।",
   "dialog.how_to_print.generic_paper_h": "कागज़ चुनना",
   "dialog.how_to_print.generic_paper_p": "मोटा कागज़ अधिक उम्दा लगता है, लेकिन इससे मोटाई और लागत बढ़ती है। क्रीम रंग के कागज़ पर पाठ अधिक सौम्य लगता है; सफ़ेद कागज़ अधिक साफ़ दिखता है और चित्रों के लिए बेहतर है।",
   "dialog.how_to_print.generic_proof_h": "पहले एक प्रति मँगवाएँ",

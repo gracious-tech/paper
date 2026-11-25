@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Chọn lớp phủ bìa",
   "dialog.how_to_print.generic_finish_p": "Bìa bóng trông rực rỡ; bìa mờ trông dịu và trang nhã hơn. Cả hai thường có giá như nhau.",
   "dialog.how_to_print.generic_intro": "Gửi tệp PDF ruột sách và bìa cho dịch vụ in của bạn.",
+  "dialog.how_to_print.generic_intro_bound": "Gửi tệp PDF cho dịch vụ in của bạn. Tệp này đã có sẵn bìa.",
   "dialog.how_to_print.generic_paper_h": "Chọn giấy",
   "dialog.how_to_print.generic_paper_p": "Giấy dày hơn cho cảm giác cao cấp hơn nhưng làm sách dày và đắt hơn. Giấy màu kem đọc chữ ấm mắt hơn; giấy trắng trông sắc nét hơn và hợp với hình ảnh hơn.",
   "dialog.how_to_print.generic_proof_h": "Đặt in một bản trước",

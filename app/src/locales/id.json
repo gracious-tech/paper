@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Memilih finishing sampul",
   "dialog.how_to_print.generic_finish_p": "Finishing glossy terlihat cerah dan hidup; finishing doff (matte) terlihat lebih lembut dan elegan. Biaya keduanya biasanya sama.",
   "dialog.how_to_print.generic_intro": "Kirim PDF isi buku dan PDF sampul ke jasa percetakan Anda.",
+  "dialog.how_to_print.generic_intro_bound": "Kirim PDF ke jasa percetakan Anda. Sampulnya sudah termasuk di dalamnya.",
   "dialog.how_to_print.generic_paper_h": "Memilih kertas",
   "dialog.how_to_print.generic_paper_p": "Kertas yang lebih tebal terasa lebih premium, tetapi menambah ketebalan dan biaya. Kertas krem memberi kesan lebih hangat untuk teks; kertas putih tampak lebih tajam dan lebih cocok untuk gambar.",
   "dialog.how_to_print.generic_proof_h": "Pesan satu eksemplar dulu",

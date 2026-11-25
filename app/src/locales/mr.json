@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "कव्हरचे फिनिश निवडणे",
   "dialog.how_to_print.generic_finish_p": "ग्लॉसी फिनिश चमकदार आणि आकर्षक दिसते; मॅट फिनिश अधिक सौम्य आणि मोहक दिसते. दोन्हींचा खर्च साधारणपणे सारखाच असतो.",
   "dialog.how_to_print.generic_intro": "आतील भागाची PDF आणि कव्हरची PDF तुमच्या छपाई सेवेकडे पाठवा.",
+  "dialog.how_to_print.generic_intro_bound": "PDF तुमच्या छपाई सेवेकडे पाठवा. त्यात कव्हर आधीच समाविष्ट आहे.",
   "dialog.how_to_print.generic_paper_h": "कागद निवडणे",
   "dialog.how_to_print.generic_paper_p": "जाड कागद अधिक उच्च दर्जाचा वाटतो, पण त्यामुळे पुस्तकाची जाडी आणि खर्च वाढतो. क्रीम रंगाचा कागद मजकुरासाठी अधिक उबदार वाटतो; पांढरा कागद अधिक स्पष्ट दिसतो आणि प्रतिमांसाठी अधिक योग्य असतो.",
   "dialog.how_to_print.generic_proof_h": "आधी एक प्रत मागवा",

@@ -134,8 +134,8 @@ import {PassageReference} from '@gracious.tech/fetch-client'
 
 import {versions, latest_version, version_expired, version_pdf_link, preparing_version,
     cover_failed as version_cover_failed, cover_pending as version_cover_pending,
-    version_contact_url, version_retryable, use_pending_clock, compiling_on_server}
-    from '@/services/versions'
+    version_contact_url, version_retryable, use_pending_clock, compiling_on_server,
+    has_cover_file, content_pages} from '@/services/versions'
 import {regenerate_version, regenerate_cover, retry_version} from '@/services/version_compile'
 import {version_progress, stage_text} from '@/services/compile_progress'
 import {state, report_failure} from '@/services/state'
@@ -230,10 +230,11 @@ const pages_label = computed(() => {
 // fix (change the binding, create a new version) isn't a guess.
 const binding_warning = computed(() => {
     const version = latest_version.value
-    if (!version || version.status !== 'available' || version.pages === null){
+    const pages = version ? content_pages(version) : null
+    if (!version || version.status !== 'available' || pages === null){
         return null
     }
-    const issue = binding_page_issue(version.blueprint, version.pages)
+    const issue = binding_page_issue(version.blueprint, pages)
     if (!issue){
         return null
     }
@@ -242,7 +243,7 @@ const binding_warning = computed(() => {
         : 'view.version_list.binding_max_warning'
     // Suggestions only ever reduce the page count, so they're no help when the document is
     // too short for the binding
-    return {text: t(key, {name: issue.name, limit: issue.limit, final: version.pages}),
+    return {text: t(key, {name: issue.name, limit: issue.limit, final: pages}),
         too_many: !issue.fewer}
 })
 
@@ -409,7 +410,7 @@ const downloads_ready = computed(() => {
 
 // Whether the latest version has a separate cover PDF to offer alongside the interior
 const has_cover = computed(() => {
-    return !!latest_version.value?.blueprint.cover
+    return !!latest_version.value && has_cover_file(latest_version.value)
 })
 
 

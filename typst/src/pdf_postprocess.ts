@@ -55,7 +55,7 @@ export async function generate_pdf(
 
     if (pinned) {
         await place_last_item(assembly, request, backend, pinned,
-            pad_multiple(request.arrangement, preview))
+            pad_multiple(request, preview))
     }
 
     if (request.arrangement === 'booklet') {
@@ -67,9 +67,10 @@ export async function generate_pdf(
         return await apply_booklet(await materialize_pdf(assembly), request)
     }
 
-    // Keep a trimmed book preview even so facing-page parity still reads correctly
-    if (preview && request.arrangement === 'book') {
-        pad_pages(assembly, 2)
+    // Keep a trimmed book preview even so facing-page parity still reads correctly, and fill a
+    // sheet-bound book's folded sheets (see pad_multiple)
+    if (request.arrangement === 'book') {
+        pad_pages(assembly, pad_multiple(request, preview))
     }
 
     on_progress?.({stage: 'finalize'})

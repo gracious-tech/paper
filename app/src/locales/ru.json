@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Выбор покрытия обложки",
   "dialog.how_to_print.generic_finish_p": "Глянцевое покрытие выглядит ярко, матовое — мягче и элегантнее. Обычно они стоят одинаково.",
   "dialog.how_to_print.generic_intro": "Отправьте PDF-файлы внутреннего блока и обложки в вашу типографию.",
+  "dialog.how_to_print.generic_intro_bound": "Отправьте PDF-файл в вашу типографию. Обложка в нём уже есть.",
   "dialog.how_to_print.generic_paper_h": "Выбор бумаги",
   "dialog.how_to_print.generic_paper_p": "Более плотная бумага выглядит солиднее, но увеличивает толщину и стоимость. На кремовой бумаге текст смотрится теплее, белая выглядит чётче и лучше подходит для изображений.",
   "dialog.how_to_print.generic_proof_h": "Сначала закажите один экземпляр",

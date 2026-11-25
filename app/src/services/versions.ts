@@ -5,7 +5,7 @@ import {collection, doc, query, where, orderBy, limit, onSnapshot, getDoc, getDo
 import type {ComputedRef} from 'vue'
 import type {DocumentData, Unsubscribe} from 'firebase/firestore'
 import {ref as storage_ref, getDownloadURL} from 'firebase/storage'
-import {migrate_version_blueprint} from 'paper-bible-typst'
+import {migrate_version_blueprint, cover_bound_in, bound_cover_pages} from 'paper-bible-typst'
 
 import {firestore, firebase_storage} from '@/services/firebase'
 import {api} from '@/services/api'
@@ -337,6 +337,20 @@ export function version_contact_url(version:Version|null):string{
 }
 
 
+export function has_cover_file(version:Version):boolean{
+    // Whether the version publishes its cover as a cover.pdf of its own: it has one that isn't
+    // bound into its doc.pdf's outer pages (see cover_bound_in)
+    return !!version.blueprint.cover && !cover_bound_in(version.blueprint)
+}
+
+
+export function content_pages(version:Version):number|null{
+    // The version's page count less any bound-in cover's pages, the count a binding's page
+    // limits are measured against (printing-services excludes the cover from them)
+    return version.pages === null ? null : version.pages - bound_cover_pages(version.blueprint)
+}
+
+
 export function cover_failed(version:Version):boolean{
     // Whether the version's interior is available but its wraparound cover failed to render —
     // the interior PDF can still be viewed/downloaded, the cover can't (and can be regenerated
@@ -392,9 +406,10 @@ export async function get_pdf_url(version:Version):Promise<string|null>{
 export async function get_cover_pdf_url(version:Version):Promise<string|null>{
     // Resolve a download URL for the version's separate cover PDF (path derived from the id,
     // never read from the doc — same rule as the server's pdf_path convention). Null when the
-    // version has no cover, the cover render failed (cover_status), the version isn't available,
-    // or the PDF expired (covers share doc.pdf's lifecycle — both under the same versions/ prefix)
-    if (!version.blueprint.cover || version.cover_status === 'failed'
+    // version has no cover file, the cover render failed (cover_status), the version isn't
+    // available, or the PDF expired (covers share doc.pdf's lifecycle — both under the same
+    // versions/ prefix)
+    if (!has_cover_file(version) || version.cover_status === 'failed'
             || version.cover_status === 'pending'
             || version.status !== 'available' || version_expired(version)){
         return null
@@ -427,7 +442,7 @@ export function version_pdf_link(version:Version, which:'interior'|'cover'):stri
     if (which === 'interior'){
         return storage_public_url(version.pdf_path)
     }
-    if (!version.blueprint.cover || version.cover_status === 'failed'
+    if (!has_cover_file(version) || version.cover_status === 'failed'
             || version.cover_status === 'pending'){
         return undefined
     }

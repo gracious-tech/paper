@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Oberfläche des Umschlags wählen",
   "dialog.how_to_print.generic_finish_p": "Glänzende Oberflächen wirken lebendig, matte Oberflächen weicher und eleganter. Beide kosten meist gleich viel.",
   "dialog.how_to_print.generic_intro": "Senden Sie die PDFs für Innenteil und Umschlag an Ihre Druckerei.",
+  "dialog.how_to_print.generic_intro_bound": "Senden Sie die PDF an Ihre Druckerei. Der Umschlag ist bereits enthalten.",
   "dialog.how_to_print.generic_paper_h": "Papier wählen",
   "dialog.how_to_print.generic_paper_p": "Dickeres Papier fühlt sich hochwertiger an, macht das Buch aber dicker und teurer. Cremefarbenes Papier wirkt bei Text wärmer; weißes Papier wirkt klarer und eignet sich besser für Bilder.",
   "dialog.how_to_print.generic_proof_h": "Zuerst ein Exemplar bestellen",

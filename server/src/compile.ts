@@ -9,7 +9,8 @@ import {COMPILE_STATS_LIFETIME_MS, content_images,
     cover_form_for_render, is_builtin_background, is_known_builtin_background,
     is_fetchable_image_url, fetch_image_bytes, sniff_image_mime, doc_has_copyright,
     cover_typst_substitutions, version_assets_prefix,
-    migrate_version_blueprint, cover_prints_split} from 'paper-bible-typst'
+    migrate_version_blueprint, cover_prints_split, cover_bound_in, bound_cover_pages,
+    bind_cover_pages} from 'paper-bible-typst'
 import {compile_pdf_from_blueprint} from 'paper-bible-typst-node'
 import {generate as generate_cover, build_schema} from 'bookcover-node'
 
@@ -234,7 +235,8 @@ async function check_version(uid:string, version_id:string, cover_only = false)
     // clones, so the version's stored blueprint stays exactly as it was published (see
     // migrate.ts). Everything below, validation included, works on the migrated shape
     const blueprint = migrate_version_blueprint(data)
-    if (cover_only && !blueprint.cover){
+    // A cover bound into doc.pdf has no file of its own to render (see cover_bound_in)
+    if (cover_only && (!blueprint.cover || cover_bound_in(blueprint))){
         return refuse(400, 'no_cover')
     }
     const bad_asset = check_assets(blueprint, fonts_meta, version_assets_prefix(design_id))
@@ -476,7 +478,7 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
     const pdf_path = `versions/${version_id}/doc.pdf`
 
     // Wall-clock of the interior compile, for the compile_stats telemetry (set right before the
-    // compile so the failure path only logs a real attempt)
+    // compile and cleared once it's logged, so the failure path only logs a real, failed attempt)
     let interior_start:number|null = null
 
     // Interior pictures placed (a repeated one counted each time), recorded so image-heavy books
@@ -499,7 +501,7 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
         // Compile straight from the frozen blueprint (Bible content comes via the instance-wide
         // shared cache — see content.ts)
         interior_start = performance.now()
-        const bytes = await compile_pdf_from_blueprint(blueprint, {
+        const interior_bytes = await compile_pdf_from_blueprint(blueprint, {
             typst_path: config.typst_path,
             fonts_dir: config.fonts_dir,
             content: shared_content,
@@ -510,13 +512,25 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
             doc_name: data['title'] as string|undefined,
         })
         const interior_ms = performance.now() - interior_start
-        const pages = (await PDFDocument.load(bytes)).getPageCount()
-        const pdf_bytes = bytes.length
+        const interior_pages = (await PDFDocument.load(interior_bytes)).getPageCount()
 
-        // Record the successful server-side compile for offline performance analysis
+        // Record the successful server-side compile for offline performance analysis. Logged
+        // once only: nothing after it is the interior compile failing
         void record_compile_stat({version_id, design_id, owner: uid, engine: 'server',
-            interior_ms, pages, ok: true, user_agent, estimated_pages: page_count ?? null,
-            gutter_auto: !!blueprint.margin_gutter_auto, pdf_bytes, image_count})
+            interior_ms, pages: interior_pages, ok: true, user_agent,
+            estimated_pages: page_count ?? null, gutter_auto: !!blueprint.margin_gutter_auto,
+            pdf_bytes: interior_bytes.length, image_count})
+        interior_start = null
+
+        // A service that takes the cover inside the interior gets it as doc.pdf's outer pages
+        // (see cover_bound_in). Its doc.pdf can't be printed without them, so a cover failure
+        // here fails the version, and a retry rebuilds both (a booklet, so cheaply)
+        const bytes = cover_bound_in(blueprint)
+            ? await bind_cover_pages(interior_bytes, await render_cover(blueprint, custom_fonts,
+                interior_pages, share_url))
+            : interior_bytes
+        const pages = interior_pages + bound_cover_pages(blueprint)
+        const pdf_bytes = bytes.length
 
         // Publish the PDF and mark the version available (contentDisposition: 'inline' so the
         // iframe preview displays it rather than triggering a download — the Storage emulator
@@ -532,9 +546,9 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
         // file). Rendered after the interior deliberately — its spine width derives from the
         // actual page count just compiled. A cover failure is non-fatal (mirrors the in-browser
         // path in versions.ts): the interior is already compiled and uploaded, so record
-        // cover_status 'failed' and still publish the version
+        // cover_status 'failed' and still publish the version. A cover bound in above has none
         let cover_status:'available'|'failed'|null = null
-        if (blueprint.cover){
+        if (blueprint.cover && !cover_bound_in(blueprint)){
             try {
                 await publish_cover(version_id, blueprint, custom_fonts, pages, share_url,
                     retention_metadata(retention))

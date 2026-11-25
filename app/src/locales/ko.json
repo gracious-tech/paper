@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "표지 마감 선택",
   "dialog.how_to_print.generic_finish_p": "유광 마감은 선명하고 생동감 있어 보이고, 무광 마감은 더 부드럽고 우아해 보입니다. 보통 가격은 같습니다.",
   "dialog.how_to_print.generic_intro": "내지 PDF와 표지 PDF를 인쇄 업체에 보내세요.",
+  "dialog.how_to_print.generic_intro_bound": "PDF를 인쇄 업체에 보내세요. 표지가 이미 포함되어 있습니다.",
   "dialog.how_to_print.generic_paper_h": "용지 선택",
   "dialog.how_to_print.generic_paper_p": "두꺼운 종이는 더 고급스럽지만 부피와 비용이 늘어납니다. 크림색 종이는 글을 읽을 때 더 따뜻한 느낌을 주고, 흰색 종이는 더 선명해 보여 이미지에 더 잘 어울립니다.",
   "dialog.how_to_print.generic_proof_h": "먼저 한 부만 주문하세요",

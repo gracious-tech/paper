@@ -1001,8 +1001,9 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   `doc.pdf` is the whole booklet: front, blank, content, blank, back, every page bled, as the
   cover pages are. So such a design always bleeds, its content is padded to a multiple of 4
   (`TypstRequest.sheet_bound`, see `pad_multiple()`), and its cover renders split into front and
-  back pages (`cover_prints_split()`; bookcover keeps bleed on every side, the inner side being
-  the other face's artwork) that `bind_cover_pages()` wraps round the compiled interior before
+  back pages (`cover_prints_split()`; bookcover renders them with the faces apart, so each keeps
+  bleed on every side, its inner bleed its own face's artwork) that `bind_cover_pages()` wraps
+  round the compiled interior before
   the upload, in both compile paths. The cover insides stay blank deliberately: some services
   may print there, but it isn't safe to assume. A version like this has no `cover.pdf`
   (`cover_bound_in()`, `has_cover_file()`), a cover failure fails the version (a booklet, so a

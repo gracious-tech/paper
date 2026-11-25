@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Choisir la finition de la couverture",
   "dialog.how_to_print.generic_finish_p": "Les finitions brillantes donnent des couleurs éclatantes ; les finitions mates paraissent plus douces et plus élégantes. Les deux coûtent généralement le même prix.",
   "dialog.how_to_print.generic_intro": "Envoyez les PDF de l’intérieur et de la couverture à votre imprimeur.",
+  "dialog.how_to_print.generic_intro_bound": "Envoyez le PDF à votre imprimeur. Il contient déjà la couverture.",
   "dialog.how_to_print.generic_paper_h": "Choisir le papier",
   "dialog.how_to_print.generic_paper_p": "Un papier plus épais fait plus haut de gamme, mais augmente l’épaisseur et le coût. Le papier crème rend la lecture plus chaleureuse ; le papier blanc paraît plus net et convient mieux aux images.",
   "dialog.how_to_print.generic_proof_h": "Commander d’abord un exemplaire",

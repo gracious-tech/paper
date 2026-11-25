@@ -285,13 +285,18 @@ export function pin_last_item(request:TypstRequest):TypstCustomPage|null {
 
 
 // How many pages one physical unit of an arrangement holds — the multiple the assembled page
-// count gets padded up to. A printed booklet's folded sheet carries 4; previews only need
-// recto/verso parity, and a book is only padded at all on screen (see generate_pdf)
-export function pad_multiple(arrangement:TypstRequest['arrangement'], preview:boolean):number {
-    if (arrangement === 'booklet') {
+// count gets padded up to. A printed booklet's folded sheet carries 4, as does a book bound with
+// its cover on folded sheets (see TypstRequest.sheet_bound); previews only need recto/verso
+// parity, and any other book is only padded at all on screen (see generate_pdf)
+export function pad_multiple(request:Pick<TypstRequest, 'arrangement'|'sheet_bound'>,
+        preview:boolean):number {
+    if (request.arrangement === 'booklet') {
         return preview ? 2 : 4
     }
-    return arrangement === 'book' && preview ? 2 : 1
+    if (request.arrangement !== 'book') {
+        return 1
+    }
+    return preview ? 2 : request.sheet_bound ? 4 : 1
 }
 
 
@@ -519,9 +524,9 @@ export async function assemble_reading_preview<D>(
         trim_trailing_blanks(assembly)
     } else if (pinned) {
         await place_last_item(assembly, reading_request, backend, pinned,
-            pad_multiple(request.arrangement, false))
+            pad_multiple(request, false))
     } else {
-        pad_pages(assembly, pad_multiple(request.arrangement, false))
+        pad_pages(assembly, pad_multiple(request, false))
     }
     return {assembly, reading_request}
 }

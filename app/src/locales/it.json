@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Scegliere la finitura della copertina",
   "dialog.how_to_print.generic_finish_p": "Le finiture lucide hanno colori vivaci; quelle opache appaiono più morbide ed eleganti. Di solito hanno lo stesso costo.",
   "dialog.how_to_print.generic_intro": "Invia i PDF dell'interno e della copertina al tuo servizio di stampa.",
+  "dialog.how_to_print.generic_intro_bound": "Invia il PDF al tuo servizio di stampa. Include già la copertina.",
   "dialog.how_to_print.generic_paper_h": "Scegliere la carta",
   "dialog.how_to_print.generic_paper_p": "Una carta più spessa dà un'impressione di maggiore qualità, ma aumenta spessore e costi. La carta avorio rende il testo più caldo alla lettura; quella bianca appare più nitida ed è più adatta alle immagini.",
   "dialog.how_to_print.generic_proof_h": "Ordina prima una copia",

@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Elegir el acabado de la cubierta",
   "dialog.how_to_print.generic_finish_p": "Los acabados brillantes se ven vibrantes; los mate se ven más suaves y elegantes. Ambos suelen costar lo mismo.",
   "dialog.how_to_print.generic_intro": "Envía los PDF del interior y de la cubierta a tu servicio de impresión.",
+  "dialog.how_to_print.generic_intro_bound": "Envía el PDF a tu servicio de impresión. Ya incluye la cubierta.",
   "dialog.how_to_print.generic_paper_h": "Elegir el papel",
   "dialog.how_to_print.generic_paper_p": "El papel más grueso se siente de mayor calidad, pero suma volumen y costo. El papel crema resulta más cálido para leer texto; el blanco se ve más nítido y es mejor para imágenes.",
   "dialog.how_to_print.generic_proof_h": "Pide primero un ejemplar",

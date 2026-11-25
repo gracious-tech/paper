@@ -46,6 +46,9 @@ export interface TypstRequest {
     // Land the final content item on the document's physical last page, by inserting the
     // arrangement's padding blanks before it rather than after (see Blueprint.last_item_at_end)
     last_item_at_end:boolean
+    // A book printed on folded sheets with its cover bound in (see cover_in_interior): its
+    // content is padded to a multiple of 4, like a booklet's, as the cover adds 4 more
+    sheet_bound:boolean
     running_pages:boolean
     // Book + chapter shown alongside the page number (e.g. "Genesis 3")
     running_headings:boolean

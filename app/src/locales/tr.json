@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "Kapak kaplaması seçimi",
   "dialog.how_to_print.generic_finish_p": "Parlak kaplamalar canlı görünür; mat kaplamalar daha yumuşak ve zarif bir görünüm sunar. İkisinin maliyeti genellikle aynıdır.",
   "dialog.how_to_print.generic_intro": "İç sayfa ve kapak PDF dosyalarını baskı hizmetinize gönderin.",
+  "dialog.how_to_print.generic_intro_bound": "PDF dosyasını baskı hizmetinize gönderin. Kapak zaten içinde.",
   "dialog.how_to_print.generic_paper_h": "Kâğıt seçimi",
   "dialog.how_to_print.generic_paper_p": "Daha kalın kâğıt daha kaliteli hissettirir, ancak kitabı kalınlaştırır ve maliyeti artırır. Krem kâğıt metne daha sıcak bir görünüm verir; beyaz kâğıt daha net görünür ve görsellere daha uygundur.",
   "dialog.how_to_print.generic_proof_h": "Önce tek bir kopya sipariş edin",

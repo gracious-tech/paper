@@ -303,6 +303,13 @@ describe('cover_prints_split', () => {
             .toBe(false)
     })
 
+    it('splits the cover of a service that binds it into the interior', () => {
+        expect(cover_prints_split(make_blueprint({service_id: 'officeworks', booklet: false})))
+            .toBe(true)
+        expect(cover_prints_split(make_blueprint({service_id: 'vistaprint_au', booklet: false})))
+            .toBe(true)
+    })
+
     it('splits a custom-service cover only when asked', () => {
         const custom = make_blueprint({service_id: 'custom', cover_split: true, custom_spine: 5})
         expect(cover_prints_split(custom)).toBe(true)

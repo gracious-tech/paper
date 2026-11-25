@@ -188,6 +188,7 @@
   "dialog.how_to_print.generic_finish_h": "انتخاب روکش جلد",
   "dialog.how_to_print.generic_finish_p": "روکش براق جلوه‌ای پررنگ و زنده دارد؛ روکش مات ملایم‌تر و شیک‌تر به نظر می‌رسد. معمولاً هزینهٔ هر دو یکسان است.",
   "dialog.how_to_print.generic_intro": "فایل‌های PDF صفحات داخلی و جلد را برای سرویس چاپ خود بفرستید.",
+  "dialog.how_to_print.generic_intro_bound": "فایل PDF را برای سرویس چاپ خود بفرستید. جلد از قبل در آن گنجانده شده است.",
   "dialog.how_to_print.generic_paper_h": "انتخاب کاغذ",
   "dialog.how_to_print.generic_paper_p": "کاغذ ضخیم‌تر حس مرغوب‌تری دارد، اما حجم و هزینه را بیشتر می‌کند. کاغذ کرم برای خواندن متن حس گرم‌تری دارد؛ کاغذ سفید شفاف‌تر به نظر می‌رسد و برای تصاویر مناسب‌تر است.",
   "dialog.how_to_print.generic_proof_h": "ابتدا یک کتاب سفارش دهید",

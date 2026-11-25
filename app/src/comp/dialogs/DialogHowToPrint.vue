@@ -94,7 +94,7 @@ v-dialog(v-model='open' max-width='850' scrollable :fullscreen='is_mobile')
 
             //- Any other printing service (and the manual "Custom" service)
             template(v-else)
-                p(class='mb-4 text-body-medium') {{ $t("dialog.how_to_print.generic_intro") }}
+                p(class='mb-4 text-body-medium') {{ $t(generic_intro_key) }}
 
                 dl.spec(v-if='spec_rows.length')
                     template(v-for='row of spec_rows' :key='row.label')
@@ -130,7 +130,7 @@ v-dialog(v-model='open' max-width='850' scrollable :fullscreen='is_mobile')
 
 import {computed} from 'vue'
 import {get_service} from 'printing-services'
-import {resolve_interior_bleed} from 'paper-bible-typst'
+import {resolve_interior_bleed, cover_bound_in} from 'paper-bible-typst'
 import type {ServicePublic} from 'printing-services'
 
 import {useI18n} from '@/services/i18n'
@@ -267,6 +267,15 @@ const title_key = computed(() => {
         default:
             return 'dialog.how_to_print.title_pro'
     }
+})
+
+
+// What to send the service: one PDF when its cover is bound in (see cover_bound_in), else the
+// interior and cover PDFs
+const generic_intro_key = computed(() => {
+    const blueprint = state.how_to_print?.blueprint
+    return blueprint && cover_bound_in(blueprint)
+        ? 'dialog.how_to_print.generic_intro_bound' : 'dialog.how_to_print.generic_intro'
 })
 
 

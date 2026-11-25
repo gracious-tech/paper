@@ -241,6 +241,14 @@ describe('resolve_interior_bleed', () => {
         expect(resolve_interior_bleed(custom({image_style: 'padded'}), 100).bleed).toBe(0)
     })
 
+    it('always bleeds where the service binds the cover into the interior', () => {
+        // Officeworks' cover pages bleed 5mm, so every page must, pictures or not
+        const officeworks = pictured({service_id: 'officeworks', size_id: 'a5',
+            binding_type: 'paperback_stitch', image_style: 'padded',
+            content: [make_passage_content()]} as Partial<Blueprint>)
+        expect(resolve_interior_bleed(officeworks, 20)).toEqual({bleed: 5, inside: true})
+    })
+
     it('never bleeds where no printing service is known', () => {
         for (const service_id of ['home', '', 'no_such_service']){
             expect(resolve_interior_bleed(pictured({service_id} as Partial<Blueprint>), 100).bleed)
