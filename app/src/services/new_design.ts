@@ -560,6 +560,16 @@ function apply_wizard_print_defaults(blueprint:Blueprint, draft:NewDesignDraft,
 }
 
 
+// One whole-book passage per book the draft picked, in canonical order — the books as the user
+// chose them, which for an illustrated Bible its per-section content no longer shows
+export function wizard_book_passages(draft:NewDesignDraft):ContentPassage[]{
+    return canonical_books(draft.books).map((book, index) => ({type: 'passage',
+        id: `wizard-book-${index}`, book, start_chapter: null, start_verse: null,
+        end_chapter: null, end_verse: null, title: null, title_subtitle: '', title_icon: null,
+        image: null}))
+}
+
+
 // A draft's content in outline, in a blueprint of its type and translations, for reading the
 // automatic title from (see wizard_auto_title), which the title field needs synchronously: its
 // passages (one whole-book passage per chosen book, which is all the title reads of an
@@ -577,8 +587,7 @@ function title_blueprint(draft:NewDesignDraft, first_story:Story|null):Blueprint
             .filter((item):item is DraftPassage & {book:string} => item.book !== null)
             .map((item, index) => passage(item, index))
     } else if (draft.type !== 'picture_story'){
-        blueprint.content = canonical_books(draft.books).map((book, index) => passage({book,
-            start_chapter: null, start_verse: null, end_chapter: null, end_verse: null}, index))
+        blueprint.content = wizard_book_passages(draft)
     } else if (first_story){
         blueprint.content = [{type: 'picture_story', id: 'wizard-title',
             title: first_story.heading, title_subtitle: '', title_icon: null, slides: []}]

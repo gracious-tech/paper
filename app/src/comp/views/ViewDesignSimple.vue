@@ -38,15 +38,16 @@ import {blue, state} from '@/services/state'
 import {content} from '@/services/content'
 import {content_preview, format_paper_size} from '@/services/blueprints'
 import {design_wizard, current_design_id, leave_simple_mode} from '@/services/designs'
-import {wizard_type_label, wizard_cover_label, wizard_size_label} from '@/services/new_design'
+import {wizard_type_label, wizard_cover_label, wizard_size_label, wizard_book_passages}
+    from '@/services/new_design'
 
 import type {WizardStep} from '@/services/new_design'
 
 
 // The simple-mode summary shown for wizard-created designs still in simple_mode — one row per
 // wizard step, clicking a row reopening just that step's own UI. Books/Bibles/Print read straight
-// off `blue` (the live, always-accurate Blueprint); Type falls back to the persisted wizard
-// draft instead, since build_new_blueprint() is a one-way transform that can't be read back
+// off `blue` (the live, always-accurate Blueprint), bar an illustrated Bible's books; Type falls
+// back to the persisted wizard draft instead, since build_new_blueprint() is a one-way transform that can't be read back
 // reliably from the Blueprint it produced (see new_design.ts)
 const {t} = useI18n()
 
@@ -56,8 +57,13 @@ const type_summary = computed(() => {
     return type ? wizard_type_label(type, t).label : ''
 })
 
-// Capped so a long selection (e.g. most of a testament) doesn't fill the sidebar
-const books_summary = computed(() => content_preview(blue.content, blue.bibles[0], 10))
+// Capped so a long selection (e.g. most of a testament) doesn't fill the sidebar. An illustrated
+// Bible's content is a passage per picture section, so it's summarised by the books picked instead
+const books_summary = computed(() => {
+    const draft = design_wizard.wizard_draft
+    const items = draft?.type === 'illustrated' ? wizard_book_passages(draft) : blue.content
+    return content_preview(items, blue.bibles[0], 10)
+})
 
 const bibles_summary = computed(() => {
     return blue.bibles.map(id => {
