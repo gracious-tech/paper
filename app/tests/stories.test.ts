@@ -600,17 +600,18 @@ describe('illustrated_book_content', () => {
     const credit:ImageCredit = {collection: 'wildbible', attribution: 'Wild Bible',
         license: 'custom-nc', license_name: 'Max7 non-commercial license'}
 
-    it('makes every section of the book a passage, in order, pictured where it can be', () => {
+    it('makes every pictured section of the book a passage, in order, with its picture', () => {
         // Mark's sections run on into chapter 2 mid-section, then start chapter 3
-        const sections = [...SECTIONS, section('mrk', [3, 1], [3, 6]),
+        const sections = [...SECTIONS, section('mrk', [3, 1], [3, 6], {wildbible: 'mrk_3:1'}),
             section('mrk', [1, 21], [2, 12])]
         const items = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
             sections, {wildbible: credit})
         // The book opens on its own title page, its chapters getting none (as one among several
-        // books); the passages keep to the translation's own headings
+        // books); the passages keep to the translation's own headings. The unpictured 1:14-20 and
+        // 1:21-2:12 both extend the 1:9 passage before them
         expect(items.map(item => item.type === 'title' ? item.title
             : `${item.start_chapter}:${item.start_verse}-${item.end_chapter}:${item.end_verse}`))
-            .toEqual(['Mark', '1:1-1:8', '1:9-1:13', '1:14-1:20', '1:21-2:12', '3:1-3:6'])
+            .toEqual(['Mark', '1:1-1:8', '1:9-2:12', '3:1-3:6'])
         expect(items[0]).toEqual({type: 'title', id: expect.any(String), title: 'Mark',
             title_subtitle: '', title_icon: null})
         const passages = items.filter((item):item is ContentPassage => item.type === 'passage')
@@ -619,9 +620,18 @@ describe('illustrated_book_content', () => {
             url: `${image_endpoint}wildbible/mrk_1:4/full.jpg`,
             preview_url: `${image_endpoint}wildbible/mrk_1:4/decent.jpg`, path: null, hash: null,
             original: null, credit})
-        // A section the style can't illustrate is still printed, without a picture
-        expect(passages[2]!.image).toBe(null)
-        expect(new Set(items.map(item => item.id)).size).toBe(6)
+        expect(passages[1]!.image?.url).toBe(`${image_endpoint}wildbible/mrk_1:10/full.jpg`)
+        expect(new Set(items.map(item => item.id)).size).toBe(4)
+    })
+
+    it('starts an unpictured passage for an unpictured opening section, extended by the next',
+            () => {
+        const sections = [section('mrk', [1, 1], [1, 8]), section('mrk', [1, 9], [1, 13]),
+            section('mrk', [1, 14], [1, 20], {wildbible: 'mrk_1:14'})]
+        const passages = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
+            sections, {}).filter((item):item is ContentPassage => item.type === 'passage')
+        expect(passages.map(item => [item.start_verse, item.end_verse, item.image === null]))
+            .toEqual([[1, 13, true], [14, 20, false]])
     })
 
     it('opens each chapter of a lone book of several chapters on its own page, not the book',
@@ -629,17 +639,22 @@ describe('illustrated_book_content', () => {
         // Chapter 2 starts mid-section, so gets no title page
         const sections = [section('mrk', [1, 1], [1, 8]), section('mrk', [1, 9], [2, 12]),
             section('mrk', [3, 1], [3, 6])]
+        const items = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
+            sections, {}, true)
+        // Unpictured sections merge up to, never across, a chapter's page
+        expect(items.map(item => item.type === 'title' ? item.title
+            : `${item.start_chapter}:${item.start_verse}-${item.end_chapter}:${item.end_verse}`))
+            .toEqual(['Chapter 1', '1:1-2:12', 'Chapter 3', '3:1-3:6'])
         const titles = (items:ReturnType<typeof illustrated_book_content>) =>
             items.filter(item => item.type === 'title')
                 .map(item => [item.title, item.title_subtitle])
-        expect(titles(illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
-            sections, {}, true))).toEqual([['Chapter 1', ''], ['Chapter 3', '']])
         expect(titles(illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
             sections.slice(0, 1), {}, true))).toEqual([['Mark', '']])
     })
 
     it('titles each passage with its section\'s heading, given headings', () => {
-        const sections = [section('mrk', [1, 9], [1, 13]), section('mrk', [1, 1], [1, 8])]
+        const sections = [section('mrk', [1, 9], [1, 13], {wildbible: 'mrk_1:10'}),
+            section('mrk', [1, 1], [1, 8], {wildbible: 'mrk_1:4'})]
         const items = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
             sections, {}, false, collection_section_headings(sections))
         expect(items.map(item => item.title))
