@@ -238,8 +238,9 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
         running_position: 'footer',
         show_markings: false,
         font_size: 12,
-        // Above the default, as each heads its section under its picture
-        show_headings_size: 1.2,
+        // Above the default, as each heads its section under its picture, with room around it
+        show_headings_size: 1.3,
+        spacing: 'relaxed',
     }, diff_two: {
         // Starting larger, two translations shrink it less far than other types
         font_size: 10,

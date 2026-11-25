@@ -401,10 +401,10 @@ describe('illustrated Bibles', () => {
         // title a user adds showing inline
         expect([blueprint.show_headings, blueprint.standard_headings]).toEqual([true, true])
         expect(blueprint.passage_title).toBe('heading')
-        // and each section opens like a story, under a centred heading, with normal spacing
-        expect([blueprint.show_headings_align, blueprint.spacing]).toEqual(['center', 'normal'])
+        // and each section opens like a story, under a centred heading, with relaxed spacing
+        expect([blueprint.show_headings_align, blueprint.spacing]).toEqual(['center', 'relaxed'])
         // in larger text than the default, under headings larger again
-        expect([blueprint.font_size, blueprint.show_headings_size]).toEqual([12, 1.2])
+        expect([blueprint.font_size, blueprint.show_headings_size]).toEqual([12, 1.3])
     })
 
     it('gives a single book no contents page, its chapters opening on title pages', async () => {
