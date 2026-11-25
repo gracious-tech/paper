@@ -499,6 +499,8 @@
   "options.features.numbers": "شماره‌ها",
   "options.features.page_numbers": "شمارهٔ صفحه‌ها",
   "options.features.section_headings": "عنوان‌های میانی متن",
+  "options.features.standard_headings": "استفاده از عنوان‌های میانی استاندارد",
+  "options.features.standard_headings_hint": "عنوان‌های میانی خودِ ترجمه را با مجموعه‌ای استاندارد جایگزین می‌کند که در کتاب‌های مقدس مصور ممکن است با تصاویر هماهنگ‌تر باشد.",
   "options.features.study_notes": "یادداشت‌های مطالعاتی",
   "options.features.study_notes_notice": "در حال حاضر یادداشت‌های مطالعاتی Tyndale Open Study Notes (به انگلیسی) تنها یادداشت‌های مطالعاتی موجود هستند.",
   "options.features.verse_numbers": "شمارهٔ آیه‌ها",

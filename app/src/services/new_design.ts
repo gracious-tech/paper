@@ -17,8 +17,7 @@ import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_subtitle, story_canonical_cmp,
     fetch_collection_sections, fetch_book_images, illustrated_book_content,
-    illustrated_cover_image, story_in, collection_section_headings} from '@/services/stories'
-import {fetch_section_headings} from '@/services/section_headings'
+    illustrated_cover_image, story_in} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
     from '@/services/types'
@@ -227,6 +226,10 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
     }},
     {id: 'illustrated', image: 'illustrated', diff: {
         passage_title: 'heading',
+        // Headed by our shared breakdown, which the collection's sections are drawn from, so each
+        // pictured passage opens on its section's heading (and an unpictured section merged into
+        // one keeps its own) rather than wherever the translation's own fall
+        standard_headings: true,
         titlepage_frame: 'signal',
         show_footnotes: false,
         show_chapters: false,
@@ -235,9 +238,8 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
         running_position: 'footer',
         show_markings: false,
         font_size: 12,
-        // Below the default, mostly for the section titles sized from it (see gen_passage_title),
-        // which read too large over the larger text
-        show_headings_size: 0.8,
+        // Above the default, as each heads its section under its picture
+        show_headings_size: 1.2,
     }, diff_two: {
         // Starting larger, two translations shrink it less far than other types
         font_size: 10,
@@ -747,12 +749,8 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         // chapters, which opens each chapter on one under "Chapter N" in the language the book
         // prints in instead
         const language = doc_language(blueprint, content.translations)
-        const [sections, credits, shared] = await Promise.all([fetch_collection_sections(),
-            fetch_image_credits(), fetch_section_headings(language)])
-        // fetch.bible's headings in the book's language, for which the collection's own (the
-        // BSB's) stand in for English should they fail to load
-        const headings = shared ?? (language === 'eng' ? collection_section_headings(sections)
-            : null)
+        const [sections, credits] = await Promise.all([fetch_collection_sections(),
+            fetch_image_credits()])
         const style = draft.illustration_style ?? ''
         const doc_t = doc_translator(language)
         const chapter_title = (chapter:number) => doc_t('doc.chapter', {n: chapter})
@@ -762,13 +760,11 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
             const title = content.collection.reference_to_string(
                 new PassageReference({book}), blueprint.bibles[0])
             return illustrated_book_content(book, title, chapter_title, style, sections,
-                credits, lone, headings)
+                credits, lone)
         })
-        // Sections are titled under their pictures, inline so their pages keep their numbers. A
-        // book in a language with section headings has the translation's own turned off, since
-        // theirs fall where its sections do, not ours, and would repeat mid-section
+        // Passages are untitled (their sections' headings head them), but a title the user adds
+        // shows inline, so its page keeps its number
         blueprint.passage_title = 'heading'
-        blueprint.show_headings = !headings
         blueprint.show_chapters = !lone
         if (!lone){
             blueprint.show_chapters_style = 'pill'

@@ -83,6 +83,7 @@ export function get_default_blueprint():Blueprint{
         show_headings_size: 0.9,
         show_headings_color: null,
         show_headings_align: 'start',
+        standard_headings: false,
         show_chapters: true,
         show_chapters_style: 'inline',
         show_chapters_first: true,

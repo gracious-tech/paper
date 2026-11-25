@@ -29,6 +29,10 @@ export type {BundledFont} from './fonts.js'
 // Bible-content resolver: turns a user Blueprint into a resolved TypstRequest (fetches/caches)
 export {BibleContent} from './bible_content.js'
 
+// fetch.bible's shared section headings (BibleContent.section_headings fetches them)
+export {SectionHeadings, SectionHeadingsSource, section_headings_id} from './section_headings.js'
+export type {SectionHeading, SectionRange, SectionHeadingsIndex} from './section_headings.js'
+
 // Which lines a contents page lists, shared by its render and its editor
 export {toc_candidates, story_reference} from './toc.js'
 export type {TocCandidate, DescribeRef} from './toc.js'

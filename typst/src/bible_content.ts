@@ -25,6 +25,7 @@ import {doc_translator, doc_language} from './doc_strings.js'
 import {SPACING_SCALE} from './consts.js'
 import {toc_candidates, story_reference} from './toc.js'
 import {slide_splits, split_slide_text} from './verse_split.js'
+import {SectionHeadingsSource, passage_with_section_headings} from './section_headings.js'
 
 import type {CjkVariant, FontStyle} from 'typst-fonts'
 import type {QuoteState} from './helpers.js'
@@ -65,6 +66,9 @@ export interface BibleContentOptions {
     // ms; omitted = fetch once, keep forever. Ignored when a collection was injected via
     // `collection`
     manifest_ttl_ms?:number
+    // Told of fetch.bible data that fails validation (it's fetch.bible's to fix), which is
+    // otherwise done without, as if it weren't published
+    on_malformed?:(error:Error) => void
 }
 
 
@@ -257,9 +261,15 @@ export class BibleContent {
     // in the browser, sharp on the server. Left null, images are embedded as they are
     frame_image:FrameImageFn|null = null
 
+    // fetch.bible's shared section headings, for Blueprint.standard_headings and the app's own
+    // titling of sections and stories
+    readonly section_headings:SectionHeadingsSource
+
     constructor(opts:BibleContentOptions = {}) {
         this._collection = opts.collection ?? null
         this.endpoint = opts.endpoint ?? DEFAULT_ENDPOINT
+        this.section_headings = new SectionHeadingsSource(this.endpoint,
+            opts.cache_ttl_ms ?? null, opts.on_malformed)
         // remember_fetches disabled — books_typst/notes_cache already cache (and bound) the
         // parsed content, so fetch-client's own raw-text cache would just grow unbounded on
         // top of it for no benefit while entries are live, and defeat cache_max_bytes once
@@ -671,8 +681,14 @@ export class BibleContent {
                 continue
             }
             const dir = own_dir(resources, bible)
+            // Each translation headed in its own language's shared headings where that book has
+            // them, else its own
+            const sections = blue.standard_headings ? (await this.section_headings.fetch(
+                doc_language({bibles: [bible]}, resources)))?.get_sections(passage.book) : []
             bibles.push({
-                content: instance.get_passage_from_ref(ref, {attribute: false}),
+                content: sections?.length
+                    ? passage_with_section_headings(instance, ref, sections)
+                    : instance.get_passage_from_ref(ref, {attribute: false}),
                 dir: dir === doc_dir ? null : dir,
             })
         }

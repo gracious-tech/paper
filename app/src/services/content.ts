@@ -23,7 +23,10 @@ export const endpoint = import.meta.env.FETCH_ENDPOINT
 // (which reads `.collection`) and the renderer. Title-page frames come bundled with the typst
 // package (from bookcover-core), so none need to be injected here; painted/torn images are framed
 // on a canvas as they're resolved (see image_frame.ts).
-export const bible_content = new BibleContent({endpoint})
+export const bible_content = new BibleContent({endpoint, on_malformed: error => {
+    // Loaded only now, since errors.ts checks the browser as soon as it's imported
+    void import('@/services/errors').then(errors => errors.report_error('silent', error))
+}})
 bible_content.frame_image = frame_preview_image
 
 

@@ -499,6 +499,8 @@
   "options.features.numbers": "Nomor",
   "options.features.page_numbers": "Nomor halaman",
   "options.features.section_headings": "Judul perikop",
+  "options.features.standard_headings": "Gunakan judul perikop standar",
+  "options.features.standard_headings_hint": "Mengganti judul perikop bawaan terjemahan dengan satu set standar, yang bisa lebih selaras dengan gambar pada Alkitab bergambar.",
   "options.features.study_notes": "Catatan studi",
   "options.features.study_notes_notice": "Tyndale Open Study Notes (bahasa Inggris) saat ini satu-satunya catatan studi yang tersedia.",
   "options.features.verse_numbers": "Nomor ayat",

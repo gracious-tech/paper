@@ -499,6 +499,8 @@
   "options.features.numbers": "संख्याएँ",
   "options.features.page_numbers": "पृष्ठ संख्याएँ",
   "options.features.section_headings": "खंड शीर्षक",
+  "options.features.standard_headings": "मानक खंड शीर्षक इस्तेमाल करें",
+  "options.features.standard_headings_hint": "अनुवाद के अपने खंड शीर्षकों की जगह एक मानक सेट इस्तेमाल करता है, जो सचित्र बाइबल में चित्रों से बेहतर मेल खा सकता है।",
   "options.features.study_notes": "अध्ययन टिप्पणियाँ",
   "options.features.study_notes_notice": "Tyndale Open Study Notes (अंग्रेज़ी) फ़िलहाल उपलब्ध एकमात्र अध्ययन टिप्पणियाँ हैं।",
   "options.features.verse_numbers": "पद संख्याएँ",

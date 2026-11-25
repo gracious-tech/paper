@@ -483,6 +483,10 @@ export interface Blueprint {
     show_headings_color:string|null  // Hex color for headings (null = same as the text)
     // Section headings at the start of the line (left, or right in RTL text) or centred
     show_headings_align:'start'|'center'
+    // Section headings from fetch.bible's shared breakdown instead of the translation's own
+    // (major ones dropped too), for each translation whose language and book it heads; any other
+    // keeps its own (see section_headings.ts)
+    standard_headings:boolean
     show_chapters:boolean
     show_chapters_style:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'
     // Mark the chapter a passage opens on (chapter 1 of a whole book) like any other, rather than

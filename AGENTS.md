@@ -298,8 +298,9 @@ paper_bible/
                             #   the featured ten, search by heading/reference, per-book groups
         story_titles.ts    # Picture stories' cover titles laid out in lines, from one file per
                             #   language in story_titles/ (see "A picture story's cover title")
-        section_headings.ts # fetch.bible's shared section headings per language (see "Section
-                            #   headings are fetch.bible's shared set")
+        section_headings.ts # The app's door to fetch.bible's shared section headings (fetched
+                            #   and cached by paper-bible-typst; see "Section headings are
+                            #   fetch.bible's shared set")
         ui_books.ts        # Book names in the UI's language for pick lists, from fetch.bible's
                             #   preferred translation for the UI locale
         content.ts         # Bible data service (fetch-client via paper-bible-typst), plus
@@ -433,7 +434,9 @@ paper_bible/
   typst/                   # paper-bible-typst: core (Blueprint→TypstRequest, typst gen,
                             #   split_blueprint_doc/join_blueprint_doc for Firestore doc shape;
                             #   assemble.ts puts the page sequence together for both outputs,
-                            #   pdf_postprocess.ts for print, svg_pages.ts for previews)
+                            #   pdf_postprocess.ts for print, svg_pages.ts for previews;
+                            #   section_headings.ts fetches the shared section headings and
+                            #   heads passages by them)
     locales/, locales.json #   The strings it prints into books, by Bible language (the i18n
                             #   `doc` domain), compiled into src/generated/doc_strings.ts
   typst-web/               # paper-bible-typst-web: WASM wrapper (browser)
@@ -1088,14 +1091,23 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   said," goes and the Good Samaritan opens on the parable. The editor clears it when the slide's
   start moves
 - **Section headings are fetch.bible's shared set, in the book's language**
-  (`section_headings.ts`): one breakdown (the BSB's, the same ranges as the collection's
-  `sections.json`) headed per language, from `sections/headings/index.json` and `<id>.json` on
-  fetch.bible, fetched directly until fetch-client 2.7 is on npm. A book takes the file for its
+  (`typst/src/section_headings.ts`): one breakdown (the BSB's, the same ranges as the
+  collection's `sections.json`) headed per language, from `sections/headings/index.json` and
+  `<id>.json` on fetch.bible, fetched directly until fetch-client 2.7 is on npm, by
+  `BibleContent.section_headings` (so the app and the renderer share one cached copy; the app
+  reaches it through `app/src/services/section_headings.ts`). A book takes the file for its
   `doc_language()` (language, plus script where fetch.bible publishes several), never the UI
   language's: a printed heading in another language is out of place. Both files are validated
-  with zod, a malformed one is reported, and anything missing or failing leaves the book as it
-  was before these existed (below). Regular text designs still print their translation's own
-  headings
+  with zod, a malformed one is reported (`BibleContentOptions.on_malformed`), and anything
+  missing or failing leaves the book as it was before these existed. A design prints them
+  instead of its translations' own with `standard_headings` (Advanced settings, under Section
+  headings; the illustrated preset turns it on): `passage_with_section_headings()` cuts each
+  passage at every section starting in it with fetch-client's own `get_passage()`, which closes
+  and reopens any open poetry/quote at a cut as it does at chapter breaks, opens each part on our
+  heading (after its chapter marker) and strips the translation's heading lines, major ones and
+  their #mr/#sr/#d ranges included. A passage starting partway into a section opens unheaded.
+  It's per translation and per book: one whose language or book has no shared headings keeps
+  its own, major headings and all. Regular text designs default to their translation's own
 - **A predefined story is headed in our words where we have them, else its translation's**:
   `story_in()` takes the shared heading of the section the story starts in, in its design's
   first translation's language, when the wizard builds the design or the editor adds the story.
@@ -1120,15 +1132,14 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   collection's `sections.json` lists for a book into its own passage, with that style's chosen
   image where it has one. Sections come only from `sections.json`, a fixed breakdown whatever
   translation prints them, which lists each covered book whole; a section the style can't
-  illustrate is still printed, unpictured. Each section is titled inline under its picture
-  (`passage_title: 'heading'`, whatever the service) with fetch.bible's shared heading for it in
-  the book's language (the collection's own English ones stand in for English's should they fail
-  to load), and the translation's own headings are turned off, since they fall where its
-  sections do and would repeat mid-section. A book in a language without shared headings leaves
-  its sections untitled (`''`) with the translation's headings on, falling wherever they do. Either way users are free to retitle,
-  resize or re-range sections afterwards. With headings off, inline titles are a little smaller
-  (`PASSAGE_TITLE_HEADINGS_MULT`), mainly so these section titles aren't too heavy under their
-  pictures. An inline title only drops furniture in the header,
+  illustrate extends the passage before it (see `illustrated_book_content()`). Passages are
+  untitled (`''`): the design has `standard_headings` on, so every section, merged ones
+  included, is headed by fetch.bible's shared heading in the book's language, a pictured one
+  straight under its picture, since every collection section is exactly one of the shared
+  sections. A language without them keeps the translation's own, falling wherever they do.
+  Users are free to title, resize or re-range sections afterwards; a title they add shows
+  inline (`passage_title: 'heading'`, whatever the service). An inline title only drops
+  furniture in the header,
   so a section's page keeps its number in the footer (`gen_title_page_gate()`). Books and
   chapters are title items, so each can be edited
   or deleted alone: a book opens on one reading its name, or each section that starts a chapter

@@ -4,12 +4,10 @@ import {FetchClient, PassageReference, books_ordered} from '@gracious.tech/fetch
 import {content, endpoint, ensure_bible_books_loaded} from '@/services/content'
 import {default_bible} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
-import {fetch_bible_section_headings, fetch_section_headings, SectionHeadings}
-    from '@/services/section_headings'
+import {fetch_bible_section_headings, fetch_section_headings} from '@/services/section_headings'
 import {ui_bible} from '@/services/ui_books'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
-import type {SectionHeading} from '@/services/section_headings'
 import type {Blueprint, ContentPassage, ContentPassageImage, ContentTitle, CoverBgImage,
     ImageCredit, PictureStorySlide} from '@/services/types'
 
@@ -489,7 +487,7 @@ const translation_extras = new Map<string, Promise<TranslationExtra>>()
 
 
 // A story's heading: fetch.bible's shared heading for its section in the translation's language
-// where it has one (see section_headings.ts), as an illustrated Bible's sections are titled, so
+// where it has one (see section_headings.ts), as an illustrated Bible's sections are headed, so
 // every translation of that language heads it alike. Failing that, English keeps the BSB's, which
 // stories.json carries, and any other translation its own words (see translation_heading) where it
 // has them, else the story's reference in its book names ("Marko 4:35-41"), since a heading in
@@ -620,19 +618,6 @@ function collection_image_ref(collection:string, image_id:string, credit:ImageCr
 }
 
 
-// The collection's own section headings (the BSB's English, the same as fetch.bible's English
-// ones), to stand in for those should they fail to load
-export function collection_section_headings(sections:CollectionSection[]):SectionHeadings {
-    const books:Record<string, SectionHeading[]> = {}
-    for (const section of [...sections].sort(section_canonical_cmp)){
-        (books[section.book] ??= []).push({heading: section.heading,
-            start_chapter: section.start_chapter, start_verse: section.start_verse,
-            end_chapter: section.end_chapter, end_verse: section.end_verse})
-    }
-    return new SectionHeadings(books)
-}
-
-
 // An illustrated Bible's content for one book: a title page reading `title`, then one passage
 // per pictured section of the book (in order, so the whole book is printed), each with the
 // style's picture for it. A section without a picture extends the passage before it instead,
@@ -641,15 +626,14 @@ export function collection_section_headings(sections:CollectionSection[]):Sectio
 // instead needs no page for the book itself (the cover names it), so each section that starts a
 // chapter is preceded by a title page of its own reading `chapter_title(chapter)` (e.g.
 // "Chapter 2"), so it can be deleted on its own. Among several books the
-// chapters get no pages, being marked by badges instead (see build_new_blueprint). Given
-// `headings` (in the book's language, see section_headings.ts), each passage is titled with its
-// section's, else left untitled for the translation's own headings to show. Empty for a book the
-// collection doesn't cover. `credits` (from fetch_image_credits) credits the pictures in the
+// chapters get no pages, being marked by badges instead (see build_new_blueprint). Passages are
+// untitled, as the design's section headings head them (Blueprint.standard_headings). Empty for a
+// book the collection doesn't cover. `credits` (from fetch_image_credits) credits the pictures in the
 // copyright statement
 export function illustrated_book_content(book:string, title:string,
         chapter_title:(chapter:number) => string, style:string,
         sections:CollectionSection[], credits:Record<string, ImageCredit>,
-        lone = false, headings:SectionHeadings|null = null):(ContentTitle|ContentPassage)[] {
+        lone = false):(ContentTitle|ContentPassage)[] {
     const book_sections = sections
         .filter(section => section.book === book)
         .sort(section_canonical_cmp)
@@ -680,7 +664,7 @@ export function illustrated_book_content(book:string, title:string,
             start_verse: section.start_verse,
             end_chapter: section.end_chapter,
             end_verse: section.end_verse,
-            title: headings?.heading_for(book, section) ?? '',
+            title: '',
             title_subtitle: '',
             title_icon: null,
             image: image_id ? collection_image_ref(style, image_id, credits[style]) : null,

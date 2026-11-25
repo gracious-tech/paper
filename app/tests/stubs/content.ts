@@ -8,6 +8,8 @@
 // back — so a test can assert *which* bible and whether abbreviation was asked for, rather than
 // re-testing fetch-client's own reference formatting.
 
+import {SectionHeadingsSource} from 'paper-bible-typst'
+
 import type {GetBooksItem, GetResourcesItem} from '@gracious.tech/fetch-client'
 
 
@@ -44,8 +46,18 @@ function get_books(bible:string, options:{object?:boolean} = {})
 export const endpoint = 'http://localhost:8430/'
 
 
+let section_headings:SectionHeadingsSource|null = null
+
 export const bible_content = {
-    // Nothing under test drives a compile, so this only has to exist
+    // Nothing under test drives a compile. Section headings are fetched for real, from whatever
+    // a test stubs fetch() with, malformed ones reported as the real instance does. Made on first
+    // use, as some tests mock paper-bible-typst without it
+    get section_headings():SectionHeadingsSource {
+        section_headings ??= new SectionHeadingsSource(endpoint, null, error => {
+            void import('@/services/errors').then(errors => errors.report_error('silent', error))
+        })
+        return section_headings
+    },
 }
 
 

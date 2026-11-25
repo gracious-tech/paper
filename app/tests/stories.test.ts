@@ -10,8 +10,8 @@ import {fetch_stories, fetch_image_credits, fetch_section_images, fetch_collecti
     story_cover_image, story_reference_label, story_subtitle, story_to_slides, illustration_styles,
     illustrated_book_content, illustrated_cover_image, design_collections,
     suggest_section_image, story_thumb, match_story_heading, own_sections, story_heading,
-    story_in, collection_section_headings, story_list_headings} from '@/services/stories'
-import {SectionHeadings, reset_section_headings} from '@/services/section_headings'
+    story_in, story_list_headings} from '@/services/stories'
+import {reset_section_headings} from '@/services/section_headings'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
 import type {CollectionSection, Story, StoryVerse} from '@/services/stories'
@@ -650,21 +650,6 @@ describe('illustrated_book_content', () => {
                 .map(item => [item.title, item.title_subtitle])
         expect(titles(illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
             sections.slice(0, 1), {}, true))).toEqual([['Mark', '']])
-    })
-
-    it('titles each passage with its section\'s heading, given headings', () => {
-        const sections = [section('mrk', [1, 9], [1, 13], {wildbible: 'mrk_1:10'}),
-            section('mrk', [1, 1], [1, 8], {wildbible: 'mrk_1:4'})]
-        const items = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
-            sections, {}, false, collection_section_headings(sections))
-        expect(items.map(item => item.title))
-            .toEqual(['Mark', 'Heading 1:1', 'Heading 1:9'])
-        // in another language's words, matched by range
-        const vie = new SectionHeadings({mrk: [
-            {start_chapter: 1, start_verse: 1, end_chapter: 1, end_verse: 8, heading: 'Giăng'},
-            {start_chapter: 1, start_verse: 9, end_chapter: 1, end_verse: 13, heading: 'Báp-têm'}]})
-        expect(illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible', sections, {},
-            false, vie).map(item => item.title)).toEqual(['Mark', 'Giăng', 'Báp-têm'])
     })
 
     it('opens a book of a single section on its own title page too', () => {

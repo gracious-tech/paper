@@ -6,6 +6,10 @@ v-checkbox(v-model='blue.show_verses' :label='$t("options.features.verse_numbers
 v-checkbox(v-model='blue.running_pages' :label='$t("options.features.page_numbers")')
 div(class='text-title-small mt-4') {{$t("options.features.headings")}}
 v-checkbox(v-model='blue.show_headings' :label='$t("options.features.section_headings")')
+//- Only matters while headings show
+v-checkbox(v-if='blue.show_headings' v-model='blue.standard_headings'
+    :label='$t("options.features.standard_headings")'
+    :hint='$t("options.features.standard_headings_hint")' persistent-hint class='ml-8 mb-2')
 v-checkbox(v-model='blue.running_headings' :label='$t("options.features.book_chapter_name")')
 AppOptionToggle(v-model='passage_title' :label='$t("options.layout.passage_titles")'
     :items='passage_title_items' class='my-2')

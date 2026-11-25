@@ -499,6 +499,8 @@
   "options.features.numbers": "Numbers",
   "options.features.page_numbers": "Page numbers",
   "options.features.section_headings": "Section headings",
+  "options.features.standard_headings": "Use standard section headings",
+  "options.features.standard_headings_hint": "Replaces a translation's own section headings with a standard set, which can align better with images for illustrated Bibles.",
   "options.features.study_notes": "Study notes",
   "options.features.study_notes_notice": "Tyndale Open Study Notes (English) are currently the only study notes available.",
   "options.features.verse_numbers": "Verse numbers",

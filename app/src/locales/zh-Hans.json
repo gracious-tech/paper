@@ -499,6 +499,8 @@
   "options.features.numbers": "编号",
   "options.features.page_numbers": "页码",
   "options.features.section_headings": "段落标题",
+  "options.features.standard_headings": "使用标准段落标题",
+  "options.features.standard_headings_hint": "用一套标准段落标题替换译本自带的段落标题，在插图圣经中可能与图片更加吻合。",
   "options.features.study_notes": "研读注释",
   "options.features.study_notes_notice": "Tyndale Open Study Notes（英文）是目前唯一可用的研读注释。",
   "options.features.verse_numbers": "节号",

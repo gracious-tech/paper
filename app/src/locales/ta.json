@@ -499,6 +499,8 @@
   "options.features.numbers": "எண்கள்",
   "options.features.page_numbers": "பக்க எண்கள்",
   "options.features.section_headings": "பகுதித் தலைப்புகள்",
+  "options.features.standard_headings": "நிலையான பகுதித் தலைப்புகளைப் பயன்படுத்து",
+  "options.features.standard_headings_hint": "மொழிபெயர்ப்பின் சொந்தப் பகுதித் தலைப்புகளுக்குப் பதிலாக ஒரு நிலையான தொகுப்பைப் பயன்படுத்துகிறது; படங்களுடன் கூடிய பைபிள்களில் இது படங்களுடன் சிறப்பாகப் பொருந்தக்கூடும்.",
   "options.features.study_notes": "ஆய்வுக் குறிப்புகள்",
   "options.features.study_notes_notice": "தற்போது கிடைக்கும் ஒரே ஆய்வுக் குறிப்புகள் Tyndale Open Study Notes (ஆங்கிலம்) மட்டுமே.",
   "options.features.verse_numbers": "வசன எண்கள்",

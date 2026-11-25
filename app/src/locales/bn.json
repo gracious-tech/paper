@@ -499,6 +499,8 @@
   "options.features.numbers": "নম্বর",
   "options.features.page_numbers": "পৃষ্ঠা নম্বর",
   "options.features.section_headings": "অংশ-শিরোনাম",
+  "options.features.standard_headings": "আদর্শ অংশ-শিরোনাম ব্যবহার করুন",
+  "options.features.standard_headings_hint": "অনুবাদের নিজস্ব অংশ-শিরোনামের বদলে একটি আদর্শ সেট ব্যবহার করে, যা সচিত্র বাইবেলে ছবির সঙ্গে আরও ভালোভাবে মিলতে পারে।",
   "options.features.study_notes": "অধ্যয়ন টীকা",
   "options.features.study_notes_notice": "Tyndale Open Study Notes (ইংরেজি) বর্তমানে একমাত্র উপলব্ধ অধ্যয়ন টীকা।",
   "options.features.verse_numbers": "পদ নম্বর",

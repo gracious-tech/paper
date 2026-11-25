@@ -499,6 +499,8 @@
   "options.features.numbers": "Numeri",
   "options.features.page_numbers": "Numeri di pagina",
   "options.features.section_headings": "Titoli delle sezioni",
+  "options.features.standard_headings": "Usa titoli delle sezioni standard",
+  "options.features.standard_headings_hint": "Sostituisce i titoli delle sezioni propri di una traduzione con un insieme standard, che può allinearsi meglio alle immagini nelle Bibbie illustrate.",
   "options.features.study_notes": "Note di studio",
   "options.features.study_notes_notice": "Le Tyndale Open Study Notes (in inglese) sono attualmente le uniche note di studio disponibili.",
   "options.features.verse_numbers": "Numeri dei versetti",

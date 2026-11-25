@@ -499,6 +499,8 @@
   "options.features.numbers": "Số",
   "options.features.page_numbers": "Số trang",
   "options.features.section_headings": "Tiêu đề mục",
+  "options.features.standard_headings": "Dùng tiêu đề mục tiêu chuẩn",
+  "options.features.standard_headings_hint": "Thay các tiêu đề mục riêng của bản dịch bằng một bộ tiêu đề tiêu chuẩn, có thể khớp với hình ảnh tốt hơn trong Kinh Thánh có minh họa.",
   "options.features.study_notes": "Ghi chú học Kinh Thánh",
   "options.features.study_notes_notice": "Tyndale Open Study Notes (tiếng Anh) hiện là bộ ghi chú học duy nhất có sẵn.",
   "options.features.verse_numbers": "Số câu",

@@ -499,6 +499,8 @@
   "options.features.numbers": "సంఖ్యలు",
   "options.features.page_numbers": "పేజీ సంఖ్యలు",
   "options.features.section_headings": "విభాగ శీర్షికలు",
+  "options.features.standard_headings": "ప్రామాణిక విభాగ శీర్షికలను ఉపయోగించు",
+  "options.features.standard_headings_hint": "అనువాదం సొంత విభాగ శీర్షికల స్థానంలో ఒక ప్రామాణిక సమితిని ఉపయోగిస్తుంది, ఇది సచిత్ర బైబిళ్లలో చిత్రాలతో మరింత బాగా సరిపోవచ్చు.",
   "options.features.study_notes": "అధ్యయన గమనికలు",
   "options.features.study_notes_notice": "ప్రస్తుతం అందుబాటులో ఉన్న అధ్యయన గమనికలు Tyndale Open Study Notes (ఆంగ్లం) మాత్రమే.",
   "options.features.verse_numbers": "వచన సంఖ్యలు",

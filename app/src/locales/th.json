@@ -499,6 +499,8 @@
   "options.features.numbers": "ตัวเลข",
   "options.features.page_numbers": "เลขหน้า",
   "options.features.section_headings": "หัวข้อตอน",
+  "options.features.standard_headings": "ใช้หัวข้อตอนมาตรฐาน",
+  "options.features.standard_headings_hint": "แทนที่หัวข้อตอนของฉบับแปลด้วยชุดมาตรฐาน ซึ่งอาจสอดคล้องกับภาพในพระคัมภีร์ภาพประกอบได้ดีกว่า",
   "options.features.study_notes": "คำอธิบายเพื่อการศึกษา",
   "options.features.study_notes_notice": "ขณะนี้มีเพียง Tyndale Open Study Notes (ภาษาอังกฤษ) เท่านั้นที่เป็นคำอธิบายเพื่อการศึกษาที่ใช้ได้",
   "options.features.verse_numbers": "เลขข้อ",

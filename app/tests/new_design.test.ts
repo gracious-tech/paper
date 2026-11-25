@@ -18,15 +18,8 @@ vi.mock('@/services/cover', () => ({
 vi.mock('@/services/story_titles', () => ({
     story_title_lines: vi.fn(async () => null),
 }))
-// fetch.bible's shared section headings, published here in Vietnamese only
-vi.mock('@/services/section_headings', () => ({
-    fetch_section_headings: vi.fn(async (language:string|undefined) =>
-        language === 'vie' ? {language} : null),
-}))
 vi.mock('@/services/stories', () => ({
     STORY_COLLECTION: 'wildbible',
-    // The collection's own (English) headings, standing in for fetch.bible's
-    collection_section_headings: vi.fn(() => ({language: 'eng'})),
     fetch_stories: vi.fn(async () => [
         {id: 'mrk_4:1-9', heading: 'The Sower', book: 'mrk', start_chapter: 4},
         {id: 'mrk_1:1-8', heading: 'John the Baptist', book: 'mrk', start_chapter: 1},
@@ -404,15 +397,14 @@ describe('illustrated Bibles', () => {
         ])
         // with their chapters marked by badges, having no title pages of their own
         expect([blueprint.show_chapters, blueprint.show_chapters_style]).toEqual([true, 'pill'])
-        // Sections are titled inline, in English headings (here the collection's, as fetch.bible
-        // serves none), with the translation's own off
+        // Sections are headed by our shared headings rather than the translation's own, any
+        // title a user adds showing inline
+        expect([blueprint.show_headings, blueprint.standard_headings]).toEqual([true, true])
         expect(blueprint.passage_title).toBe('heading')
-        expect(blueprint.show_headings).toBe(false)
-        expect(vi.mocked(illustrated_book_content).mock.lastCall?.[7]).toEqual({language: 'eng'})
         // and each section opens like a story, under a centred heading, with normal spacing
         expect([blueprint.show_headings_align, blueprint.spacing]).toEqual(['center', 'normal'])
-        // in larger text than the default, under headings sized down to suit it
-        expect([blueprint.font_size, blueprint.show_headings_size]).toEqual([12, 0.8])
+        // in larger text than the default, under headings larger again
+        expect([blueprint.font_size, blueprint.show_headings_size]).toEqual([12, 1.2])
     })
 
     it('gives a single book no contents page, its chapters opening on title pages', async () => {
@@ -426,23 +418,6 @@ describe('illustrated Bibles', () => {
         await build_new_blueprint(draft({type: 'illustrated', illustration_style: 'sweetpub',
             books: ['mat', 'mrk']}))
         expect(vi.mocked(illustrated_book_content).mock.lastCall?.[6]).toBe(false)
-    })
-
-    it('keeps to the translation\'s own headings in a language without ours', async () => {
-        set_books('spa_rvr', {mat: {available: true, nt: true}})
-        const blueprint = await build_new_blueprint(draft({type: 'illustrated',
-            illustration_style: 'sweetpub', bibles: ['spa_rvr'], books: ['mat']}))
-        expect(vi.mocked(illustrated_book_content).mock.lastCall?.[7]).toBe(null)
-        expect([blueprint.passage_title, blueprint.show_headings]).toEqual(['heading', true])
-    })
-
-    it('titles sections in fetch.bible\'s headings for the book\'s language', async () => {
-        set_translations(['vie_bib'])
-        set_books('vie_bib', {mat: {available: true, nt: true}})
-        const blueprint = await build_new_blueprint(draft({type: 'illustrated',
-            illustration_style: 'sweetpub', bibles: ['vie_bib'], books: ['mat']}))
-        expect(vi.mocked(illustrated_book_content).mock.lastCall?.[7]).toEqual({language: 'vie'})
-        expect(blueprint.show_headings).toBe(false)
     })
 
     it('titles sections inline even when printed professionally', async () => {

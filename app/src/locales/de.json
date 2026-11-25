@@ -499,6 +499,8 @@
   "options.features.numbers": "Nummern",
   "options.features.page_numbers": "Seitenzahlen",
   "options.features.section_headings": "Abschnittsüberschriften",
+  "options.features.standard_headings": "Standard-Abschnittsüberschriften verwenden",
+  "options.features.standard_headings_hint": "Ersetzt die eigenen Abschnittsüberschriften einer Übersetzung durch einen Standardsatz, der bei illustrierten Bibeln besser zu den Bildern passen kann.",
   "options.features.study_notes": "Studienanmerkungen",
   "options.features.study_notes_notice": "Die Tyndale Open Study Notes (Englisch) sind derzeit die einzigen verfügbaren Studienanmerkungen.",
   "options.features.verse_numbers": "Versnummern",

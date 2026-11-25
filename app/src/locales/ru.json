@@ -499,6 +499,8 @@
   "options.features.numbers": "Номера",
   "options.features.page_numbers": "Номера страниц",
   "options.features.section_headings": "Заголовки разделов",
+  "options.features.standard_headings": "Использовать стандартные заголовки разделов",
+  "options.features.standard_headings_hint": "Заменяет собственные заголовки разделов перевода стандартным набором, который может лучше совпадать с изображениями в иллюстрированных Библиях.",
   "options.features.study_notes": "Комментарии",
   "options.features.study_notes_notice": "Комментарии Tyndale Open Study Notes (на английском) — пока единственные доступные комментарии.",
   "options.features.verse_numbers": "Номера стихов",

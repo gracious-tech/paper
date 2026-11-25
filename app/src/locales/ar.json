@@ -499,6 +499,8 @@
   "options.features.numbers": "الأرقام",
   "options.features.page_numbers": "أرقام الصفحات",
   "options.features.section_headings": "عناوين الأقسام",
+  "options.features.standard_headings": "استخدام عناوين أقسام قياسية",
+  "options.features.standard_headings_hint": "يستبدل عناوين الأقسام الخاصة بالترجمة بمجموعة قياسية، قد تتوافق بشكل أفضل مع الصور في الكتب المقدسة المصوّرة.",
   "options.features.study_notes": "ملاحظات دراسية",
   "options.features.study_notes_notice": "الملاحظات الدراسية الوحيدة المتاحة حاليًا هي Tyndale Open Study Notes (بالإنجليزية).",
   "options.features.verse_numbers": "أرقام الآيات",

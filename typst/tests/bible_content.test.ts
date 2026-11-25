@@ -341,6 +341,9 @@ describe('BibleContent.resolve', () => {
         get_passage_from_ref: () => format === 'typst'
             ? `#ch(1)\n#vn(1)${bible} ${book} text.`
             : `${bible} ${book} prose.`,
+        // A range of the Typst format, under the translation's own heading
+        get_passage: (sc:number, sv:number, ec:number, ev:number) =>
+            `== Own\n#vn(${sv})${bible} ${sc}:${sv}-${ec}:${ev}`,
     }))
     const collection = {
         get_resources: () => ({
@@ -357,8 +360,19 @@ describe('BibleContent.resolve', () => {
         reference_to_string: () => 'Genesis 1',
     } as unknown as BibleCollection
 
-    // The network: a study notes file for Genesis, and any .png url as an image
+    // The network: English section headings for Genesis 1, a study notes file for Genesis, and
+    // any .png url as an image
     const fetch_mock = vi.fn((url:string) => {
+        const headings:Record<string, unknown> = {
+            'index.json': {eng: {language: 'eng'}},
+            'eng.json': {language: 'eng', sections: {gen: [
+                {start_chapter: 1, start_verse: 1, end_chapter: 1, end_verse: 25, heading: 'Creation'},
+                {start_chapter: 1, start_verse: 26, end_chapter: 2, end_verse: 3, heading: 'Man'}]}},
+        }
+        const file = headings[url.replace(`${ENDPOINT}sections/headings/`, '')]
+        if (file) {
+            return Promise.resolve(new Response(JSON.stringify(file)))
+        }
         if (url === `${ENDPOINT}notes/eng_tyndale/typst/gen.json`
                 || url === `${ENDPOINT}notes/spa_notas/typst/gen.json`) {
             return Promise.resolve(new Response(JSON.stringify({
@@ -421,6 +435,17 @@ describe('BibleContent.resolve', () => {
         expect(exodus!.bibles.map(bible => bible.content)).toEqual(['#ch(1)\n#vn(1)eng_a exo text.'])
         // The renderer always gets something to work with
         expect(leviticus!.bibles).toEqual([{content: ''}])
+    })
+
+    it('heads passages by the shared headings where a translation\'s book has them', async () => {
+        const blue = make_blueprint({bibles: ['eng_a', 'eng_b'], standard_headings: true,
+            content: [make_passage(), make_passage({id: 'p2', book: 'psa'})]})
+        const request = await make_content().resolve(blue)
+        const [genesis, psalms] = request.content as TypstPassage[]
+        expect(genesis!.bibles.map(bible => bible.content)).toEqual(['a', 'b'].map(id =>
+            `== Creation\n#vn(1)eng_${id} 1:1-1:25\n== Man\n#vn(26)eng_${id} 1:26-1:31`))
+        // A book without them keeps the translation's own
+        expect(psalms!.bibles[0]!.content).toBe('#ch(1)\n#vn(1)eng_a psa text.')
     })
 
     it('reports fetch progress as i of the distinct books not yet cached', async () => {

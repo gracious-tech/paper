@@ -499,6 +499,8 @@
   "options.features.numbers": "番号",
   "options.features.page_numbers": "ページ番号",
   "options.features.section_headings": "小見出し",
+  "options.features.standard_headings": "標準の小見出しを使う",
+  "options.features.standard_headings_hint": "翻訳独自の小見出しを標準の小見出しに置き換えます。挿絵付き聖書では、挿絵とよりよく揃う場合があります。",
   "options.features.study_notes": "注解",
   "options.features.study_notes_notice": "現在利用できる注解は、Tyndale Open Study Notes（英語）のみです。",
   "options.features.verse_numbers": "節番号",
