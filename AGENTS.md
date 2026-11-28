@@ -279,6 +279,8 @@ paper_bible/
                             #   the reverse)
         network_retry.ts   # Waiting out a lost connection mid-compile (retry_network)
         user_prefs.ts      # Account-wide prefs on users/{uid} (print-service warning seen)
+        images_of_god.ts   # The "Hide images of God" setting (this browser's; paper.bible#2c
+                            #   turns it on), see "Hiding images of God"
         new_design.ts      # The creation wizard: NewDesignDraft + WizardState, type presets
                             #   (plus TWO_TRANSLATIONS, what a second translation changes over
                             #   any of them), step validation, build_new_blueprint()
@@ -333,7 +335,7 @@ paper_bible/
         typst_worker.ts    # The worker: WASM compiler via paper-bible-typst-web
         watchers.ts        # Auto-fetch book content as the design changes
         errors.ts          # Error capture/reporting (imported first, before everything)
-        install.ts         # Installing the app (public/manifest.json): offered (header menu, and a
+        install.ts         # Installing the app (public/manifest.json): offered (Settings, and a
                             #   dismissable notice on /designs) only while a browser fires
                             #   beforeinstallprompt
         example_designs.ts # The example designs (pure data + translated labels)
@@ -1135,6 +1137,18 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   the same way (`use_ui_book_names()` in `ui_books.ts`), while the passages step keeps the
   draft's translation's names, since typed passages are read against them; the wizard's story
   search reads a reference typed in either
+- **Hiding images of God** (`images_of_god.ts`), for those who hold that pictures of God break the
+  second commandment: a checkbox in the Settings dialog (header menu), this browser's own
+  (localStorage), which a link ending `#2c` (`https://paper.bible#2c`) turns on at boot. The
+  images collection tags such pictures `god` (its manifest's `image_tags`), and while the setting
+  is on, nothing the app adds to a design or offers to pick from shows one: the section and book
+  fetchers in `stories.ts` drop hidden picks (so an illustrated Bible's section goes unpictured
+  and joins the passage before it, and a cover falls back as if there were no picture),
+  `story_to_slides()` keeps a hidden picture's slide as text only rather than merging it away,
+  story thumbnails pass over hidden pictures, the chooser and the cover editor's Bible tab get
+  `hide_tags`, and the wizard shows the picture types' `_no_god` pictures. It only applies when
+  content is created: designs already made keep their pictures, so turning it off (or on) means
+  making a design again, which simple mode's sidebar says beneath a pictured design.
 - **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's
   `illustrated` type takes books plus a picture style (an image collection, `illustration_style`
   on the draft), and `illustrated_book_content()` in `stories.ts` makes each section the
@@ -1584,7 +1598,8 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   over a line or two each, per verse; per section, one section under its picture and heading
   running on over a facing page of text only, so it reads as mostly text), drawn by `.bin/gen_picture_type_images` from the image collection
   (`IMAGES_ENDPOINT` for a local one), so one picture serves every locale. The bars are laid out
-  left to right, right-to-left locales included
+  left to right, right-to-left locales included. Each also has a `_no_god` copy drawn from
+  pictures without God in them, shown while images of God are hidden
 - **Lulu cost estimates need no credentials, by design** (`print_cost.ts`): a quote is Lulu's
   published print price (`lulu_prices.ts`) plus a live delivery quote from their
   `/shipping-options/` endpoint, which is unauthenticated, CORS-open, and prices purely by
@@ -1630,7 +1645,7 @@ it says otherwise.
   JSON keyed by browser language tag (`app/src/locales/en.json` = source of truth with real
   English, `vi.json`, `pt-BR.json`, `zh-Hans.json`, ...). `en` is bundled + is the fallback;
   other locales load during boot, in parallel with auth (`initial_locale()`: a hand-picked locale
-  from the header menu's language dialog, remembered in localStorage, else browser detection).
+  from the Settings dialog's language picker, remembered in localStorage, else browser detection).
   `app/src/locales.json` lists every locale, `en` included, with its own name and `dir`.
 - **UI locales are browser tags; Bible content is fetch.bible's ISO 639-3** (`cmn`, `pes`), and
   the two never stand in for each other — the UI language is its own setting, never derived from

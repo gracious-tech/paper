@@ -16,7 +16,7 @@ import {story_title_lines} from '@/services/story_titles'
 import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_subtitle, story_canonical_cmp,
-    fetch_collection_sections, fetch_book_images, illustrated_book_content,
+    fetch_collection_sections, fetch_book_images, fetch_hidden_images, illustrated_book_content,
     illustrated_cover_image, story_in} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
@@ -293,10 +293,11 @@ const type_images = import.meta.glob<string>('../assets/images/design_types/**/*
 // A type's picture in the given UI locale: Genesis 1 in that language's own Bible, rendered by
 // .bin/gen_type_images, else the shared picture (the English screenshot, for a locale not rendered
 // yet or one whose language fetch.bible has no Bible with Genesis in; or a picture type's, which
-// has no words)
-export function type_preset_image(image:string, locale:string):string|undefined{
+// has no words). While images of God are hidden, a picture type's shows none (`_no_god`)
+export function type_preset_image(image:string, locale:string, hide_god:boolean):string|undefined{
     const dir = '../assets/images/design_types'
-    return type_images[`${dir}/${locale}/type_${image}.webp`] ?? type_images[`${dir}/type_${image}.webp`]
+    return (hide_god ? type_images[`${dir}/type_${image}_no_god.webp`] : undefined)
+        ?? type_images[`${dir}/${locale}/type_${image}.webp`] ?? type_images[`${dir}/type_${image}.webp`]
 }
 
 
@@ -724,8 +725,8 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         // headed in the design's first translation's words and referenced by its book names,
         // which only load with it (until then they're English)
         const bible = blueprint.bibles[0]
-        const [stories, credits] = await Promise.all([fetch_stories(), fetch_image_credits(),
-            ensure_bible_books_loaded(bible)])
+        const [stories, credits, hidden] = await Promise.all([fetch_stories(),
+            fetch_image_credits(), fetch_hidden_images(), ensure_bible_books_loaded(bible)])
         const selected = new Set(draft.stories)
         const chosen = await Promise.all(stories.filter(story => selected.has(story.id))
             .sort(story_canonical_cmp).map(story => story_in(story, bible)))
@@ -736,7 +737,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
             title: story.heading,
             title_subtitle: story_subtitle(story, bible),
             title_icon: null,
-            slides: story_to_slides(story, STORY_COLLECTION, credits),
+            slides: story_to_slides(story, STORY_COLLECTION, credits, hidden),
         } as ContentPictureStory))
         // A lone story goes straight in, with no title page of its own: the cover names it
         // (turned off design-wide rather than blanking its title, which names it in the editor)

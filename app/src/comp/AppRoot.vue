@@ -41,17 +41,10 @@ v-app.app(v-else)
                             template(#prepend)
                                 AppIcon(name='donate')
                             v-list-item-title {{ $t("app.donate") }}
-                        v-list-item(@click='state.language = true')
+                        v-list-item(@click='state.settings = true')
                             template(#prepend)
-                                AppIcon(name='translate')
-                            v-list-item-title {{ $t("app.language") }}
-                            v-list-item-subtitle {{ LOCALES[locale]?.name }}
-                        //- Whenever the browser itself can install the app, even once the designs
-                        //- list's notice about it is dismissed (see install.ts)
-                        v-list-item(v-if='can_install' @click='install_app')
-                            template(#prepend)
-                                AppIcon(:name='is_mobile ? "install_mobile" : "install_desktop"')
-                            v-list-item-title {{ $t("app.install") }}
+                                AppIcon(name='settings')
+                            v-list-item-title {{ $t("app.settings") }}
 
             AppNavbar(v-if='!on_info_page')
 
@@ -86,6 +79,7 @@ DialogPageSuggestions
 DialogHowToPrint
 DialogEstimateCost
 DialogPrintServiceWarning
+DialogSettings
 DialogLanguage
 DialogPhonePreview
 //- LEGACY Remove with app/src/legacy/ once old data no longer needs recovering
@@ -101,7 +95,7 @@ v-snackbar(:model-value='!!state.toast' @update:model-value='state.toast = null'
 
 import {computed, ref} from 'vue'
 import {useRoute} from 'vue-router'
-import {useI18n, LOCALES} from '@/services/i18n'
+import {useI18n} from '@/services/i18n'
 
 import AppNavbar from '@/comp/nav/AppNavbar.vue'
 import DialogViewedDesign from '@/comp/dialogs/DialogViewedDesign.vue'
@@ -116,6 +110,7 @@ import DialogPageSuggestions from '@/comp/dialogs/DialogPageSuggestions.vue'
 import DialogHowToPrint from '@/comp/dialogs/DialogHowToPrint.vue'
 import DialogEstimateCost from '@/comp/dialogs/DialogEstimateCost.vue'
 import DialogPrintServiceWarning from '@/comp/dialogs/DialogPrintServiceWarning.vue'
+import DialogSettings from '@/comp/dialogs/DialogSettings.vue'
 import DialogLanguage from '@/comp/dialogs/DialogLanguage.vue'
 import DialogPhonePreview from '@/comp/dialogs/DialogPhonePreview.vue'
 import DisplaySplash from '@/comp/display/DisplaySplash.vue'
@@ -134,11 +129,10 @@ import {design_needs_editor} from '@/services/versions'
 import {init_coloris} from '@/services/coloris'
 import {use_is_mobile} from '@/services/display'
 import {server_mode} from '@/services/compile_mode'
-import {can_install, install_app} from '@/services/install'
 
 
 const route = useRoute()
-const {t, locale} = useI18n()
+const {t} = useI18n()
 const is_mobile = use_is_mobile()
 
 

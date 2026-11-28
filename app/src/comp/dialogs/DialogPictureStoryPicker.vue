@@ -57,7 +57,9 @@ import {blue} from '@/services/state'
 import {ensure_bible_books_loaded} from '@/services/content'
 import {report_error} from '@/services/errors'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
-    story_reference_label, story_thumb, story_list_headings} from '@/services/stories'
+    fetch_hidden_images, story_reference_label, story_thumb, story_list_headings}
+    from '@/services/stories'
+import {hide_god_images} from '@/services/images_of_god'
 import {featured_stories, story_query, search_stories, stories_by_book}
     from '@/services/story_list'
 import {use_is_mobile} from '@/services/display'
@@ -86,6 +88,9 @@ const error = ref('')
 const stories = ref<Story[]>([])
 // Each story's thumbnail URL by story id (absent for a story with no picture)
 const thumbs = ref<Record<string, string>>({})
+// Whether images of God were hidden when the thumbnails were picked, so they're picked again
+// once that changes
+let thumbs_hid_god = false
 
 // The text typed into the search field (null once cleared)
 const search = ref<string|null>('')
@@ -97,17 +102,18 @@ watch(() => props.modelValue, async open => {
         return
     }
     search.value = ''
-    if (stories.value.length){
+    if (stories.value.length && thumbs_hid_god === hide_god_images.value){
         return
     }
     loading.value = true
     error.value = ''
     try {
         // Credits too, so a story picked here can credit its images straight away
-        const [fetched_stories, section_images] = await Promise.all(
-            [fetch_stories(), fetch_section_images(STORY_COLLECTION), fetch_image_credits()])
+        thumbs_hid_god = hide_god_images.value
+        const [fetched_stories, section_images, hidden] = await Promise.all([fetch_stories(),
+            fetch_section_images(STORY_COLLECTION), fetch_hidden_images(), fetch_image_credits()])
         thumbs.value = Object.fromEntries(fetched_stories
-            .map(story => [story.id, story_thumb(story, STORY_COLLECTION, section_images)])
+            .map(story => [story.id, story_thumb(story, STORY_COLLECTION, section_images, hidden)])
             .filter((entry):entry is [string, string] => entry[1] !== null))
         stories.value = fetched_stories
     } catch (err){

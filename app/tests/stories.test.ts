@@ -10,7 +10,7 @@ import {fetch_stories, fetch_image_credits, fetch_section_images, fetch_collecti
     story_cover_image, story_reference_label, story_subtitle, story_to_slides, illustration_styles,
     illustrated_book_content, illustrated_cover_image, design_collections,
     suggest_section_image, story_thumb, match_story_heading, own_sections, story_heading,
-    story_in, story_list_headings} from '@/services/stories'
+    story_in, story_list_headings, without_hidden_choices} from '@/services/stories'
 import {reset_section_headings} from '@/services/section_headings'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
@@ -335,11 +335,15 @@ describe('story_subtitle', () => {
 })
 
 
+// Nothing hidden (see fetch_hidden_images)
+const NONE_HIDDEN = () => false
+
+
 describe('story_to_slides', () => {
 
     it('makes one unillustrated slide of the whole story when no verse has an image', () => {
         const slides = story_to_slides(make_story({verses: [verse(2, 8), verse(2, 9)]}),
-            'wildbible', {})
+            'wildbible', {}, NONE_HIDDEN)
         expect(slides).toHaveLength(1)
         expect(slides[0]).toMatchObject({image: null, mode: 'passage', book: 'luk',
             start_chapter: 2, start_verse: 8, end_chapter: 2, end_verse: 20})
@@ -350,7 +354,7 @@ describe('story_to_slides', () => {
         const slides = story_to_slides(make_story({verses: [
             verse(2, 8), verse(2, 9), verse(2, 10, ['a']), verse(2, 11),
             verse(2, 14, ['b']), verse(2, 15),
-        ]}), 'wildbible', {})
+        ]}), 'wildbible', {}, NONE_HIDDEN)
         expect(slides.map(slide => [slide.start_chapter, slide.start_verse, slide.end_chapter,
             slide.end_verse])).toEqual([[2, 8, 2, 10], [2, 11, 2, 20]])
     })
@@ -358,7 +362,7 @@ describe('story_to_slides', () => {
     it('carries ranges across chapters', () => {
         const slides = story_to_slides(make_story({start_chapter: 1, start_verse: 30,
             end_chapter: 2, end_verse: 5, verses: [verse(1, 33, ['a']), verse(2, 2, ['b'])]}),
-            'wildbible', {})
+            'wildbible', {}, NONE_HIDDEN)
         expect(slides.map(slide => [slide.start_chapter, slide.start_verse, slide.end_chapter,
             slide.end_verse])).toEqual([[1, 30, 1, 33], [1, 34, 2, 5]])
     })
@@ -367,7 +371,7 @@ describe('story_to_slides', () => {
         // Jpg since Typst can't decode avif: the full-size copy for the book, decent to preview
         const slides = story_to_slides(make_story({verses: [
             {chapter: 2, verse: 10, images: {other: ['x'], wildbible: ['first', 'second']}},
-        ]}), 'wildbible', {})
+        ]}), 'wildbible', {}, NONE_HIDDEN)
         expect(slides[0]!.image).toEqual({source: 'url',
             url: `${image_endpoint}wildbible/first/full.jpg`,
             preview_url: `${image_endpoint}wildbible/first/decent.jpg`, path: null, hash: null,
@@ -378,16 +382,16 @@ describe('story_to_slides', () => {
         const credit:ImageCredit = {collection: 'wildbible', attribution: 'Wild Bible',
             license: 'custom-nc', license_name: 'Max7 non-commercial license'}
         const slides = story_to_slides(make_story({verses: [verse(2, 9, ['a']),
-            verse(2, 12, ['b'])]}), 'wildbible', {wildbible: credit})
+            verse(2, 12, ['b'])]}), 'wildbible', {wildbible: credit}, NONE_HIDDEN)
         expect(slides.map(slide => slide.image?.credit)).toEqual([credit, credit])
     })
 
     it('only uses images from the given collection', () => {
         const story = make_story({verses: [{chapter: 2, verse: 10, images: {other: ['x']}}]})
-        const slides = story_to_slides(story, 'wildbible', {})
+        const slides = story_to_slides(story, 'wildbible', {}, NONE_HIDDEN)
         expect(slides).toHaveLength(1)
         expect(slides[0]!.image).toBe(null)
-        expect(story_to_slides(story, 'other', {})[0]!.image?.url)
+        expect(story_to_slides(story, 'other', {}, NONE_HIDDEN)[0]!.image?.url)
             .toBe(`${image_endpoint}other/x/full.jpg`)
     })
 
@@ -396,7 +400,7 @@ describe('story_to_slides', () => {
         const slides = story_to_slides(make_story({verses: [
             verse(2, 9), verse(2, 10, ['luk_2:10', 'luk_2:10b']), verse(2, 11),
             verse(2, 14, ['luk_2:14', 'luk_2:14b$']), verse(2, 15),
-        ]}), 'wildbible', {})
+        ]}), 'wildbible', {}, NONE_HIDDEN)
         expect(slides.map(slide => [slide.start_verse, slide.end_verse, slide.verse_split,
             slide.image?.url?.slice(image_endpoint.length).split('/')[1]])).toEqual([
             [8, 10, 'after_first', 'luk_2:10'],
@@ -412,7 +416,7 @@ describe('story_to_slides', () => {
         const slides = story_to_slides(make_story({id: 'luk_10:25-37', start_chapter: 10,
             start_verse: 30, end_chapter: 10, end_verse: 37, starts_mid_verse: true, verses: [
                 verse(10, 30, ['luk_10:30', 'luk_10:30b']), verse(10, 31, ['luk_10:31']),
-            ]}), 'wildbible', {})
+            ]}), 'wildbible', {}, NONE_HIDDEN)
         expect(slides.map(slide => [slide.start_verse, slide.end_verse,
             slide.drop_first_sentence])).toEqual([
             [30, 30, true],
@@ -424,13 +428,26 @@ describe('story_to_slides', () => {
     it('ignores a second image that isn\'t the same verse\'s variant', () => {
         const slides = story_to_slides(make_story({verses: [
             verse(2, 10, ['luk_2:10', 'luk_2:10-12']), verse(2, 13, ['luk_2:13', 'luk_2:130b']),
-        ]}), 'wildbible', {})
+        ]}), 'wildbible', {}, NONE_HIDDEN)
         expect(slides.map(slide => [slide.start_verse, slide.end_verse])).toEqual([[8, 10], [11, 20]])
+    })
+
+    it('keeps a hidden image\'s slide as text only, and doesn\'t split for a hidden variant', () => {
+        const hidden = (_collection:string, id:string) => id === 'luk_2:10' || id === 'luk_2:14b$'
+        const slides = story_to_slides(make_story({verses: [
+            verse(2, 10, ['luk_2:10', 'luk_2:10b']), verse(2, 14, ['luk_2:14', 'luk_2:14b$']),
+        ]}), 'wildbible', {}, hidden)
+        expect(slides.map(slide => [slide.start_verse, slide.end_verse, slide.verse_split,
+            slide.image?.url?.slice(image_endpoint.length).split('/')[1] ?? null])).toEqual([
+            [8, 10, 'after_first', null],
+            [10, 10, 'after_first', 'luk_2:10b'],
+            [11, 20, 'after_first', 'luk_2:14'],
+        ])
     })
 
     it('gives every slide its own id and an empty, editable body', () => {
         const slides = story_to_slides(make_story({verses: [verse(2, 9, ['a']),
-            verse(2, 12, ['b'])]}), 'wildbible', {})
+            verse(2, 12, ['b'])]}), 'wildbible', {}, NONE_HIDDEN)
         expect(new Set(slides.map(slide => slide.id)).size).toBe(2)
         for (const slide of slides){
             expect(slide.doc).toEqual({type: 'doc', content: [{type: 'paragraph'}]})
@@ -532,13 +549,16 @@ describe('fetch_section_images / story_cover_image', () => {
         const story = make_story({id: 'luk_2:8-20',
             verses: [verse(2, 8), verse(2, 9, ['luk_2:9', 'luk_2:9b']),
                 verse(2, 16, ['luk_2:16'])]})
-        expect(story_thumb(story, 'wildbible', {'luk_2:8-20': 'luk_2:13'}))
+        expect(story_thumb(story, 'wildbible', {'luk_2:8-20': 'luk_2:13'}, NONE_HIDDEN))
             .toBe(`${image_endpoint}wildbible/luk_2:13/thumb.avif`)
-        expect(story_thumb(story, 'wildbible', {}))
+        expect(story_thumb(story, 'wildbible', {}, NONE_HIDDEN))
             .toBe(`${image_endpoint}wildbible/luk_2:9/thumb.avif`)
         // Only the given collection's pictures count
-        expect(story_thumb(story, 'sweetpub', {})).toBe(null)
-        expect(story_thumb(make_story({verses: [verse(2, 8)]}), 'wildbible', {})).toBe(null)
+        expect(story_thumb(story, 'sweetpub', {}, NONE_HIDDEN)).toBe(null)
+        expect(story_thumb(make_story({verses: [verse(2, 8)]}), 'wildbible', {}, NONE_HIDDEN)).toBe(null)
+        // A hidden verse image is passed over (hidden section images never reach it)
+        expect(story_thumb(story, 'wildbible', {}, (_collection, id) => id === 'luk_2:9'))
+            .toBe(`${image_endpoint}wildbible/luk_2:9b/thumb.avif`)
     })
 
 })
@@ -562,6 +582,20 @@ const SECTIONS = [
     section('mrk', [1, 14], [1, 20]),
     section('exo', [1, 1], [1, 7], {sweetpub: 'exo_1:1'}),
 ]
+
+
+describe('without_hidden_choices', () => {
+
+    it('drops hidden choices, keeping sections that lose none as they were', () => {
+        const hidden = (collection:string, id:string) => collection === 'wildbible'
+            && id === 'mrk_1:10'
+        const result = without_hidden_choices(SECTIONS, hidden)
+        expect(result[0]!.chosen).toEqual({sweetpub: {image_id: 'mrk_1:9'}})
+        expect(SECTIONS[0]!.chosen['wildbible']).toEqual({image_id: 'mrk_1:10'})
+        expect(result.slice(1).every((section, i) => section === SECTIONS[i + 1])).toBe(true)
+    })
+
+})
 
 
 describe('illustration_styles', () => {

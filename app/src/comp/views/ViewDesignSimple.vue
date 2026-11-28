@@ -23,6 +23,13 @@ div.cont
     div(class='d-flex justify-center my-6')
         v-btn(@click='advanced' variant='tonal' color='primary') {{$t('common.more_options')}}
 
+    //- A pictured design made while images of God are hidden went without them (see
+    //- images_of_god.ts), so say so, and how to have them back
+    v-alert(v-if='god_hidden' type='warning' variant='tonal' density='compact' class='my-6')
+        | {{ $t("view.simple.god_hidden") }}
+        template(#append)
+            v-btn(@click='show_god' variant='tonal' size='small') {{ $t("view.simple.show_god") }}
+
 </template>
 
 
@@ -34,12 +41,13 @@ import {get_cover_title} from 'paper-bible-typst'
 import {useI18n} from '@/services/i18n'
 
 import BtnGenerate from './assets/BtnGenerate.vue'
-import {blue, state} from '@/services/state'
+import {blue, state, alert_dialog} from '@/services/state'
 import {content} from '@/services/content'
 import {content_preview, format_paper_size} from '@/services/blueprints'
 import {design_wizard, current_design_id, leave_simple_mode} from '@/services/designs'
-import {wizard_type_label, wizard_cover_label, wizard_size_label, wizard_book_passages}
-    from '@/services/new_design'
+import {hide_god_images, set_hide_god_images} from '@/services/images_of_god'
+import {wizard_type_label, wizard_cover_label, wizard_size_label, wizard_book_passages,
+    wizard_type_pictured} from '@/services/new_design'
 
 import type {WizardStep} from '@/services/new_design'
 
@@ -128,6 +136,19 @@ const cover_summary = computed(() => {
     const wizard_draft = design_wizard.wizard_draft
     return wizard_draft?.cover ? wizard_cover_label(wizard_draft.cover, t) : ''
 })
+
+
+// Whether this design's type is pictured and images of God are hidden
+const god_hidden = computed(() => {
+    return hide_god_images.value && wizard_type_pictured(design_wizard.wizard_draft?.type ?? null)
+})
+
+
+// Stop hiding images of God, explaining that it takes a new design to get them
+const show_god = () => {
+    set_hide_god_images(false)
+    void alert_dialog(t("view.simple.god_shown"))
+}
 
 
 // Open a single-step editor in the sidebar (Books/Bibles/Print/Cover — the steps that can't

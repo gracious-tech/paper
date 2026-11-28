@@ -21,10 +21,16 @@ function slide(book:string, chapter:number, start:number, end:number):PictureSto
 describe('image_chooser_src', () => {
 
     it('asks for the UI language and the light theme', () => {
-        const url = new URL(image_chooser_src('pt-BR'))
+        const url = new URL(image_chooser_src('pt-BR', []))
         expect(url.origin).toBe(IMAGE_CHOOSER_ORIGIN)
         expect(url.searchParams.get('locale')).toBe('pt-BR')
         expect(url.searchParams.get('theme')).toBe('light')
+        expect(url.searchParams.has('hide_tags')).toBe(false)
+    })
+
+    it('asks it to hide images with the given tags', () => {
+        const url = new URL(image_chooser_src('en', ['god']))
+        expect(url.searchParams.get('hide_tags')).toBe('god')
     })
 })
 

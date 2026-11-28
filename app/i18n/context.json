@@ -115,5 +115,9 @@
   "editor.toc.group": "One of two small toggle buttons beside a title page's line in the contents page editor (with editor.toc.entry): the title page is listed as a bold group heading, set apart from the lines above, over the lines after it.",
   "editor.toc.entry": "One of two small toggle buttons beside a title page's line in the contents page editor (with editor.toc.group): the title page is listed as an ordinary line, like any other.",
   "options.style.font_size_story_note": "A warning (orange) under the \"Font size\" slider, shown when the design has a picture story: that setting doesn't affect picture-story text, which is sized automatically to fill each slide.",
-  "editor.image.bible_images": "One of the buttons for setting a passage's image (beside common.upload and editor.image.suggested): opens a gallery of Bible illustrations (pictures of Bible scenes) to browse and pick one from. A short noun phrase, as a button label."
+  "editor.image.bible_images": "One of the buttons for setting a passage's image (beside common.upload and editor.image.suggested): opens a gallery of Bible illustrations (pictures of Bible scenes) to browse and pick one from. A short noun phrase, as a button label.",
+  "dialog.settings.hide_god": "Checkbox label for a setting that hides pictures depicting God (usually Jesus) from illustrated Bibles and picture stories, for Christians who see such pictures as breaking the second commandment",
+  "dialog.settings.hide_god_link_hint": "Explains the link shown above it: people who open the app through this link have images of God hidden by default",
+  "view.simple.god_shown": "Shown after the user turns hiding images of God off: designs already made don't change, so they must create this design again to get its pictures of God back",
+  "view.simple.show_god": "Button beside the message that images of God have been hidden; clicking it shows them again. 'them' = the images of God"
 }

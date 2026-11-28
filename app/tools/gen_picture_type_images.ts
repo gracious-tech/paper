@@ -4,7 +4,8 @@
 // shows two consecutive moments of one story over a line or two of large text each; picture per
 // section shows one section under its picture and heading, its text running on over the facing
 // page, so it reads as mostly text beside the picture book. The bars carry no words, so one
-// picture serves every UI locale.
+// picture serves every UI locale. Each also gets a `_no_god` copy without any picture of God
+// (paper_images' `god` tag), shown while the user hides them (see images_of_god.ts).
 //
 // The pictures come from the image collection: production's, unless IMAGES_ENDPOINT names
 // another (e.g. `IMAGES_ENDPOINT=http://localhost:3009/`, served by `.bin/serve collection` from
@@ -84,8 +85,8 @@ function continued_bars(breaks:number[]):Bars{
 }
 
 
-// Each type's two pages: a collection image id (null for a page of text only) and its text's
-// bars, left page first
+// Each picture's two pages: a collection image id (null for a page of text only) and its text's
+// bars, left page first, keyed by its file's name after `type_`
 type Page = [string|null, Bars]
 const TYPES:Record<string, [Page, Page]> = {
     // Jesus asleep in the boat, then standing up in the storm
@@ -93,9 +94,19 @@ const TYPES:Record<string, [Page, Page]> = {
         ['mrk_4:38', verse_bars([240, 170])],
         ['mrk_4:39', verse_bars([220, 250, 110])],
     ],
+    // The Samaritan finding the man, then bringing him to the inn
+    picture_story_no_god: [
+        ['luk_10:33', verse_bars([240, 170])],
+        ['luk_10:34', verse_bars([220, 250, 110])],
+    ],
     // The baptism of Jesus, its section running on over the facing page
     illustrated: [
         ['mrk_1:10', section_bars(130, [3])],
+        [null, continued_bars([5, 14])],
+    ],
+    // The disciples' boat in the storm
+    illustrated_no_god: [
+        ['mrk_4:37', section_bars(130, [3])],
         [null, continued_bars([5, 14])],
     ],
 }

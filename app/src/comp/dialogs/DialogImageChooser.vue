@@ -32,6 +32,7 @@ import {useDisplay} from 'vuetify'
 import {useI18n} from '@/services/i18n'
 
 import AppIcon from '@/comp/global/AppIcon.vue'
+import {hidden_image_tags} from '@/services/images_of_god'
 import {IMAGE_CHOOSER_ORIGIN, image_chooser_src, image_chooser_config, is_chooser_ready,
     read_chooser_choice} from '@/services/image_chooser'
 
@@ -75,8 +76,8 @@ const attempt = ref(0)
 const READY_TIMEOUT_MS = 20 * 1000
 let ready_timer:ReturnType<typeof setTimeout>|undefined
 
-// The chooser's address, in the UI's language
-const src = computed(() => image_chooser_src(locale.value))
+// The chooser's address, in the UI's language, leaving out any images the user hides
+const src = computed(() => image_chooser_src(locale.value, hidden_image_tags()))
 
 
 // Start a fresh load: not ready until it says so, and failed if it never does

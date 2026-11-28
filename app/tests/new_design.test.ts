@@ -26,6 +26,7 @@ vi.mock('@/services/stories', () => ({
     ]),
     fetch_image_credits: vi.fn(async () => ({})),
     fetch_section_images: vi.fn(async () => ({})),
+    fetch_hidden_images: vi.fn(async () => () => false),
     story_cover_image: vi.fn((id:string) => ({kind: 'url', url: `img:${id}`})),
     story_to_slides: vi.fn(() => []),
     // Headings stay as stored, so tests read them back unchanged
@@ -202,13 +203,24 @@ describe('type_preset_image', () => {
 
     it('gives every type a picture', () => {
         for (const preset of TYPE_PRESETS){
-            expect(type_preset_image(preset.image, 'en')).toBeTruthy()
+            expect(type_preset_image(preset.image, 'en', false)).toBeTruthy()
+            expect(type_preset_image(preset.image, 'en', true)).toBeTruthy()
         }
     })
 
     it('shows a picture type the same picture in every locale', () => {
-        expect(type_preset_image('illustrated', 'ar'))
-            .toBe(type_preset_image('illustrated', 'en'))
+        expect(type_preset_image('illustrated', 'ar', false))
+            .toBe(type_preset_image('illustrated', 'en', false))
+    })
+
+    it('shows a picture type without images of God while they\'re hidden', () => {
+        for (const image of ['picture_story', 'illustrated']){
+            expect(type_preset_image(image, 'en', true)).toContain(`type_${image}_no_god`)
+            expect(type_preset_image(image, 'en', false)).not.toContain('no_god')
+        }
+        // Text types have no pictures to hide
+        expect(type_preset_image('standard', 'en', true))
+            .toBe(type_preset_image('standard', 'en', false))
     })
 
 })

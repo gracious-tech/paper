@@ -53,7 +53,10 @@ export const state = reactive({
     // Whether the account dialog is open — set by the header's account button and by any flow
     // that needs a guest to sign in first (e.g. inviting an editor), rendered by DialogAccount
     account: false,
-    // Whether the language picker is open — set by the header's menu, rendered by
+    // Whether the settings dialog is open — set by the header's menu, rendered by DialogSettings
+    // (mounted in AppRoot)
+    settings: false,
+    // Whether the language picker is open — set by the settings dialog, rendered by
     // DialogLanguage (mounted in AppRoot)
     language: false,
     // The version whose "How to print" guidance is being shown (null = hidden) — set by the

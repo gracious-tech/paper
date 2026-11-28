@@ -58,6 +58,7 @@ import {IMAGE_CHOOSER_URL, collection_image_ids, design_reference, image_chooser
 import {ensure_server_estimate} from '@/services/server_preview'
 import {compiles_on_server} from '@/services/compile_mode'
 import {content} from '@/services/content'
+import {hidden_image_tags} from '@/services/images_of_god'
 import {cover_form_for_render, get_cover_title, get_cover_title_from_form,
     is_known_builtin_background, cover_typst_substitutions} from 'paper-bible-typst'
 
@@ -295,8 +296,10 @@ const collection_chooser_config = ():BgCollection => {
     const stored = blue.cover?.bg_image
     const config = image_chooser_config(design_reference(blue.content),
         stored?.kind === 'url' ? collection_image_id(stored.url) : null)
+    const hide_tags = hidden_image_tags()
     return {url: IMAGE_CHOOSER_URL,
-        ...(config.passage ? {passage: config.passage} : {}), current: config.current ?? null}
+        ...(config.passage ? {passage: config.passage} : {}), current: config.current ?? null,
+        ...(hide_tags.length ? {hide_tags} : {})}
 }
 
 

@@ -32,11 +32,15 @@ export interface ChooserConfig {
 }
 
 
-// The chooser's address, in the UI's language (a browser tag) and the app's light theme
-export function image_chooser_src(locale:string):string {
+// The chooser's address, in the UI's language (a browser tag) and the app's light theme, never
+// showing images with any of `hide_tags` (see images_of_god.ts)
+export function image_chooser_src(locale:string, hide_tags:string[]):string {
     const url = new URL(IMAGE_CHOOSER_URL)
     url.searchParams.set('locale', locale)
     url.searchParams.set('theme', 'light')
+    if (hide_tags.length){
+        url.searchParams.set('hide_tags', hide_tags.join(','))
+    }
     return url.toString()
 }
 

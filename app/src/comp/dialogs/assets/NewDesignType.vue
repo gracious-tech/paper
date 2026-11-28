@@ -51,6 +51,7 @@ import {TYPE_PRESETS, type_preset_image, wizard_type_label, follow_type_bible}
     from '@/services/new_design'
 import {fetch_illustration_styles} from '@/services/stories'
 import {report_error} from '@/services/errors'
+import {hide_god_images} from '@/services/images_of_god'
 import {use_is_mobile} from '@/services/display'
 import NewDesignCard from '@/comp/dialogs/assets/NewDesignCard.vue'
 
@@ -143,7 +144,7 @@ const select_style = (style:IllustrationStyle) => {
 // preset's picture for the current locale. Picture designs are tinted apart from text ones
 const types = computed(() => TYPE_PRESETS.map(preset => ({
     id: preset.id,
-    image: type_preset_image(preset.image, locale.value),
+    image: type_preset_image(preset.image, locale.value, hide_god_images.value),
     tint: ['picture_story', 'illustrated'].includes(preset.id)
         ? 'yellow' as const : 'blue' as const,
     ...wizard_type_label(preset.id, t),
