@@ -145,15 +145,11 @@ ${places.join('\n')}
 }
 
 
-// Inline passage title/subtitle sizing. The title is a multiple of the section headings' size, so
-// it stays clearly above them whatever their size (1.8x the body text at the default 0.9). With
-// section headings off there's nothing for it to outrank, so it steps down a little (1.44x): at
-// full size it was too heavy for an illustrated Bible, which titles every section this way under
-// its picture (already a strong break) with headings off. Kept modest, since turning headings off
-// shouldn't visibly reshape the titles, and a separate title size setting was judged not worth it
+// Inline passage title/subtitle sizing. The title is this multiple of the section headings' size,
+// so it stays clearly above them whatever their size (1.8x the body text at the default 0.9).
 // The subtitle, relative to the body text, sits well below the title's size so it reads as
 // subordinate rather than as a second title line
-const PASSAGE_TITLE_HEADINGS_MULT = {shown: 2, hidden: 1.6}
+const PASSAGE_TITLE_HEADINGS_MULT = 2
 const PASSAGE_SUBTITLE_SIZE = '1.2em'
 // Gap from the title's last baseline down to the top of the subtitle's capitals. It has to be
 // explicit, since the title block's lines have no height of their own (see gen_passage_title).
@@ -202,8 +198,7 @@ function gen_passage_title(passage:TypstPassage, page:PageConfig):string {
         'align(center, line)',
     ]
     const weight = passage.headings_bold ? '"bold"' : '"regular"'
-    const mult = PASSAGE_TITLE_HEADINGS_MULT[passage.show_headings ? 'shown' : 'hidden']
-    const size = `${(passage.headings_size * mult).toFixed(2)}em`
+    const size = `${(passage.headings_size * PASSAGE_TITLE_HEADINGS_MULT).toFixed(2)}em`
     const fill = gen_headings_fill(passage)
     // Title and subtitle each read in the direction of their own text (a user-typed title needn't
     // be in the translation's language)
