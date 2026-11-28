@@ -382,6 +382,16 @@ export function version_retryable(version:Version):boolean{
 // --- Access ---------------------------------------------------------------------------------
 
 
+function expected_url_failure(error:unknown):boolean{
+    // Whether a failed PDF URL lookup is nothing to report: the object was already
+    // lifecycle-deleted, or the request was aborted (Storage only raises 'canceled' on an XHR
+    // abort, and the app never cancels these lookups, so it's the browser dropping the request
+    // as the page unloads — nothing is left waiting for the URL, the same as errors.ts's is_abort)
+    const code = (error as {code?:string}).code
+    return code === 'storage/object-not-found' || code === 'storage/canceled'
+}
+
+
 export async function get_pdf_url(version:Version):Promise<string|null>{
     // Resolve a download URL for the version's PDF, or null if it isn't (or is no longer)
     // available — a null for an 'available' version means the PDF expired
@@ -395,7 +405,7 @@ export async function get_pdf_url(version:Version):Promise<string|null>{
         // expected and silent; anything else (transient network/Storage fault) degrades to "no
         // preview" too rather than throwing — callers await this unguarded inside a Vue watcher,
         // where an uncaught rejection would surface as an unhandled critical error report
-        if ((error as {code?:string}).code !== 'storage/object-not-found'){
+        if (!expected_url_failure(error)){
             report_error('silent', error, {context: {version_id: version.id, stage: 'get_pdf_url'}})
         }
         return null
@@ -420,7 +430,7 @@ export async function get_cover_pdf_url(version:Version):Promise<string|null>{
     } catch (error){
         // Same silent-degrade rule as get_pdf_url above, and for the same reason (an unguarded
         // await in DisplayDesignVersion.vue's watcher)
-        if ((error as {code?:string}).code !== 'storage/object-not-found'){
+        if (!expected_url_failure(error)){
             report_error('silent', error,
                 {context: {version_id: version.id, stage: 'get_cover_pdf_url'}})
         }

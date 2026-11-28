@@ -201,6 +201,11 @@ describe('PDF links', () => {
         expect(await get_pdf_url(make_version())).toBe(null)
         expect(mocks.report_error).not.toHaveBeenCalled()
 
+        // A request the browser aborted (the page unloading) has no one left to fail for
+        mocks.download_url.mockRejectedValueOnce(storage_error('storage/canceled'))
+        expect(await get_pdf_url(make_version())).toBe(null)
+        expect(mocks.report_error).not.toHaveBeenCalled()
+
         mocks.download_url.mockRejectedValueOnce(storage_error('storage/unknown'))
         expect(await get_pdf_url(make_version())).toBe(null)
         expect(mocks.report_error.mock.calls[0]![2]).toEqual(
