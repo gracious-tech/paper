@@ -3,6 +3,7 @@
   "app.account_guest": "Melden Sie sich an, um Ihre Arbeit zu speichern",
   "app.beta": "Beta",
   "app.confirm_email": "Bitte bestätigen Sie die E-Mail-Adresse, an die dieser Anmeldelink gesendet wurde",
+  "app.confirm_email_mismatch": "Das ist nicht die E-Mail-Adresse, an die dieser Anmeldelink gesendet wurde. Bitte prüfen Sie sie und versuchen Sie es erneut",
   "app.contact": "Kontakt",
   "app.donate": "Spenden",
   "app.engine_failed": "Der PDF-Generator konnte nicht geladen werden – bitte laden Sie die Seite neu",

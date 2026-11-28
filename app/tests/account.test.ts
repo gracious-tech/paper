@@ -176,8 +176,8 @@ describe('finish_email_link', () => {
     // Asked for the address the link was sent to; nothing entered means stay a guest
     it('does nothing when the address prompt is cancelled or left blank', async () => {
         ui.prompt_dialog.mockResolvedValueOnce(null).mockResolvedValueOnce('   ')
-        await finish_email_link('https://paper.bible/?link')
-        await finish_email_link('https://paper.bible/?link')
+        await finish_email_link('link')
+        await finish_email_link('link')
         expect(ui.prompt_dialog).toHaveBeenCalledWith('app.confirm_email')
         expect(auth.complete_email_link).not.toHaveBeenCalled()
         expect(calls).toEqual([])
@@ -190,8 +190,8 @@ describe('finish_email_link', () => {
             calls.push('complete_email_link')
             return 'signed_in'
         })
-        await finish_email_link('https://paper.bible/?link')
-        expect(auth.complete_email_link).toHaveBeenCalledWith('https://paper.bible/?link',
+        await finish_email_link('link')
+        expect(auth.complete_email_link).toHaveBeenCalledWith('link',
             'me@example.com')
         expect(calls).toEqual(['stop_design_sync', 'stop_versions_sync', 'complete_email_link',
             'init_designs(false)', 'start_viewed_sync'])
@@ -202,8 +202,31 @@ describe('finish_email_link', () => {
     it('says when the link has expired, and reloads the guest\'s data anyway', async () => {
         ui.prompt_dialog.mockResolvedValueOnce('me@example.com')
         auth.complete_email_link.mockResolvedValueOnce('expired')
-        await finish_email_link('https://paper.bible/?link')
+        await finish_email_link('link')
         expect(ui.show_toast).toHaveBeenCalledWith('app.sign_in_link_expired')
+        expect(calls.slice(-2)).toEqual(['init_designs(false)', 'start_viewed_sync'])
+    })
+
+    // An address the link wasn't sent to is the user's to correct, so they're asked again
+    it('asks again when the address isn\'t the one the link was sent to', async () => {
+        ui.prompt_dialog.mockResolvedValueOnce('typo@example.com')
+            .mockResolvedValueOnce('me@example.com')
+        auth.complete_email_link.mockResolvedValueOnce('wrong_email')
+            .mockResolvedValueOnce('signed_in')
+        await finish_email_link('link')
+        expect(ui.prompt_dialog).toHaveBeenLastCalledWith('app.confirm_email_mismatch')
+        expect(auth.complete_email_link).toHaveBeenLastCalledWith('link', 'me@example.com')
+        expect(ui.report_failure).not.toHaveBeenCalled()
+        expect(calls).toEqual(['stop_design_sync', 'stop_versions_sync',
+            'init_designs(false)', 'start_viewed_sync'])
+    })
+
+    // Giving up after a wrong address still brings the guest's data back
+    it('reloads the guest\'s data when cancelled after a wrong address', async () => {
+        ui.prompt_dialog.mockResolvedValueOnce('typo@example.com').mockResolvedValueOnce(null)
+        auth.complete_email_link.mockResolvedValueOnce('wrong_email')
+        await finish_email_link('link')
+        expect(auth.complete_email_link).toHaveBeenCalledTimes(1)
         expect(calls.slice(-2)).toEqual(['init_designs(false)', 'start_viewed_sync'])
     })
 
@@ -212,7 +235,7 @@ describe('finish_email_link', () => {
         const error = new Error('auth/network-request-failed')
         ui.prompt_dialog.mockResolvedValueOnce('me@example.com')
         auth.complete_email_link.mockRejectedValueOnce(error)
-        await finish_email_link('https://paper.bible/?link')
+        await finish_email_link('link')
         expect(ui.report_failure).toHaveBeenCalledWith(error, 'app.sign_in_failed')
     })
 

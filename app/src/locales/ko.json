@@ -3,6 +3,7 @@
   "app.account_guest": "로그인하여 작업을 저장하세요",
   "app.beta": "베타",
   "app.confirm_email": "이 로그인 링크를 받은 이메일 주소를 입력하여 확인해 주세요",
+  "app.confirm_email_mismatch": "이 로그인 링크를 받은 이메일 주소와 일치하지 않습니다. 확인한 후 다시 시도해 주세요",
   "app.contact": "문의하기",
   "app.donate": "후원하기",
   "app.engine_failed": "PDF 생성기를 불러오지 못했습니다 — 새로고침해 보세요",

@@ -302,8 +302,10 @@ void (async () => {
     setTimeout(() => boot_loader?.remove(), 400)
 
     // Deferred from above: a sign-in link opened on a device that never requested it. Now the
-    // app can render a dialog, ask which address it was sent to and finish the sign-in
-    if (sign_in_link && !link_email){
+    // app can render a dialog, ask which address it was sent to and finish the sign-in. Also
+    // when the remembered address wasn't the one the link went to (e.g. links requested for two
+    // addresses), as the link is still unspent then
+    if (sign_in_link && (!link_email || email_link === 'wrong_email')){
         void finish_email_link(sign_in_link)
     }
 

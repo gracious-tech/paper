@@ -3,6 +3,7 @@
   "app.account_guest": "Đăng nhập để lưu công việc của bạn",
   "app.beta": "beta",
   "app.confirm_email": "Vui lòng xác nhận địa chỉ email đã nhận liên kết đăng nhập này",
+  "app.confirm_email_mismatch": "Địa chỉ này không khớp với địa chỉ email đã nhận liên kết đăng nhập này. Vui lòng kiểm tra lại và thử lại",
   "app.contact": "Liên hệ",
   "app.donate": "Ủng hộ",
   "app.engine_failed": "Không tải được trình tạo PDF — hãy thử tải lại trang",

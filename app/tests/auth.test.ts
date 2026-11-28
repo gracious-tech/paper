@@ -354,12 +354,21 @@ describe('email sign-in links', () => {
         expect(api).not.toHaveBeenCalled()
     })
 
+    // An address other than the one the link went to is the user's mistake, and leaves the link
+    // usable, so it's an outcome rather than an error
+    it('reports an address the link wasn\'t sent to as wrong_email', async () => {
+        fake.auth.currentUser = make_user('guest')
+        sdk.signInWithEmailLink.mockRejectedValueOnce(auth_error('auth/invalid-email'))
+        expect(await complete_email_link('link', 'other@example.com')).toBe('wrong_email')
+        expect(api).not.toHaveBeenCalled()
+    })
+
     // Anything else is a real failure for the caller to report
     it('throws any other failure', async () => {
         fake.auth.currentUser = make_user('guest')
-        const error = auth_error('auth/invalid-email')
+        const error = auth_error('auth/network-request-failed')
         sdk.signInWithEmailLink.mockRejectedValueOnce(error)
-        await expect(complete_email_link('link', 'nope')).rejects.toBe(error)
+        await expect(complete_email_link('link', 'me@example.com')).rejects.toBe(error)
     })
 
 })

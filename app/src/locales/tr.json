@@ -3,6 +3,7 @@
   "app.account_guest": "Çalışmanızı kaydetmek için oturum açın",
   "app.beta": "beta",
   "app.confirm_email": "Lütfen bu oturum açma bağlantısının gönderildiği e-posta adresini onaylayın",
+  "app.confirm_email_mismatch": "Bu, bu oturum açma bağlantısının gönderildiği e-posta adresiyle eşleşmiyor. Lütfen kontrol edip tekrar deneyin",
   "app.contact": "Bize ulaşın",
   "app.donate": "Bağış yap",
   "app.engine_failed": "PDF oluşturucu yüklenemedi — sayfayı yeniden yüklemeyi deneyin",

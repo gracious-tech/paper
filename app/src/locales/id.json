@@ -3,6 +3,7 @@
   "app.account_guest": "Masuk untuk menyimpan pekerjaan Anda",
   "app.beta": "beta",
   "app.confirm_email": "Harap konfirmasi alamat email yang menerima tautan masuk ini",
+  "app.confirm_email_mismatch": "Alamat itu tidak cocok dengan alamat email yang menerima tautan masuk ini. Periksa lagi dan coba lagi",
   "app.contact": "Hubungi kami",
   "app.donate": "Donasi",
   "app.engine_failed": "Pembuat PDF gagal dimuat — coba muat ulang",

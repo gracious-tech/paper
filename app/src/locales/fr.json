@@ -3,6 +3,7 @@
   "app.account_guest": "Connectez-vous pour enregistrer votre travail",
   "app.beta": "bêta",
   "app.confirm_email": "Veuillez confirmer l’adresse e-mail à laquelle ce lien de connexion a été envoyé",
+  "app.confirm_email_mismatch": "Cette adresse ne correspond pas à l’adresse e-mail à laquelle ce lien de connexion a été envoyé. Veuillez la vérifier et réessayer",
   "app.contact": "Nous contacter",
   "app.donate": "Faire un don",
   "app.engine_failed": "Le générateur de PDF n’a pas pu se charger — essayez de recharger la page",

@@ -196,7 +196,7 @@ export function stored_email_for_link():string|null{
 
 
 export async function complete_email_link(link:string, email:string)
-        :Promise<'signed_in'|'expired'>{
+        :Promise<'signed_in'|'expired'|'wrong_email'>{
     // Finish a passwordless email sign-in, given the link the page was opened with and the
     // address it was sent to. The caller owns the URL — it must already have been cleaned of
     // the single-use code before getting here, or a later refresh would retry a spent one
@@ -220,6 +220,13 @@ export async function complete_email_link(link:string, email:string)
         // The link was already used or has gone stale — the user just needs a fresh one
         if (code === 'auth/invalid-action-code' || code === 'auth/expired-action-code'){
             return 'expired'
+        }
+
+        // The address given isn't the one the link was sent to (mistyped, malformed, or another
+        // one the user requested a link for) — the user's to correct, so the caller can ask again.
+        // Should Firebase have spent the code anyway, that retry comes back 'expired'
+        if (code === 'auth/invalid-email'){
+            return 'wrong_email'
         }
 
         throw error

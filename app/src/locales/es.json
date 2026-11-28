@@ -3,6 +3,7 @@
   "app.account_guest": "Inicia sesión para guardar tu trabajo",
   "app.beta": "beta",
   "app.confirm_email": "Confirma la dirección de correo electrónico a la que se envió este enlace de inicio de sesión",
+  "app.confirm_email_mismatch": "No coincide con la dirección de correo electrónico a la que se envió este enlace de inicio de sesión. Revísala y vuelve a intentarlo",
   "app.contact": "Contáctanos",
   "app.donate": "Donar",
   "app.engine_failed": "No se pudo cargar el generador de PDF. Intenta recargar la página",

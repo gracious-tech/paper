@@ -94,19 +94,35 @@ export async function delete_account():Promise<void>{
 // app has mounted, since a dialog needs somewhere to render — hence the reload afterwards,
 // which swaps the guest's freshly-loaded data for whichever account the link resolved to
 export async function finish_email_link(link:string):Promise<void>{
-    const email = (await prompt_dialog(translate('app.confirm_email')))?.trim()
-    if (!email){
-        // Cancelled, or nothing entered — the link is spent either way, so stay a guest
-        return
-    }
+    let question = 'app.confirm_email'
+    let released = false
     try {
-        // Completing may sign in as a different account, so let go of this one's data first
-        release_user_data()
-        if (await complete_email_link(link, email) === 'expired'){
-            show_toast(translate('app.sign_in_link_expired'))
+        for (;;){
+            const email = (await prompt_dialog(translate(question)))?.trim()
+            if (!email){
+                // Cancelled, or nothing entered — stay a guest
+                break
+            }
+            // Completing may sign in as a different account, so let go of this one's data first
+            if (!released){
+                release_user_data()
+                released = true
+            }
+            const result = await complete_email_link(link, email)
+            if (result === 'expired'){
+                show_toast(translate('app.sign_in_link_expired'))
+            }
+            if (result !== 'wrong_email'){
+                break
+            }
+            // Not the address the link was sent to, which the user can correct, so ask again
+            question = 'app.confirm_email_mismatch'
         }
-        // Either outcome needs this: the account resolved, or the guest's listeners are gone
-        await reload_user_data(false)
+        // Any outcome past the first attempt needs this: the account resolved, or the guest's
+        // listeners are gone
+        if (released){
+            await reload_user_data(false)
+        }
     } catch (error){
         report_failure(error, translate('app.sign_in_failed'))
     }

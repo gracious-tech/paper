@@ -3,6 +3,7 @@
   "app.account_guest": "Accedi per salvare il tuo lavoro",
   "app.beta": "beta",
   "app.confirm_email": "Conferma l'indirizzo email a cui è stato inviato questo link di accesso",
+  "app.confirm_email_mismatch": "Non corrisponde all’indirizzo email a cui è stato inviato questo link di accesso. Controllalo e riprova",
   "app.contact": "Contattaci",
   "app.donate": "Fai una donazione",
   "app.engine_failed": "Impossibile caricare il generatore di PDF — prova a ricaricare",

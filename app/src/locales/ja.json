@@ -3,6 +3,7 @@
   "app.account_guest": "ログインして作業内容を保存",
   "app.beta": "ベータ",
   "app.confirm_email": "確認のため、このログインリンクの送信先メールアドレスを入力してください",
+  "app.confirm_email_mismatch": "このログインリンクの送信先メールアドレスと一致しません。確認して、もう一度お試しください",
   "app.contact": "お問い合わせ",
   "app.donate": "寄付する",
   "app.engine_failed": "PDF生成エンジンを読み込めませんでした。再読み込みしてください。",

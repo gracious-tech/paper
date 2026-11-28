@@ -3,6 +3,7 @@
   "app.account_guest": "Sign in to save your work",
   "app.beta": "beta",
   "app.confirm_email": "Please confirm the email address this sign-in link was sent to",
+  "app.confirm_email_mismatch": "That doesn't match the email address this sign-in link was sent to. Please check it and try again",
   "app.contact": "Contact us",
   "app.donate": "Donate",
   "app.engine_failed": "The PDF generator couldn't load — try reloading",
