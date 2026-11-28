@@ -539,9 +539,10 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
     // Chapter marker (#ch) — style depends on the chosen option. Every branch updates
     // running-chapter unconditionally (regardless of whether the style visually shows
     // anything), so the running heading keeps tracking chapters even when chapter numbers
-    // are hidden entirely
+    // are hidden entirely. The 'titlepage' style draws nothing in the text either, as each
+    // chapter opens on a title page of its own (see chapter_parts.ts)
     let chapter:string
-    if (!features.show_chapters) {
+    if (!features.show_chapters || features.show_chapters_style === 'titlepage') {
         chapter = `#let ch(n, ..rest) = ${running.chapter}.update(n)`
     } else if (is_divider_style(features.show_chapters_style)) {
         const look = features.show_chapters_style === 'pill' ? 'pill' : 'rules'

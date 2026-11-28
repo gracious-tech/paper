@@ -4,7 +4,8 @@ import {escape_typst_str} from 'typst-utils'
 import {gen_preamble, gen_furniture_cell, gen_furniture_slots, gen_furniture_heading,
     gen_running_states, gen_title_page_gate, gen_physical_row, INERT_RUNNING_SEED,
     FURNITURE_RULES} from './preamble.js'
-import {gen_passage, gen_passage_facing, passage_columns} from './content_passage.js'
+import {gen_passage, gen_passage_facing, passage_columns, text_chapter_style}
+    from './content_passage.js'
 import {gen_title} from './content_title.js'
 import {gen_custom} from './content_custom.js'
 import {gen_lines} from './content_lines.js'
@@ -320,8 +321,8 @@ export function generate_typst_facing(
         gen_locale_args(typography.lang2, typography.dir2), typography.line_height,
         typography.line_height2,
         gutter,
-        request.features.show_chapters ? request.features.show_chapters_style : 'none',
-        request.features.show_chapters_first, typography.poetry_outdent))
+        text_chapter_style(request.features),
+        request.features.show_chapters_first || passage.continues, typography.poetry_outdent))
     return parts.join('\n\n')
 }
 
@@ -425,8 +426,9 @@ function gen_content_item(item:TypstContentItem, request:TypstRequest):string {
                 request.typography.font_size2, request.typography.font_fallbacks2,
                 gen_locale_args(request.typography.lang2, request.typography.dir2),
                 request.typography.line_height, request.typography.line_height2,
-                request.features.show_chapters ? request.features.show_chapters_style : 'none',
-                request.features.show_chapters_first, request.typography.poetry_outdent)
+                text_chapter_style(request.features),
+                request.features.show_chapters_first || item.continues,
+                request.typography.poetry_outdent)
         case 'title':
             return gen_title(item, request.page, request.titlepage.font,
                 request.titlepage.frame, request.titlepage.color_text,

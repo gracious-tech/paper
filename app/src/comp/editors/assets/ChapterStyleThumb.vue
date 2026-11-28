@@ -2,9 +2,11 @@
 <template lang='pug'>
 
 //- A 16:9 sketch of a page using one chapter number style: grey bars stand in for the text, so
-//- it reads the same in every language, while the marker itself is drawn as the book prints it
+//- it reads the same in every language, while the marker itself is drawn as the book prints it.
+//- The title page style is a spread instead, the chapter before ending opposite its page
 svg(viewBox='0 0 160 90' class='chapter-thumb' role='img' :aria-label='label')
     rect(x='0.5' y='0.5' width='159' height='89' rx='4' class='paper')
+    line(v-if='style_id === "titlepage"' x1='80' y1='1' x2='80' y2='89' class='fold')
 
     //- The previous chapter's last lines
     rect(v-for='bar of before' :key='bar.y' :x='bar.x' :y='bar.y' :width='bar.width'
@@ -31,6 +33,9 @@ svg(viewBox='0 0 160 90' class='chapter-thumb' role='img' :aria-label='label')
         rect(x='14' y='21.5' width='12' height='12' rx='1.1' class='ink')
         text(x='20' y='27.5' class='num knockout') 2
 
+    template(v-else-if='style_id === "titlepage"')
+        text(x='120' y='45' class='heading centred') {{ label }}
+
     template(v-else)
         text(x='14' y='37' class='heading') {{ label }}
 
@@ -47,7 +52,7 @@ import {computed} from 'vue'
 
 
 const props = defineProps<{
-    style_id:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'
+    style_id:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'|'titlepage'
     label:string  // The heading style's "Chapter 2", in the language the book prints in
 }>()
 
@@ -60,23 +65,30 @@ interface Bar {
 }
 
 
-// Full-measure bars from `top`, every `step`, the last one shortened like a paragraph's end
-function bars(top:number, count:number, x = 14, last_width = 70):Bar[] {
+// Full-measure bars from `top` to `right`, every 8 units, the last one shortened like a
+// paragraph's end
+function bars(top:number, count:number, x = 14, last_width = 70, right = 146):Bar[] {
     return Array.from({length: count}, (_, i) => ({
         x,
         y: top + i * 8,
-        width: i === count - 1 ? last_width : 146 - x,
+        width: i === count - 1 ? last_width : right - x,
     }))
 }
 
 
 // The margin and inline numbers take no line of their own, so their chapter follows straight on:
 // the margin number hangs in a wider left margin beside the text, an inline one (plain or in a
-// box) opens its first line. Every other style takes a line between the chapters for its marker
+// box) opens its first line. A title page leaves the chapter before to end on the facing page.
+// Every other style takes a line between the chapters for its marker
 const is_float = computed(() => props.style_id === 'float')
 const left = computed(() => is_float.value ? 38 : 14)
-const before = computed(() => bars(8, 2, left.value, 60))
+const before = computed(() => {
+    return props.style_id === 'titlepage' ? bars(8, 6, 10, 30, 70) : bars(8, 2, left.value, 60)
+})
 const after = computed(() => {
+    if (props.style_id === 'titlepage'){
+        return []
+    }
     if (is_float.value){
         return bars(26, 7, left.value, 70)
     }
@@ -113,6 +125,9 @@ const after = computed(() => {
     stroke: #000
     stroke-width: 1.1
 
+.fold
+    stroke: #ccc
+
 .num
     font-family: serif
     font-size: 11px
@@ -141,5 +156,9 @@ const after = computed(() => {
     font-size: 11px
     font-weight: bold
     fill: #000
+
+.centred
+    text-anchor: middle
+    dominant-baseline: central
 
 </style>

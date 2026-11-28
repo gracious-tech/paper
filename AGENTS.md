@@ -436,7 +436,8 @@ paper_bible/
                             #   assemble.ts puts the page sequence together for both outputs,
                             #   pdf_postprocess.ts for print, svg_pages.ts for previews;
                             #   section_headings.ts fetches the shared section headings and
-                            #   heads passages by them)
+                            #   heads passages by them; chapter_parts.ts splits passages at
+                            #   chapters for the 'titlepage' chapter style)
     locales/, locales.json #   The strings it prints into books, by Bible language (the i18n
                             #   `doc` domain), compiled into src/generated/doc_strings.ts
   typst-web/               # paper-bible-typst-web: WASM wrapper (browser)
@@ -1167,7 +1168,12 @@ After that, every push to `main` deploys itself. The scripts still work by hand
     in, since the cover names it. That's done by turning `passage_title` off design-wide rather
     than blanking the story's title, which is also its name in the editor
   - Illustrated Bibles, one book of several chapters: no title page for the book itself (the cover
-    names it), but one for every chapter, chapter 1 included, and no contents page
+    names it), and no contents page. Its chapters open on title pages by the `'titlepage'`
+    chapter style, chapter 1 included. They aren't content items, so they can't be removed one
+    at a time and the contents page never lists them. One chapter: the book's title page, no
+    chapter marks. Turning off `show_chapters_first` drops only chapter 1's page: a passage that
+    carries straight on from the one before (`continues` in chapter_parts.ts) has its opening
+    chapter marked like any other, in every chapter style
   - Illustrated Bibles, several books: a title page per book only, its chapters marked with the
     badge divider (`show_chapters` on, `show_chapters_style: 'pill'`) rather than pages of their
     own, and a contents page listing just the books. Every section is a passage, so the contents

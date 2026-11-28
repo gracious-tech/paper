@@ -38,16 +38,10 @@ vi.mock('@/services/stories', () => ({
     // are asked for, in what order, titled how, and in which style
     fetch_collection_sections: vi.fn(async () => []),
     fetch_book_images: vi.fn(async () => ({})),
-    // A lone book opens each chapter on a title page, while a book among several opens on its own
-    illustrated_book_content: vi.fn((book:string, title:string,
-            chapter_title:(chapter:number) => string, style:string, _sections:unknown,
-            _credits:unknown, lone = false) => lone ? [
-        {type: 'title', id: `${book}-t1`, title: chapter_title(1)},
-        {type: 'passage', id: `${book}-1`, book, style},
-        {type: 'title', id: `${book}-t2`, title: chapter_title(2)},
-        {type: 'passage', id: `${book}-2`, book, style},
-    ] : [
-        {type: 'title', id: `${book}-t1`, title},
+    // A book opens on its own title page unless asked not to
+    illustrated_book_content: vi.fn((book:string, title:string, style:string,
+            _sections:unknown, _credits:unknown, title_page = true) => [
+        ...title_page ? [{type: 'title', id: `${book}-t1`, title}] : [],
         {type: 'passage', id: `${book}-1`, book, style},
         {type: 'passage', id: `${book}-2`, book, style},
     ]),
@@ -65,7 +59,7 @@ import {
     follow_type_bible, TYPE_PRESETS,
 } from '@/services/new_design'
 import {seed_cover_preset, apply_title_lines} from '@/services/cover'
-import {story_subtitle, illustrated_book_content, story_in} from '@/services/stories'
+import {story_subtitle, story_in} from '@/services/stories'
 import {story_title_lines} from '@/services/story_titles'
 
 import type {DraftPassage, NewDesignCover, NewDesignDraft} from '@/services/new_design'
@@ -373,7 +367,7 @@ describe('illustrated Bibles', () => {
     // The books eng_bsb has, in canonical order
     beforeEach(() => {
         set_books('eng_bsb', {mat: {available: true, nt: true}, mrk: {available: true, nt: true},
-            luk: {available: true, nt: true}})
+            luk: {available: true, nt: true}, jud: {available: true, nt: true}})
     })
 
     it('makes each chosen book\'s sections its content, in canonical order', async () => {
@@ -410,14 +404,18 @@ describe('illustrated Bibles', () => {
     it('gives a single book no contents page, its chapters opening on title pages', async () => {
         const blueprint = await build_new_blueprint(draft({type: 'illustrated',
             illustration_style: 'sweetpub', books: ['mat']}))
-        expect(blueprint.content.map(item => item.id))
-            .toEqual(['mat-t1', 'mat-1', 'mat-t2', 'mat-2'])
+        // No title page for the book itself, as the cover names it
+        expect(blueprint.content.map(item => item.id)).toEqual(['mat-1', 'mat-2'])
+        expect([blueprint.show_chapters, blueprint.show_chapters_style])
+            .toEqual([true, 'titlepage'])
+    })
+
+    it('marks no chapters of a lone book of one chapter, which opens on its title page',
+            async () => {
+        const blueprint = await build_new_blueprint(draft({type: 'illustrated',
+            illustration_style: 'sweetpub', books: ['jud']}))
+        expect(blueprint.content.map(item => item.id)).toEqual(['jud-t1', 'jud-1', 'jud-2'])
         expect(blueprint.show_chapters).toBe(false)
-        // Asked for as a lone book (opening on its first chapter), unlike a book among several
-        expect(vi.mocked(illustrated_book_content).mock.lastCall?.[6]).toBe(true)
-        await build_new_blueprint(draft({type: 'illustrated', illustration_style: 'sweetpub',
-            books: ['mat', 'mrk']}))
-        expect(vi.mocked(illustrated_book_content).mock.lastCall?.[6]).toBe(false)
     })
 
     it('titles sections inline even when printed professionally', async () => {

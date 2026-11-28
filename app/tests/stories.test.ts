@@ -594,9 +594,6 @@ describe('illustration_styles', () => {
 
 describe('illustrated_book_content', () => {
 
-    // A chapter's title, as the wizard words it in English
-    const chapter_title = (chapter:number) => `Chapter ${chapter}`
-
     const credit:ImageCredit = {collection: 'wildbible', attribution: 'Wild Bible',
         license: 'custom-nc', license_name: 'Max7 non-commercial license'}
 
@@ -604,11 +601,10 @@ describe('illustrated_book_content', () => {
         // Mark's sections run on into chapter 2 mid-section, then start chapter 3
         const sections = [...SECTIONS, section('mrk', [3, 1], [3, 6], {wildbible: 'mrk_3:1'}),
             section('mrk', [1, 21], [2, 12])]
-        const items = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
+        const items = illustrated_book_content('mrk', 'Mark', 'wildbible',
             sections, {wildbible: credit})
-        // The book opens on its own title page, its chapters getting none (as one among several
-        // books); the passages keep to the translation's own headings. The unpictured 1:14-20 and
-        // 1:21-2:12 both extend the 1:9 passage before them
+        // The book opens on its own title page. The unpictured 1:14-20 and 1:21-2:12 both extend
+        // the 1:9 passage before them, across the chapter
         expect(items.map(item => item.type === 'title' ? item.title
             : `${item.start_chapter}:${item.start_verse}-${item.end_chapter}:${item.end_verse}`))
             .toEqual(['Mark', '1:1-1:8', '1:9-2:12', '3:1-3:6'])
@@ -628,39 +624,27 @@ describe('illustrated_book_content', () => {
             () => {
         const sections = [section('mrk', [1, 1], [1, 8]), section('mrk', [1, 9], [1, 13]),
             section('mrk', [1, 14], [1, 20], {wildbible: 'mrk_1:14'})]
-        const passages = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
+        const passages = illustrated_book_content('mrk', 'Mark', 'wildbible',
             sections, {}).filter((item):item is ContentPassage => item.type === 'passage')
         expect(passages.map(item => [item.start_verse, item.end_verse, item.image === null]))
             .toEqual([[1, 13, true], [14, 20, false]])
     })
 
-    it('opens each chapter of a lone book of several chapters on its own page, not the book',
-            () => {
-        // Chapter 2 starts mid-section, so gets no title page
-        const sections = [section('mrk', [1, 1], [1, 8]), section('mrk', [1, 9], [2, 12]),
-            section('mrk', [3, 1], [3, 6])]
-        const items = illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
-            sections, {}, true)
-        // Unpictured sections merge up to, never across, a chapter's page
-        expect(items.map(item => item.type === 'title' ? item.title
-            : `${item.start_chapter}:${item.start_verse}-${item.end_chapter}:${item.end_verse}`))
-            .toEqual(['Chapter 1', '1:1-2:12', 'Chapter 3', '3:1-3:6'])
-        const titles = (items:ReturnType<typeof illustrated_book_content>) =>
-            items.filter(item => item.type === 'title')
-                .map(item => [item.title, item.title_subtitle])
-        expect(titles(illustrated_book_content('mrk', 'Mark', chapter_title, 'wildbible',
-            sections.slice(0, 1), {}, true))).toEqual([['Mark', '']])
+    it('leaves the book\'s title page out when asked', () => {
+        const items = illustrated_book_content('mrk', 'Mark', 'wildbible',
+            [section('mrk', [1, 1], [1, 8]), section('mrk', [1, 9], [2, 12])], {}, false)
+        expect(items.map(item => item.type)).toEqual(['passage'])
     })
 
     it('opens a book of a single section on its own title page too', () => {
-        const items = illustrated_book_content('jud', 'Jude', chapter_title, 'wildbible',
+        const items = illustrated_book_content('jud', 'Jude', 'wildbible',
             [section('jud', [1, 1], [1, 25])], {})
         expect(items.map(item => [item.type, item.title])).toEqual([['title', 'Jude'],
             ['passage', '']])
     })
 
     it('is empty for a book the collection doesn\'t cover', () => {
-        expect(illustrated_book_content('gen', 'Genesis', chapter_title, 'sweetpub', SECTIONS,
+        expect(illustrated_book_content('gen', 'Genesis', 'sweetpub', SECTIONS,
             {})).toEqual([])
     })
 

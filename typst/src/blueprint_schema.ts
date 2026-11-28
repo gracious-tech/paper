@@ -239,7 +239,7 @@ export function make_blueprint_schema(defaults:Blueprint):z.ZodType<Blueprint>{
         standard_headings: z.boolean().catch(defaults.standard_headings),
         show_chapters: z.boolean().catch(defaults.show_chapters),
         show_chapters_style: z.enum(
-            ['divider', 'pill', 'inline', 'inline_box', 'float', 'heading'])
+            ['divider', 'pill', 'inline', 'inline_box', 'float', 'heading', 'titlepage'])
             .catch(defaults.show_chapters_style),
         show_chapters_first: z.boolean().catch(defaults.show_chapters_first),
         show_verses: z.boolean().catch(defaults.show_verses),

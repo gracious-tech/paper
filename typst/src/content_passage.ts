@@ -10,8 +10,8 @@ import {IMAGE_MAX_SHARE, beside_text_size, content_size, length_pt, typst_pt}
     from './image_layout.js'
 import {bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
-import type {ImageStyle, PageConfig, TypstContentItem, TypstPassage, TypstPassageImage}
-    from './types.js'
+import type {FeatureConfig, ImageStyle, PageConfig, TypstContentItem, TypstPassage,
+    TypstPassageImage} from './types.js'
 
 
 // How chapter markers are drawn document-wide (Blueprint show_chapters_style, or 'none' when
@@ -21,6 +21,14 @@ import type {ImageStyle, PageConfig, TypstContentItem, TypstPassage, TypstPassag
 // style's numeral (see gen_passage_inner)
 export type ChapterStyle = 'divider' | 'pill' | 'inline' | 'inline_box' | 'float' | 'heading'
     | 'none'
+
+
+// The chapter marker drawn in a passage's text. The 'titlepage' style draws none there, its
+// chapters opening on pages of their own instead (see chapter_parts.ts)
+export function text_chapter_style(features:FeatureConfig):ChapterStyle {
+    return features.show_chapters && features.show_chapters_style !== 'titlepage'
+        ? features.show_chapters_style : 'none'
+}
 
 
 // The chapter marker the USX->Typst converter emits at each chapter's opening verse

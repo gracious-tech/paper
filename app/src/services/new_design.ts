@@ -3,8 +3,8 @@
 // and the assembly of a final Blueprint from a completed draft (only done once, at finish)
 
 import {z} from 'zod'
-import {PassageReference} from '@gracious.tech/fetch-client'
-import {COVER_TITLE_KEY, doc_translator, doc_language} from 'paper-bible-typst'
+import {PassageReference, last_verse} from '@gracious.tech/fetch-client'
+import {COVER_TITLE_KEY} from 'paper-bible-typst'
 
 import {content, ensure_bible_books_loaded} from '@/services/content'
 import {get_default_blueprint, default_title, default_subtitle, title_capitals,
@@ -744,32 +744,26 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
             blueprint.passage_title = null
         }
     } else if (draft.type === 'illustrated'){
-        // Every section of each selected book (canonical order) as a passage of its own, with
-        // the style's picture for it. Each book opens on a title page under its name in the
-        // first translation, its chapters marked by badges, except a lone book of several
-        // chapters, which opens each chapter on one under "Chapter N" in the language the book
-        // prints in instead
-        const language = doc_language(blueprint, content.translations)
+        // Every pictured section of each selected book (canonical order) as a passage of its
+        // own, with the style's picture for it. Each book opens on a title page under its name in
+        // the first translation, its chapters marked by badges, except a lone book of several
+        // chapters, which the cover names, so its chapters open on title pages instead
         const [sections, credits] = await Promise.all([fetch_collection_sections(),
             fetch_image_credits()])
         const style = draft.illustration_style ?? ''
-        const doc_t = doc_translator(language)
-        const chapter_title = (chapter:number) => doc_t('doc.chapter', {n: chapter})
         const books = canonical_books(draft.books)
-        const lone = books.length === 1
+        const chapter_pages = books.length === 1 && (last_verse[books[0] ?? '']?.length ?? 0) > 1
         blueprint.content = books.flatMap(book => {
             const title = content.collection.reference_to_string(
                 new PassageReference({book}), blueprint.bibles[0])
-            return illustrated_book_content(book, title, chapter_title, style, sections,
-                credits, lone)
+            return illustrated_book_content(book, title, style, sections, credits, !chapter_pages)
         })
         // Passages are untitled (their sections' headings head them), but a title the user adds
         // shows inline, so its page keeps its number
         blueprint.passage_title = 'heading'
-        blueprint.show_chapters = !lone
-        if (!lone){
-            blueprint.show_chapters_style = 'pill'
-        }
+        // A lone book of one chapter has nothing to mark
+        blueprint.show_chapters = chapter_pages || books.length > 1
+        blueprint.show_chapters_style = chapter_pages ? 'titlepage' : 'pill'
         // Each pictured section then opens like a story, under a centred heading
         blueprint.show_headings_align = 'center'
     } else if (draft.book_mode === 'passages'){

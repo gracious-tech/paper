@@ -103,6 +103,7 @@ export function make_passage(overrides:Partial<TypstPassage> = {}):TypstPassage 
         book_name: 'Genesis',
         book_name2: null,
         start_chapter: 1,
+        continues: false,
         passage_title: null,
         passage_subtitle: null,
         progress_label: 'Genesis 1:1',

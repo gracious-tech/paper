@@ -618,40 +618,28 @@ function collection_image_ref(collection:string, image_id:string, credit:ImageCr
 }
 
 
-// An illustrated Bible's content for one book: a title page reading `title`, then one passage
-// per pictured section of the book (in order, so the whole book is printed), each with the
-// style's picture for it. A section without a picture extends the passage before it instead,
-// unless it opens the book or a chapter's title page, when it starts an unpictured passage of its
-// own that any unpictured sections after it extend. A `lone` book (the design's only one) of several chapters
-// instead needs no page for the book itself (the cover names it), so each section that starts a
-// chapter is preceded by a title page of its own reading `chapter_title(chapter)` (e.g.
-// "Chapter 2"), so it can be deleted on its own. Among several books the
-// chapters get no pages, being marked by badges instead (see build_new_blueprint). Passages are
-// untitled, as the design's section headings head them (Blueprint.standard_headings). Empty for a
-// book the collection doesn't cover. `credits` (from fetch_image_credits) credits the pictures in the
-// copyright statement
-export function illustrated_book_content(book:string, title:string,
-        chapter_title:(chapter:number) => string, style:string,
+// An illustrated Bible's content for one book: a title page reading `title` (unless `title_page`
+// is off), then one passage per pictured section of the book (in order, so the whole book is
+// printed), each with the style's picture for it. A section without a picture extends the passage
+// before it instead, unless it opens the book, when it starts an unpictured passage of its own that
+// any unpictured sections after it extend. Passages are untitled, as the design's section headings
+// head them (Blueprint.standard_headings). Empty for a book the collection doesn't cover.
+// `credits` (from fetch_image_credits) credits the pictures in the copyright statement
+export function illustrated_book_content(book:string, title:string, style:string,
         sections:CollectionSection[], credits:Record<string, ImageCredit>,
-        lone = false):(ContentTitle|ContentPassage)[] {
+        title_page = true):(ContentTitle|ContentPassage)[] {
     const book_sections = sections
         .filter(section => section.book === book)
         .sort(section_canonical_cmp)
     if (!book_sections.length){
         return []
     }
-    const title_page = (text:string):ContentTitle =>
-        ({type: 'title', id: generate_token(), title: text, title_subtitle: '', title_icon: null})
-    const chapter_pages = lone && book_sections.some(
-        (section, index) => index > 0 && section.start_verse === 1)
-    const items:(ContentTitle|ContentPassage)[] = chapter_pages ? [] : [title_page(title)]
+    const items:(ContentTitle|ContentPassage)[] = title_page
+        ? [{type: 'title', id: generate_token(), title, title_subtitle: '', title_icon: null}] : []
     let previous:ContentPassage|null = null
-    book_sections.forEach((section, index) => {
+    book_sections.forEach(section => {
         const image_id = section.chosen[style]?.image_id
-        const opens_chapter = chapter_pages && (index === 0 || section.start_verse === 1)
-        // Merging across a chapter page would hide where that chapter starts (a lone book's
-        // chapters are marked by their pages alone)
-        if (!image_id && previous && !opens_chapter){
+        if (!image_id && previous){
             previous.end_chapter = section.end_chapter
             previous.end_verse = section.end_verse
             return
@@ -668,9 +656,6 @@ export function illustrated_book_content(book:string, title:string,
             title_subtitle: '',
             title_icon: null,
             image: image_id ? collection_image_ref(style, image_id, credits[style]) : null,
-        }
-        if (opens_chapter){
-            items.push(title_page(chapter_title(section.start_chapter)))
         }
         items.push(passage)
         previous = passage

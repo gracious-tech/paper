@@ -428,6 +428,7 @@ const chapter_styles = computed(() => [
     {value: 'inline_box', title: t("editor.advanced.inline_block")},
     {value: 'float', title: t("editor.advanced.margin_number")},
     {value: 'heading', title: t("editor.advanced.chapter_heading")},
+    {value: 'titlepage', title: t("options.content.title_page")},
 ] as const)
 
 

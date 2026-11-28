@@ -26,6 +26,7 @@ import {SPACING_SCALE} from './consts.js'
 import {toc_candidates, story_reference} from './toc.js'
 import {slide_splits, split_slide_text} from './verse_split.js'
 import {SectionHeadingsSource, passage_with_section_headings} from './section_headings.js'
+import {chapter_parts, continues} from './chapter_parts.js'
 
 import type {CjkVariant, FontStyle} from 'typst-fonts'
 import type {QuoteState} from './helpers.js'
@@ -513,8 +514,17 @@ export class BibleContent {
             : item.type === 'picture_story' ? item.slides.map(slide => slide.image?.url) : [])
             .filter((url):url is string => !!url))
 
+        // Chapters opening on title pages of their own (see chapter_parts), as "Chapter N" in the
+        // document's language
+        const chapter_pages = blue.show_chapters && blue.show_chapters_style === 'titlepage'
+        const translate = doc_translator(doc_language(blue, resources))
+        const chapter_title = (chapter:number) => translate('doc.chapter', {n: chapter})
+
         // Map supported content items (study notes/crossrefs are not yet supported, skipped)
         const items:TypstContentItem[] = []
+        // The last passage, which the next may carry straight on from. Only a story between them
+        // breaks the run, not a title or custom page
+        let previous:ContentPassage|null = null
         for (const item of blue.content) {
             const first_index = items.length
             if (item.type === 'passage' || item.type === 'picture_story') {
@@ -531,10 +541,34 @@ export class BibleContent {
                             title_icon: item.title_icon},
                         titlepage_color_icon))
                 }
-                items.push(item.type === 'passage'
-                    ? await this.gen_passage_item(blue, item, resources, images, report_fetch)
-                    : await this.gen_picture_story_item(
+                // A passage continuing the one before isn't where the reading starts, so its
+                // opening chapter is marked like any other
+                const carries_on = item.type === 'passage' && !!previous
+                    && continues(previous, item)
+                previous = item.type === 'passage' ? item : null
+                if (item.type === 'picture_story') {
+                    items.push(await this.gen_picture_story_item(
                         blue, item, resources, images, report_fetch))
+                } else if (chapter_pages) {
+                    // Each chapter as a passage of its own after its title page, the first
+                    // keeping the title the whole passage resolves to (not its first chapter's
+                    // reference)
+                    const parts = chapter_parts(item, blue.show_chapters_first || carries_on)
+                    for (const [i, part] of parts.entries()) {
+                        if (part.chapter !== null) {
+                            items.push(await this.gen_title_page(
+                                {title: chapter_title(part.chapter), title_subtitle: '',
+                                    title_icon: null},
+                                titlepage_color_icon))
+                        }
+                        items.push(await this.gen_passage_item(blue,
+                            i ? part.passage : {...part.passage, title: own_title}, resources,
+                            images, carries_on || i > 0, report_fetch))
+                    }
+                } else {
+                    items.push(await this.gen_passage_item(
+                        blue, item, resources, images, carries_on, report_fetch))
+                }
             } else if (item.type === 'title') {
                 items.push(await this.gen_title_page(item, titlepage_color_icon))
             } else if (item.type === 'custom') {
@@ -714,7 +748,7 @@ export class BibleContent {
     // Convert a passage content item to its Typst equivalent
     private async gen_passage_item(
         blue:Blueprint, passage:ContentPassage, resources:Record<string, GetResourcesItem>,
-        images:ImageResolve, report_fetch?:(label:string) => void,
+        images:ImageResolve, carries_on:boolean, report_fetch?:(label:string) => void,
     ):Promise<TypstPassage> {
         // Computed once regardless of passage_title mode, since progress_label always needs it
         const reference = this.passage_reference(blue, passage)
@@ -764,6 +798,7 @@ export class BibleContent {
             book_name: this.book_name(blue.bibles[0], passage.book),
             book_name2: blue.bibles[1] ? this.book_name(blue.bibles[1], passage.book) : null,
             start_chapter: passage.start_chapter ?? 1,
+            continues: carries_on,
             passage_title: show_heading ? effective_title : null,
             passage_subtitle: show_heading && passage.title_subtitle ? passage.title_subtitle : null,
             passage_icon,

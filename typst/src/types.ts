@@ -81,7 +81,8 @@ export interface TypstRequest {
 // markers. These drive global function definitions in the preamble rather than per-passage.
 export interface FeatureConfig {
     show_chapters:boolean
-    show_chapters_style:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'
+    // 'titlepage' draws nothing in the text: resolve() gives each chapter a title page instead
+    show_chapters_style:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'|'titlepage'
     // See Blueprint.show_chapters_first
     show_chapters_first:boolean
     // The 'heading' style's text, with {n} where the number goes (e.g. "Chapter {n}"), already in
@@ -271,6 +272,9 @@ export interface TypstPassage {
     // converter only emits a #ch() marker for a chapter's own opening verse, so a passage
     // starting mid-chapter never triggers one for its first (partial) chapter
     start_chapter:number
+    // Picks up on the very verse after the passage before it ends (an illustrated Bible's next
+    // section), so its opening chapter is marked like any other, whatever show_chapters_first says
+    continues:boolean
     // Optional passage title displayed above content ('heading' mode only — 'titlepage' mode is
     // a separate synthetic TypstTitlePage item injected before this one, see bible_content.ts)
     passage_title:string|null
@@ -488,7 +492,8 @@ export interface Blueprint {
     // keeps its own (see section_headings.ts)
     standard_headings:boolean
     show_chapters:boolean
-    show_chapters_style:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'
+    // 'titlepage' opens each chapter on a title page of its own (see chapter_parts.ts)
+    show_chapters_style:'divider'|'pill'|'inline'|'inline_box'|'float'|'heading'|'titlepage'
     // Mark the chapter a passage opens on (chapter 1 of a whole book) like any other, rather than
     // leaving it to the passage's title to announce
     show_chapters_first:boolean

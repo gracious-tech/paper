@@ -500,6 +500,45 @@ describe('BibleContent.resolve', () => {
         expect((request.content[1] as TypstPassage).passage_title).toBe(null)
     })
 
+    it('opens each chapter on a title page under the titlepage chapter style', async () => {
+        const blue = make_blueprint({show_chapters: true, show_chapters_style: 'titlepage',
+            show_chapters_first: false, passage_title: 'heading', content: [
+                make_passage({start_verse: 30, end_chapter: 3, end_verse: 5,
+                    image: {source: 'url', url: 'https://img.invalid/a.png'} as ContentPassage['image']}),
+                // Opening on its chapter, which its title introduces instead
+                make_passage({id: 'p2', start_chapter: 4, end_chapter: 4}),
+            ]})
+        const request = await make_content().resolve(blue)
+        expect(request.content.map(item => item.type === 'title' ? item.title
+            : `${item.type} ${(item as TypstPassage).start_chapter}`)).toEqual([
+            'passage 1', 'Chapter 2', 'passage 2', 'Chapter 3', 'passage 3', 'passage 4'])
+        const [opening, , second] = request.content as TypstPassage[]
+        // The passage's title and picture open it, not each chapter
+        expect([opening!.passage_title, !!opening!.image]).toEqual(['Genesis 1', true])
+        expect([second!.passage_title, second!.image]).toEqual([null, null])
+    })
+
+    it('marks the opening chapter of a passage carrying on from the one before', async () => {
+        // An illustrated Bible's sections: only the first, where the reading starts, goes unmarked
+        const blue = make_blueprint({show_chapters: true, show_chapters_style: 'titlepage',
+            show_chapters_first: false, passage_title: 'heading', content: [
+                make_passage({start_chapter: 1, start_verse: 1, end_chapter: 1, end_verse: 31}),
+                make_passage({id: 'p2', start_chapter: 2, start_verse: 1, end_chapter: 2,
+                    end_verse: 3}),
+                make_passage({id: 'p3', start_chapter: 3, start_verse: 1, end_chapter: 3,
+                    end_verse: 5}),
+            ]})
+        const request = await make_content().resolve(blue)
+        expect(request.content.map(item => item.type === 'title' ? item.title
+            : `${item.type} ${(item as TypstPassage).start_chapter}`)).toEqual([
+            'passage 1', 'Chapter 2', 'passage 2', 'passage 3'])
+        // So do the text's own markers, for any other style
+        blue.show_chapters_style = 'pill'
+        const pill = await make_content().resolve(blue)
+        expect(pill.content.map(item => (item as TypstPassage).continues))
+            .toEqual([false, true, false])
+    })
+
     it('resolves an inline heading\'s icon, dropping one that fails', async () => {
         const blue = make_blueprint({passage_title: 'heading', titlepage_color_icon: '#abcdef',
             content: [

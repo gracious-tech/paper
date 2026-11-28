@@ -306,6 +306,15 @@ describe('gen_preamble', () => {
             expect(result).not.toContain('baseline: 0.16em')
         })
 
+        it('draws nothing in the text under the titlepage style, its pages being its own', () => {
+            const result = gen_preamble(make_request({
+                features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: 'titlepage'},
+            }))
+            expect(result).toContain('#let ch(n, ..rest) = state("running-chapter", 0).update(n)')
+            expect(result).toContain('#let ch_tight(n, ..rest) = ch(n)')
+            expect(result).not.toContain('ch_divider')
+        })
+
         it('scales the divider\'s margins with the spacing, in half leadings', () => {
             const margins = (spacing:number) => {
                 const result = gen_preamble(make_request({
