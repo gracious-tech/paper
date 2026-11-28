@@ -142,6 +142,7 @@ Resources:
                 - https://cover-widget.paper.bible  # The cover editor (DialogCoverEditor.vue)
                 - https://v1.fetch.bible  # Bible translations and book content
                 - https://collection.images.freely.giving  # Picture story images + stories.json
+                - https://images.freely.giving  # The image chooser's iframe (image_chooser.ts)
 
                 # Third-party
                 - https://api.iconify.design  # Icon thumbnails + SVGs fetched for compiles
