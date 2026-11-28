@@ -102,6 +102,19 @@ describe('api', () => {
         await expect(api('/api/x', {})).rejects.toMatchObject({status: 500, code: 'unknown'})
     })
 
+    // A response without the server's body may not be the server's at all (a 307 with no
+    // Location, which fetch can't follow), so its identifying headers go in the message
+    it('describes a response that lacks the server\'s error body', async () => {
+        fetch_mock.mockResolvedValueOnce(new Response(null, {status: 307,
+            headers: {server: 'SomeProxy', location: '/login?token=secret'}}))
+        const error = await api('/api/x', {}).catch((error:unknown) => error) as Error
+        expect(error).toMatchObject({status: 307, code: 'unknown'})
+        expect(error.message).toContain('API /api/x failed (307 unknown) [')
+        expect(error.message).toContain('server=SomeProxy')
+        expect(error.message).toContain('location=/login')
+        expect(error.message).not.toContain('secret')
+    })
+
     // fetch can't connect: nothing happened server-side, so it's "try again", not a bug
     it('calls a connection failure offline', async () => {
         fetch_mock.mockRejectedValueOnce(new TypeError('Failed to fetch'))

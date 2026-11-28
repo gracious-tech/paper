@@ -9,8 +9,10 @@ export class ApiError extends Error {
     status:number
     code:string
 
-    constructor(path:string, status:number, code:string){
-        super(`API ${path} failed (${status} ${code})`)
+    // `detail` describes a response that didn't come with the server's {error} body, which may not
+    // have come from the server at all (e.g. a 307 with no Location, from something in between)
+    constructor(path:string, status:number, code:string, detail?:string){
+        super(`API ${path} failed (${status} ${code})${detail ? ` [${detail}]` : ''}`)
         this.name = 'ApiError'
         this.status = status
         this.code = code
@@ -62,6 +64,18 @@ function is_network_failure(error:unknown):boolean{
 }
 
 
+function describe_response(response:Response):string{
+    // What tells apart a response from this app's server and one from something in between
+    // (a proxy, security software, a captive portal): which headers it came with, where it ended
+    // up, and where it said to go next (only the location's host and path, never its query)
+    const header = (name:string) => (response.headers.get(name) ?? '-').slice(0, 60)
+    const location = (response.headers.get('location') ?? '-').split(/[?#]/)[0]!.slice(0, 80)
+    return [`type=${response.type}`, `redirected=${response.redirected}`,
+        `content-type=${header('content-type')}`, `server=${header('server')}`,
+        `via=${header('via')}`, `location=${location}`].join(' ')
+}
+
+
 export async function api<T>(path:string, body?:unknown):Promise<T>{
     // Call the API server (Lambda via CloudFront's /api rewrite, or Vite's dev proxy) with the
     // user's ID token attached
@@ -106,8 +120,10 @@ export async function api<T>(path:string, body?:unknown):Promise<T>{
 
     if (!response.ok){
         const error_body = await response.json().catch(() => null) as {error?:unknown}|null
-        const code = typeof error_body?.error === 'string' ? error_body.error : 'unknown'
-        throw new ApiError(path, response.status, code)
+        if (typeof error_body?.error === 'string'){
+            throw new ApiError(path, response.status, error_body.error)
+        }
+        throw new ApiError(path, response.status, 'unknown', describe_response(response))
     }
     return await response.json() as T
 }
