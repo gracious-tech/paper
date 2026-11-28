@@ -144,6 +144,10 @@ v-card-text(class='overflow-y-auto')
     AppOptionToggle(v-model='blue.show_headings_align' :label='$t("editor.advanced.headings_align")'
         :items='headings_align_items' class='my-4')
 
+    v-checkbox(v-model='blue.standard_headings' :disabled='!blue.show_headings'
+        :label='$t("options.features.standard_headings")' hide-details)
+    p(class='hint') {{$t("options.features.standard_headings_hint")}}
+
     v-divider(class='my-8')
 
     h2 {{$t("editor.advanced.title_pages")}}
