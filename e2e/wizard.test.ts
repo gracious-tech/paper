@@ -134,8 +134,7 @@ test.describe('the illustrated card', () => {
         const styles = page.locator('.v-overlay__content',
             {has: page.getByText('Choose a picture style', {exact: true})})
 
-        await current_step(wizard).getByText('Illustrated Bible (picture per section)',
-            {exact: true}).click()
+        await current_step(wizard).getByText('Illustrated Bible', {exact: true}).click()
         await expect(styles).toBeVisible()
 
         // Closing it leaves the wizard on the type step, its other types still to choose from

@@ -50,8 +50,9 @@ test('margins convert between units, and the title page and chapter settings', a
         return [blueprint['margin_unit'], blueprint['margin_top'], blueprint['margin_inner']]
     }, {timeout: 30_000}).toEqual(['inch', 0.79, 0.59])
 
-    // Title pages forced onto one side, and lines to write on in the blank pages
-    await click_button(panel, 'Left')
+    // Title pages forced onto one side, and lines to write on in the blank pages (headings can
+    // be aligned left too, so the side is found in its own group)
+    await click_button(panel.getByRole('group', {name: 'Always start title pages on'}), 'Left')
     await click_button(panel, 'Narrow')
     await expect.poll(async () => {
         const blueprint = await stored(design_id)

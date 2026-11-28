@@ -91,7 +91,11 @@ watch(reference_key, async () => {
             suggestion.value = found
         }
     } catch (err){
-        report_error('silent', err, {context: {stage: 'image_suggestion'}})
+        // A suggestion is only a nicety, so a collection that can't be reached (offline, say:
+        // fetch() rejects with a TypeError) just goes without one. A bad response still reports
+        if (!(err instanceof TypeError)){
+            report_error('silent', err, {context: {stage: 'image_suggestion'}})
+        }
     }
 }, {immediate: true})
 
