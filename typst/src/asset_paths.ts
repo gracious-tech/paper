@@ -11,8 +11,8 @@
 //   version_assets/{design_id}/  frozen snapshots, shared by every version of the design.
 //                                Append-only, so editing the design can never change or
 //                                remove the bytes an already-rendered version depends on
-//   design_cache/{design_id}/    derived painted/torn variants — regenerable, so a lifecycle
-//                                rule sweeps them by age and nothing tracks them
+//   design_cache/{design_id}/    server previews — regenerable, so a lifecycle rule sweeps
+//                                them by age and nothing tracks them
 //
 // Basenames are content-addressed (sha256 of the bytes + extension), which does two jobs: a
 // path can never change meaning, so a frozen reference stays valid without being immutable at

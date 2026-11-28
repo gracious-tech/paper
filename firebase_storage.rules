@@ -16,13 +16,13 @@ service firebase.storage {
         //
         // Uploaded images and fonts belong to a design, not to an account: the design is the
         // only scope in which "is anything still referencing this?" is answerable, which is
-        // what makes deletion possible at all. Three prefixes, all keyed by design id and all
-        // content-addressed (so a basename is a pure function of the bytes):
+        // what makes deletion possible at all. Three prefixes, all keyed by design id, the two
+        // asset ones content-addressed (so a basename is a pure function of the bytes):
         //   design_assets/  what the live design references — swept by the server when the
         //                   design stops naming it
         //   version_assets/ frozen snapshots, shared by every version of the design. Append-
         //                   only, so editing a design can never break an already-rendered one
-        //   design_cache/   regenerable painted/torn variants, swept by a lifecycle rule
+        //   design_cache/   regenerable server previews, swept by a lifecycle rule
         // Writes authorise against the *design* doc's editor_uids; deletes are Admin-SDK only
         // (the client has no path to remove a published version's inputs), and nothing is
         // listable, so the exact path stays the whole capability.
@@ -67,15 +67,9 @@ service firebase.storage {
                 && request.resource.size < 20 * 1024 * 1024;
         }
 
-        // Only ever holds the painted/torn PNG variants the client bakes, so the type is pinned
-        // tighter than the other two prefixes rather than sharing their allowlist
+        // Written only by the server (its previews), but read by clients fetching them
         match /design_cache/{design_id}/{file} {
             allow get: if true;
-
-            allow create, update: if request.auth != null
-                && request.auth.uid in design_editors(design_id)
-                && request.resource.contentType == 'image/jpeg'
-                && request.resource.size < 20 * 1024 * 1024;
         }
 
         // Version PDFs — create-once by owner (in-browser compile path), no overwrite/delete
