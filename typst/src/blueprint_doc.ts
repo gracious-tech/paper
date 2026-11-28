@@ -1,5 +1,6 @@
 
 import {migrate_blueprint_doc} from './migrate.js'
+import {fill_blueprint_defaults} from './blueprint_defaults.js'
 
 import type {Blueprint, ContentItem, CoverConfig} from './types.js'
 
@@ -97,7 +98,8 @@ export function split_blueprint_doc(blueprint:Blueprint):BlueprintDocFields{
 // rather than defaulted: every caller reads a stored doc, and a new one that forgot to pass it
 // would silently skip migrations — the exact data loss the chain exists to prevent. Migration
 // runs on the joined shape, after content items are back in place, so a step can reach inside
-// them; validation is the caller's own concern and comes after (see clean_blueprint)
+// them. Missing fields are then filled in at their defaults (fill_blueprint_defaults), but
+// validation is the caller's own concern and comes after (see clean_blueprint)
 export function join_blueprint_doc(fields:{blueprint:Record<string, unknown>,
         content_items:Record<string, ContentItem>, content_order:string[],
         name:string, schema:number}):Blueprint{
@@ -105,5 +107,6 @@ export function join_blueprint_doc(fields:{blueprint:Record<string, unknown>,
         (item):item is ContentItem => item !== undefined)
     const joined = {...fields.blueprint, content, name: fields.name}
     migrate_blueprint_doc(joined, fields.schema)
+    fill_blueprint_defaults(joined)
     return joined as Blueprint
 }

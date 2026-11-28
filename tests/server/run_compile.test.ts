@@ -243,7 +243,7 @@ describe('run_compile', () => {
         await expect.poll(() => compile_stats(id)).toHaveLength(1)
         expect((await compile_stats(id))[0]).toMatchObject({design_id, owner: OWNER,
             engine: 'server', ok: true, pages: 3, estimated_pages: 40, user_agent: 'test-agent',
-            gutter_auto: false, image_count: 0})
+            gutter_auto: true, image_count: 0})
         expect((await compile_stats(id))[0]?.['pdf_bytes']).toBeGreaterThan(0)
     })
 

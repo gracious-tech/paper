@@ -942,8 +942,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
 - **Stored data is live, so a shape change needs a forward migration.** A Blueprint rename,
   retype, or anything that needs the old value to work out the new one gets a step in
   `MIGRATIONS` (`typst/src/migrate.ts`) and a `SCHEMA_VERSION` bump (`typst/src/consts.ts`) in
-  the same commit; added or dropped fields need none, since `clean_blueprint()` defaults and
-  strips them. Docs are never rewritten, so steps run on every read and can't be edited once
+  the same commit. An added field needs none: every read fills it in at its default
+  (`fill_blueprint_defaults()`, from the shared `blueprint_defaults()`, since only the app runs
+  `clean_blueprint()`), but changing an existing default then changes docs that predate the
+  field, so pin the old value with a step if that matters. A dropped field needs none either,
+  since `clean_blueprint()` strips it and nothing else reads it. Docs are never rewritten, so steps run on every read and can't be edited once
   shipped, only followed; a version migrates a clone (`migrate_version_blueprint`), never written
   back. Other stored shapes (Firestore fields, Storage paths) need their migration worked out first
 - **A content item's `title` has three states:** `null` is auto (a heading generated from the

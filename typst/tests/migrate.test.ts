@@ -5,6 +5,7 @@ import {SCHEMA_VERSION} from '../src/consts.js'
 import {MIGRATIONS, migrate_blueprint_doc, migrate_version_blueprint, migration_steps}
     from '../src/migrate.js'
 import {join_blueprint_doc, split_blueprint_doc} from '../src/blueprint_doc.js'
+import {blueprint_defaults, fill_blueprint_defaults} from '../src/blueprint_defaults.js'
 
 import type {Blueprint, ContentItem} from '../src/types.js'
 
@@ -157,7 +158,7 @@ describe('join_blueprint_doc with migration', () => {
         const blueprint = {...make_stored(), content, name: 'My book'} as unknown as Blueprint
         const fields = split_blueprint_doc(blueprint)
         const joined = join_blueprint_doc({...fields, schema: SCHEMA_VERSION})
-        expect(joined).toEqual(blueprint)
+        expect(joined).toEqual({...blueprint_defaults(), ...blueprint})
     })
 
     it('migrates a doc written under schema 1', () => {
@@ -195,5 +196,37 @@ describe('join_blueprint_doc with migration', () => {
         }
         const joined = join_blueprint_doc({...fields, schema: SCHEMA_VERSION})
         expect(joined.content.map(item => item.id)).toEqual(['a1'])
+    })
+})
+
+
+describe('fill_blueprint_defaults', () => {
+
+    it('fills each missing field at its default and keeps the ones a doc has', () => {
+        const blueprint:Record<string, unknown> = {spacing: 'relaxed', bibles: ['eng_bsb']}
+        fill_blueprint_defaults(blueprint)
+        expect(blueprint['spacing']).toBe('relaxed')
+        expect(blueprint['show_markings']).toBe(true)
+        expect(blueprint['bibles']).toEqual(['eng_bsb'])
+    })
+
+    it('never shares a default object between docs', () => {
+        const first:Record<string, unknown> = {}
+        const second:Record<string, unknown> = {}
+        fill_blueprint_defaults(first)
+        fill_blueprint_defaults(second)
+        expect(first['content']).not.toBe(second['content'])
+    })
+
+    it('gives a rebuilt version a field it predates (a missing spacing rendered as NaNem)', () => {
+        const blueprint = migrate_version_blueprint({blueprint: make_stored(), schema: 2})
+        expect(blueprint.spacing).toBe('normal')
+        expect(blueprint.bibles).toEqual(['eng_bsb'])
+    })
+
+    it('gives a joined design doc a field it predates', () => {
+        const fields = split_blueprint_doc(make_stored() as unknown as Blueprint)
+        const joined = join_blueprint_doc({...fields, schema: SCHEMA_VERSION})
+        expect(joined.spacing).toBe('normal')
     })
 })

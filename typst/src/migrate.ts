@@ -7,14 +7,15 @@
 // sees the current shape. That's what lets a Blueprint field be renamed or restructured without
 // stranding the designs and versions already out there.
 //
-// Most changes need no entry here at all: clean_blueprint() parses against the current defaults,
-// so a field added later simply arrives at its default on an older doc, and a field no longer
-// declared is stripped. Only changes that would otherwise *lose* data belong below — renames,
+// Most changes need no entry here at all: every read fills a field added later in at its default
+// (fill_blueprint_defaults, then clean_blueprint() in the app), and the app strips a field no
+// longer declared. Only changes that would otherwise *lose* data belong below — renames,
 // retypes, and anything where the old value has to be read to compute the new one. Without a
 // step, those degrade silently to the default rather than failing loudly, which is exactly the
 // failure this chain exists to prevent.
 
 import {SCHEMA_VERSION} from './consts.js'
+import {fill_blueprint_defaults} from './blueprint_defaults.js'
 
 import type {Blueprint} from './types.js'
 
@@ -90,6 +91,7 @@ export function migrate_version_blueprint(data:{blueprint?:unknown, schema?:unkn
     const stored = (data.blueprint ?? {}) as Record<string, unknown>
     const clone = structuredClone(stored)
     migrate_blueprint_doc(clone, typeof data.schema === 'number' ? data.schema : 1)
+    fill_blueprint_defaults(clone)
     // Asserted, not proven: the security rules only require a version's blueprint to be a map,
     // so this is exactly as trusted as the `data['blueprint'] as Blueprint` it replaces at every
     // call site. Callers that need it validated run clean_blueprint() over the result

@@ -63,6 +63,10 @@ export {migrate_blueprint_doc, migrate_version_blueprint, migration_steps,
     MIGRATIONS} from './migrate.js'
 export type {BlueprintMigration} from './migrate.js'
 
+// Blueprint defaults, apart from `bibles` (the app's get_default_blueprint adds that), and the
+// filling in of fields a stored doc predates
+export {blueprint_defaults, fill_blueprint_defaults} from './blueprint_defaults.js'
+
 // Blueprint shape validation (schema factory — callers supply the defaults to fall back to)
 export {make_blueprint_schema, clean_content_items, cover_config_schema} from './blueprint_schema.js'
 
