@@ -18,7 +18,7 @@ import {admin_db, admin_bucket} from './firebase.ts'
 import {config} from './config.ts'
 import {quota_allows, claim_compile_lock, extend_compile_lock, release_compile_lock,
     QUOTA_COMPILE, DAILY_COMPILE_LIMIT} from './quota.ts'
-import {collect_image_urls} from './assets.ts'
+import {collect_image_urls, delete_prefix} from './assets.ts'
 import {shared_content} from './content.ts'
 import {save_error, generate_error_id} from './errors.ts'
 import {dispatch_job} from './dispatch.ts'
@@ -577,6 +577,16 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
     } catch (error){
         console.error(error)
         const message = error instanceof Error ? error.message : String(error)
+
+        // The user may have deleted the version (or its design) while it compiled, which fails
+        // the final update for want of a doc. Nothing then awaits an outcome, so there's nothing
+        // to fail or report — only the PDFs published after the delete swept their prefix, which
+        // would otherwise be left with nothing pointing at them
+        if (!(await doc_ref.get()).exists){
+            console.warn(`Compile of ${version_id} abandoned: the version was deleted`)
+            await delete_prefix(`versions/${version_id}/`)
+            return
+        }
 
         // Log the failed server-side attempt (only if the compile itself was reached) alongside
         // how long it ran before failing

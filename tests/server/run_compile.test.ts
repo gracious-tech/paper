@@ -362,6 +362,28 @@ describe('run_compile', () => {
         expect((await compile_stats(id))[0]).toMatchObject({ok: false, pages: null})
     })
 
+    it('a version deleted mid-compile is abandoned, leaving no PDF or report behind',
+            async () => {
+        const {id} = await make_pending()
+        await claim_compile_lock(OWNER, id)
+        // The user deletes the version while Typst is still running
+        compile_mock.mockImplementation(async () => {
+            await admin_db.doc(`versions/${id}`).delete()
+            return await pdf_bytes(3)
+        })
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+        try {
+            await run_compile(job(id))
+        } finally {
+            logged.mockRestore()
+        }
+
+        expect((await admin_db.doc(`versions/${id}`).get()).exists).toBe(false)
+        expect(await list_paths(`versions/${id}/`)).toEqual([])
+        expect(await error_reports()).toEqual([])
+        expect(await lock_free()).toBe(true)
+    })
+
     it('a failed asset sync fails the version rather than leaving it pending', async () => {
         const {id} = await make_pending()
         await run_compile(job(id), async () => {
