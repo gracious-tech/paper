@@ -7,7 +7,7 @@ import {blue, estimated_pages, page_count_guess} from '@/services/state'
 import {content, bible_content} from '@/services/content'
 import {collect_passage_books, has_missing_books} from '@/services/blueprints'
 import {current_design_id} from '@/services/designs'
-import {typst_generator} from '@/services/typst'
+import {typst_generator, AbandonedCompileError} from '@/services/typst'
 import {get_custom_font_styles} from '@/services/custom_fonts'
 import {report_error} from '@/services/errors'
 import {use_is_mobile} from '@/services/display'
@@ -156,7 +156,7 @@ export function ensure_page_estimate():Promise<void>{
                 set_page_estimate(result.page_estimate, result.signature)
             }
         } catch (error){
-            report_error('silent', error, {context: {stage: 'page_estimate'}})
+            report_estimate_failure(error)
         } finally {
             if (pending?.signature === signature){
                 pending = null
@@ -196,8 +196,18 @@ export async function estimate_pages_for(blueprint:Blueprint, design_id:string)
             undefined, {source: {blueprint, design_id}})
         return result.page_estimate
     } catch (error){
-        report_error('silent', error, {context: {stage: 'page_estimate'}})
+        report_estimate_failure(error)
         return null
+    }
+}
+
+
+function report_estimate_failure(error:unknown):void{
+    // Report an estimate's compile failing. One given up on because a preview it was queued with
+    // in the worker was too slow (see TypstWorkerClient.abandon) didn't fail at all: the estimate
+    // is just left as it was, and computed afresh the next time it's asked for
+    if (!(error instanceof AbandonedCompileError)){
+        report_error('silent', error, {context: {stage: 'page_estimate'}})
     }
 }
 

@@ -33,7 +33,8 @@ vi.mock('@/services/blueprints', () => ({
     has_missing_books: mocks.has_missing_books,
 }))
 vi.mock('@/services/designs', () => ({current_design_id: mocks.design_id}))
-vi.mock('@/services/typst', () => ({typst_generator: mocks.generator}))
+const AbandonedCompileError = vi.hoisted(() => class AbandonedCompileError extends Error {})
+vi.mock('@/services/typst', () => ({typst_generator: mocks.generator, AbandonedCompileError}))
 vi.mock('@/services/custom_fonts', () => ({get_custom_font_styles: () => []}))
 vi.mock('@/services/errors', () => ({report_error: mocks.report_error}))
 vi.mock('@/services/display', () => ({use_is_mobile: () => ({value: true})}))
@@ -209,6 +210,20 @@ describe('ensure_page_estimate', () => {
         expect(estimated_pages.value).toBe(40)
         expect(mocks.report_error).toHaveBeenCalledWith('silent', expect.any(Error),
             {context: {stage: 'page_estimate'}})
+    })
+
+    it('doesn\'t report a compile given up on alongside a slow preview, and tries again', async () => {
+        estimated_pages.value = 40
+        mocks.truncate.mockImplementationOnce(request => ({request, window_chars: 1, total_chars: 1}))
+        compile_svg_preview.mockRejectedValueOnce(new AbandonedCompileError('Compile abandoned'))
+        await expect(ensure_page_estimate()).resolves.toBeUndefined()
+        expect(estimated_pages.value).toBe(40)
+        expect(mocks.report_error).not.toHaveBeenCalled()
+
+        // The next ask compiles it afresh
+        next_window(9, 100, 100)
+        await ensure_page_estimate()
+        expect(estimated_pages.value).toBe(10)
     })
 
     it('compiles nothing without an engine, in server mode, or with books missing', async () => {
