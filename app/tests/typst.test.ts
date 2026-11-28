@@ -28,17 +28,28 @@ class FakeWorker {
     static instances:FakeWorker[] = []
     // Messages the next workers' inits fail with, one per worker
     static init_failures:string[] = []
+    // How many of the next workers' scripts never load (answering nothing, only an error event)
+    static crashes = 0
     sent:WorkerRequest[] = []
     terminated = false
+    crashing = false
     onmessage:((event:{data:WorkerResponse}) => void)|null = null
     onerror:((event:{message:string, preventDefault:() => void}) => void)|null = null
 
     constructor(){
         FakeWorker.instances.push(this)
+        if (FakeWorker.crashes > 0){
+            FakeWorker.crashes--
+            this.crashing = true
+        }
     }
 
     postMessage(message:WorkerRequest){
         this.sent.push(message)
+        if (this.crashing){
+            queueMicrotask(() => this.onerror?.(crash_event('')))
+            return
+        }
         const init_failure = message.action === 'init' ? FakeWorker.init_failures.shift() : undefined
         if (init_failure){
             queueMicrotask(() => this.fail(message.id, init_failure))
@@ -107,6 +118,7 @@ async function make_client(){
 beforeEach(() => {
     FakeWorker.instances = []
     FakeWorker.init_failures = []
+    FakeWorker.crashes = 0
     compile_mode.track_browser_compile.mockClear()
     vi.stubGlobal('Worker', FakeWorker)
 })
@@ -457,6 +469,33 @@ describe('recycling', () => {
         expect(worker().sent.find(message => message.action === 'set_custom_fonts'))
             .toMatchObject({fonts: FONTS})
         expect(fonts_message.id).toBeDefined()
+        worker().ok((await worker().next('compile_svg_preview')).id, [{inner: 'a'}], {pages: 1})
+        expect(await compiled).toEqual([{inner: 'a'}])
+    })
+
+    it('tries a fresh worker that failed to start again, so what waits on it carries on', async () => {
+        vi.useFakeTimers({toFake: ['setTimeout']})
+        const client = await make_client()
+        await client.set_custom_fonts(FONTS)
+        const compiled = client.compile_svg_preview(REQUEST)
+        await worker().next('compile_svg_preview')
+        const old = worker()
+        // Held back, so the fonts are still waiting when the compile ahead of them traps
+        old.postMessage = message => {
+            old.sent.push(message)
+        }
+        const fonts_set = client.set_custom_fonts(FONTS)
+        await old.next('set_custom_fonts')
+        // The worker replacing the trapped one never loads
+        FakeWorker.crashes = 1
+        old.fail(old.sent.find(message => message.action === 'compile_svg_preview')!.id, 'trap',
+            true)
+        await vi.runAllTimersAsync()
+        await fonts_set
+        expect(FakeWorker.instances).toHaveLength(3)
+        expect(FakeWorker.instances[1]!.terminated).toBe(true)
+        expect(worker().sent.map(message => message.action).slice(0, 2))
+            .toEqual(['init', 'set_custom_fonts'])
         worker().ok((await worker().next('compile_svg_preview')).id, [{inner: 'a'}], {pages: 1})
         expect(await compiled).toEqual([{inner: 'a'}])
     })

@@ -174,14 +174,39 @@ export class TypstWorkerClient {
     private async recycle():Promise<void> {
         this.worker.terminate()
         this.spawn_worker()
+        await this.start()
+    }
+
+    // Give the current worker init and any custom fonts. Its files failing to download, or the
+    // worker failing to start at all, is tried again after each of INIT_RETRY_GAPS_MS, on a fresh
+    // worker so nothing of the failed try lingers
+    private async start():Promise<void> {
+        for (const gap of INIT_RETRY_GAPS_MS){
+            try {
+                await this.bootstrap()
+                return
+            } catch (error){
+                if (!is_fetch_failure(error) && !(error instanceof WorkerCrashError)){
+                    throw error
+                }
+            }
+            await new Promise(resolve => setTimeout(resolve, gap))
+            this.worker.terminate()
+            this.spawn_worker()
+        }
+        await this.bootstrap()
+    }
+
+    // One try of start()
+    private async bootstrap():Promise<void> {
         // Post both bootstrap messages synchronously so a request already past the gate can't
         // sneak in between them (the worker answers strictly in order)
         const init_done = this.post({action: 'init', assets_prefix: this.assets_prefix})
         const fonts_done = this.custom_fonts
             ? this.post({action: 'set_custom_fonts', fonts: this.custom_fonts})
             : null
-        await init_done
-        await fonts_done
+        // Both settle when the worker crashes, so the fonts' failure is never left unhandled
+        await Promise.all([init_done, fonts_done])
     }
 
     // Hand the compiler's accumulated memory back to the browser ahead of something else
@@ -280,25 +305,11 @@ export class TypstWorkerClient {
     }
 
     // Initialise the WASM compiler in the worker (base fonts only — fonts are (re)loaded per
-    // compile based on what each request needs). Its files failing to download, or the worker
-    // failing to start at all, is tried again after each of INIT_RETRY_GAPS_MS, on a fresh worker
-    // so nothing of the failed try lingers
+    // compile based on what each request needs), retried as a recycle's is (see start)
     async init(assets_prefix:string):Promise<void> {
         this.assets_prefix = assets_prefix
-        for (const gap of INIT_RETRY_GAPS_MS){
-            try {
-                await this.send({action: 'init', assets_prefix})
-                return
-            } catch (error){
-                if (!is_fetch_failure(error) && !(error instanceof WorkerCrashError)){
-                    throw error
-                }
-            }
-            await new Promise(resolve => setTimeout(resolve, gap))
-            this.worker.terminate()
-            this.spawn_worker()
-        }
-        await this.send({action: 'init', assets_prefix})
+        await this.gate
+        await this.start()
     }
 
     // Send the current set of user-uploaded fonts to the worker. Unlike the in-thread generator
