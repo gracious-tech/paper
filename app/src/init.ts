@@ -44,7 +44,9 @@ import {ensure_signed_in, is_email_link, stored_email_for_link, complete_email_l
     from '@/services/auth'
 import {finish_email_link} from '@/services/account'
 import {retry_startup} from '@/services/network_retry'
-import {init_designs, start_design_sync, start_viewed_sync} from '@/services/designs'
+import {init_designs, start_design_sync, start_viewed_sync, flush_changes}
+    from '@/services/designs'
+import {listen_for_stale_build} from '@/services/stale_build'
 import {content, bible_content, load_fonts} from '@/services/content'
 import {typst_generator, TypstWorkerClient, ASSETS_PREFIX, is_fetch_failure} from '@/services/typst'
 import {custom_fonts} from '@/services/custom_fonts'
@@ -58,6 +60,17 @@ import {listen_for_install} from '@/services/install'
 // Catch the browser's offer to install the app however early it comes, ahead of the slow boot
 // below (see install.ts)
 listen_for_install(window)
+
+// A tab still running a build a deploy has since replaced can't load the old build's lazy chunks,
+// so reload onto the new one when that happens, saving the open design's pending edits first
+// (a failed save is reported but doesn't block the reload, which only that build can recover from)
+listen_for_stale_build(window, () => {
+    void flush_changes()
+        .catch((error:unknown) => {
+            report_error('silent', error, {context: {stage: 'stale_build_flush'}})
+        })
+        .finally(() => {location.reload()})
+})
 
 
 // Create app
