@@ -11,7 +11,7 @@ import {set_blue} from './stubs/state'
 
 // The snapshot listener the module registers, and whatever it was told to do on an error
 const listener = vi.hoisted(() => ({
-    on_next: null as ((snapshot:{data:() => unknown}) => void)|null,
+    on_next: null as ((snapshot:{data:() => unknown, metadata:{fromCache:boolean}}) => void)|null,
     on_error: null as ((error:unknown) => void)|null,
     unsubscribe: vi.fn(),
 }))
@@ -94,7 +94,8 @@ async function file_bytes(gzip = false):Promise<ArrayBuffer>{
 // Settle the preview's doc as the server would
 function settle(doc:Record<string, unknown>):void{
     listener.on_next!({data: () => ({path: null, page_estimate: null, truncated: null,
-        dropped_before: null, dropped_after: null, error_id: null, ...doc})})
+        dropped_before: null, dropped_after: null, error_id: null, ...doc}),
+        metadata: {fromCache: false}})
 }
 
 
@@ -208,7 +209,7 @@ describe('request_server_preview', () => {
         const pending = request_server_preview('phone', 'start')
         await until_listening()
         // Not yet written, then still pending: neither is an answer
-        listener.on_next!({data: () => undefined})
+        listener.on_next!({data: () => undefined, metadata: {fromCache: false}})
         settle({status: 'pending'})
         expect(listener.unsubscribe).not.toHaveBeenCalled()
         settle({status: 'available', path: 'p.json'})
@@ -238,12 +239,17 @@ describe('request_server_preview', () => {
         const pending = request_server_preview('phone', 'start')
         const caught = pending.catch((error:unknown) => error)
         await vi.waitFor(() => expect(listener.on_next).not.toBe(null))
+        settle({status: 'pending'})
         await vi.advanceTimersByTimeAsync(SERVER_PREVIEW_TIMEOUT_MS)
         const error = await caught
         expect(error).toBeInstanceOf(ServerPreviewError)
         expect((error as Error).message).toMatch(/too long/)
         expect((error as ServerPreviewError).error_id).toBe(null)
         expect(listener.unsubscribe).toHaveBeenCalled()
+        // What was last seen of the doc, for the report to tell a slow job from a lost one
+        expect((error as ServerPreviewError).context).toMatchObject({preview_id: 'preview_1',
+            size: 'phone', section: 'start', snapshots: 1, last_seen: 'pending',
+            last_from_cache: 'false'})
     })
 
     it('passes on the listener\'s own error', async () => {

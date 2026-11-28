@@ -111,7 +111,8 @@ async function compile():Promise<void>{
         // A preview the server failed at was already reported there, and one it refused wasn't
         // a failure
         if (!(error instanceof ServerPreviewError && error.reported)){
-            report_error('silent', error, {context: {stage: 'phone_preview_server'}})
+            const extra = error instanceof ServerPreviewError ? error.context : {}
+            report_error('silent', error, {context: {stage: 'phone_preview_server', ...extra}})
         }
         failed.value = true
         slow.value = false

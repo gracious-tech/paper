@@ -39,11 +39,15 @@ export const SERVER_PREVIEW_TIMEOUT_MS = 3 * 60 * 1000
 export class ServerPreviewError extends Error {
     error_id:string|null
     refusal:string|null
+    // Facts for the client's own report of it (see report_error's `context`)
+    context:Record<string, string|number>
 
-    constructor(message:string, error_id:string|null = null, refusal:string|null = null){
+    constructor(message:string, error_id:string|null = null, refusal:string|null = null,
+            context:Record<string, string|number> = {}){
         super(message)
         this.error_id = error_id
         this.refusal = refusal
+        this.context = context
     }
 
     get reported():boolean{
@@ -97,7 +101,7 @@ export async function request_server_preview(size:PreviewSize, section:PreviewSe
         () => api<{preview_id:string}>('/api/preview', body),
         error => error instanceof ApiOfflineError, `preview_${design_id}`)
 
-    const result = await await_preview(preview_id)
+    const result = await await_preview(preview_id, {size, section, page_count})
     // A refusal says nothing about whether the server copes where the device can't
     if (result.refusal){
         throw new ServerPreviewError(`The server refused the preview: ${result.refusal}`, null,
@@ -121,10 +125,18 @@ export async function request_server_preview(size:PreviewSize, section:PreviewSe
 }
 
 
-function await_preview(preview_id:string):Promise<PreviewDoc>{
+function await_preview(preview_id:string, request:Record<string, string|number>)
+        :Promise<PreviewDoc>{
     // The preview's doc once the server has settled it, or a ServerPreviewError if that takes
     // longer than SERVER_PREVIEW_TIMEOUT_MS (a job lost from the queue never settles at all)
     return new Promise((resolve, reject) => {
+        // What the listener last saw, so a timeout says whether the doc was never heard of, seen
+        // pending (a slow or lost job), or only ever seen from the cache (no connection)
+        const started = Date.now()
+        let snapshots = 0
+        let last_seen = 'nothing'
+        let last_from_cache = 'n/a'
+        let last_at_ms = -1
         // Stop listening, and stop the clock, once there's an answer either way
         let unsubscribe = () => {}
         const finish = (settle:() => void) => {
@@ -133,10 +145,17 @@ function await_preview(preview_id:string):Promise<PreviewDoc>{
             settle()
         }
         const timer = setTimeout(() => {
-            finish(() => reject(new ServerPreviewError('The server took too long to preview')))
+            const context = {...request, preview_id, snapshots, last_seen, last_from_cache,
+                last_at_ms, online: String(navigator.onLine)}
+            finish(() => reject(new ServerPreviewError('The server took too long to preview', null,
+                null, context)))
         }, SERVER_PREVIEW_TIMEOUT_MS)
         unsubscribe = onSnapshot(doc(firestore, 'previews', preview_id), snapshot => {
             const data = snapshot.data() as PreviewDoc|undefined
+            snapshots += 1
+            last_seen = data ? data.status : 'missing'
+            last_from_cache = String(snapshot.metadata.fromCache)
+            last_at_ms = Date.now() - started
             if (data && data.status !== 'pending'){
                 finish(() => resolve(data))
             }
@@ -180,7 +199,8 @@ export function ensure_server_estimate(max_wait_ms:number):Promise<void>{
                 await request_server_preview('phone', 'start')
             } catch (error){
                 if (!(error instanceof ServerPreviewError && error.reported)){
-                    report_error('silent', error, {context: {stage: 'server_estimate'}})
+                    const extra = error instanceof ServerPreviewError ? error.context : {}
+                    report_error('silent', error, {context: {stage: 'server_estimate', ...extra}})
                 }
             } finally {
                 if (estimating?.signature === signature){
