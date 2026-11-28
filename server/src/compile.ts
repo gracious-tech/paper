@@ -10,6 +10,7 @@ import {COMPILE_STATS_LIFETIME_MS, content_images,
     is_fetchable_image_url, fetch_image_bytes, sniff_image_mime, doc_has_copyright,
     cover_typst_substitutions, version_assets_prefix,
     migrate_version_blueprint, cover_prints_split, cover_bound_in, bound_cover_pages,
+    version_cover_bound_in,
     bind_cover_pages} from 'paper-bible-typst'
 import {compile_pdf_from_blueprint} from 'paper-bible-typst-node'
 import {generate as generate_cover, build_schema} from 'bookcover-node'
@@ -235,8 +236,9 @@ async function check_version(uid:string, version_id:string, cover_only = false)
     // clones, so the version's stored blueprint stays exactly as it was published (see
     // migrate.ts). Everything below, validation included, works on the migrated shape
     const blueprint = migrate_version_blueprint(data)
-    // A cover bound into doc.pdf has no file of its own to render (see cover_bound_in)
-    if (cover_only && (!blueprint.cover || cover_bound_in(blueprint))){
+    // A cover bound into doc.pdf has no file of its own to render (see version_cover_bound_in)
+    if (cover_only && (!blueprint.cover
+            || version_cover_bound_in({blueprint, cover_status: data['cover_status']}))){
         return refuse(400, 'no_cover')
     }
     const bad_asset = check_assets(blueprint, fonts_meta, version_assets_prefix(design_id))

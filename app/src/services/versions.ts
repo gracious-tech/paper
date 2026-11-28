@@ -5,7 +5,8 @@ import {collection, doc, query, where, orderBy, limit, onSnapshot, getDoc, getDo
 import type {ComputedRef} from 'vue'
 import type {DocumentData, Unsubscribe} from 'firebase/firestore'
 import {ref as storage_ref, getDownloadURL} from 'firebase/storage'
-import {migrate_version_blueprint, cover_bound_in, bound_cover_pages} from 'paper-bible-typst'
+import {migrate_version_blueprint, version_cover_bound_in, version_bound_cover_pages}
+    from 'paper-bible-typst'
 
 import {firestore, firebase_storage} from '@/services/firebase'
 import {api} from '@/services/api'
@@ -339,15 +340,15 @@ export function version_contact_url(version:Version|null):string{
 
 export function has_cover_file(version:Version):boolean{
     // Whether the version publishes its cover as a cover.pdf of its own: it has one that isn't
-    // bound into its doc.pdf's outer pages (see cover_bound_in)
-    return !!version.blueprint.cover && !cover_bound_in(version.blueprint)
+    // bound into its doc.pdf's outer pages (see version_cover_bound_in)
+    return !!version.blueprint.cover && !version_cover_bound_in(version)
 }
 
 
 export function content_pages(version:Version):number|null{
     // The version's page count less any bound-in cover's pages, the count a binding's page
     // limits are measured against (printing-services excludes the cover from them)
-    return version.pages === null ? null : version.pages - bound_cover_pages(version.blueprint)
+    return version.pages === null ? null : version.pages - version_bound_cover_pages(version)
 }
 
 

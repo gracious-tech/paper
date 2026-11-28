@@ -130,7 +130,7 @@ v-dialog(v-model='open' max-width='850' scrollable :fullscreen='is_mobile')
 
 import {computed} from 'vue'
 import {get_service} from 'printing-services'
-import {resolve_interior_bleed, cover_bound_in} from 'paper-bible-typst'
+import {resolve_interior_bleed, version_cover_bound_in} from 'paper-bible-typst'
 import type {ServicePublic} from 'printing-services'
 
 import {useI18n} from '@/services/i18n'
@@ -270,11 +270,11 @@ const title_key = computed(() => {
 })
 
 
-// What to send the service: one PDF when its cover is bound in (see cover_bound_in), else the
-// interior and cover PDFs
+// What to send the service: one PDF when its cover is bound in (see version_cover_bound_in),
+// else the interior and cover PDFs
 const generic_intro_key = computed(() => {
-    const blueprint = state.how_to_print?.blueprint
-    return blueprint && cover_bound_in(blueprint)
+    const version = state.how_to_print
+    return version && version_cover_bound_in(version)
         ? 'dialog.how_to_print.generic_intro_bound' : 'dialog.how_to_print.generic_intro'
 })
 

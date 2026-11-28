@@ -74,7 +74,8 @@ export {make_blueprint_schema, clean_content_items, cover_config_schema} from '.
 // bounds any builtin background reference
 export {cover_bg_key, cover_form_for_render, cover_render_key, is_builtin_background,
     is_known_builtin_background, cover_page_geometry, crop_cover_svg, cover_prints_split,
-    cover_bound_in, bound_cover_pages, COVER_BOUND_PAGES} from './cover.js'
+    cover_bound_in, bound_cover_pages, version_cover_bound_in, version_bound_cover_pages,
+    COVER_BOUND_PAGES} from './cover.js'
 export type {CoverPageGeometry} from './cover.js'
 
 // Trim-size resolution (service + named size, or custom dimensions) and a mm/in converter —

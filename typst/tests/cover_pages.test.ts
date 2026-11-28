@@ -2,7 +2,8 @@ import {describe, it, expect} from 'vitest'
 import {PDFDocument} from 'pdf-lib'
 
 import {bind_cover_pages} from '../src/cover_pages.js'
-import {cover_bound_in, bound_cover_pages, cover_in_interior} from '../src/index.js'
+import {cover_bound_in, bound_cover_pages, cover_in_interior, version_cover_bound_in,
+    version_bound_cover_pages} from '../src/index.js'
 import {make_blueprint} from './fixtures.js'
 
 import type {CoverConfig} from '../src/types.js'
@@ -104,5 +105,20 @@ describe('bound covers', () => {
         expect(bound_cover_pages(service('officeworks', {cover: null})))
             .toBe(0)
         expect(bound_cover_pages(service('lulu', {cover}))).toBe(0)
+    })
+
+    it('reads a version published with a cover file of its own as not bound in', () => {
+        // Published before covers were bound in: it recorded its cover.pdf's outcome
+        const blueprint = service('officeworks', {cover})
+        for (const cover_status of ['available', 'pending', 'failed']){
+            expect(version_cover_bound_in({blueprint, cover_status})).toBe(false)
+            expect(version_bound_cover_pages({blueprint, cover_status})).toBe(0)
+        }
+        // Bound in, or not published yet (and so built under today's rule)
+        expect(version_cover_bound_in({blueprint, cover_status: null})).toBe(true)
+        expect(version_cover_bound_in({blueprint})).toBe(true)
+        expect(version_bound_cover_pages({blueprint, cover_status: null})).toBe(4)
+        expect(version_cover_bound_in({blueprint: service('lulu', {cover}), cover_status: null}))
+            .toBe(false)
     })
 })

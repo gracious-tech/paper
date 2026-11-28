@@ -16,7 +16,8 @@ import {collection, doc, addDoc, getDoc, setDoc, updateDoc, runTransaction, serv
 import type {DocumentReference} from 'firebase/firestore'
 import {ref as storage_ref, uploadBytes, getDownloadURL} from 'firebase/storage'
 import {SCHEMA_VERSION, PDF_LIFETIME_MS, LARGE_PDF_BYTES, LARGE_PDF_LIFETIME_MS,
-    COMPILE_STATS_LIFETIME_MS, content_images, cover_bound_in} from 'paper-bible-typst'
+    COMPILE_STATS_LIFETIME_MS, content_images, cover_bound_in, version_cover_bound_in}
+    from 'paper-bible-typst'
 import {RENDER_VERSION} from 'bookcover-core'
 
 import {firestore, firebase_storage} from '@/services/firebase'
@@ -673,7 +674,7 @@ export async function regenerate_cover(version:Version):Promise<void>{
     // create-once doc.pdf a full recompile would 403 on — only the absent cover.pdf is produced.
     // Tried in this browser first, then handed to the server like a fresh build's cover. A cover
     // bound into doc.pdf has no file of its own to redo
-    if (!version.blueprint.cover || cover_bound_in(version.blueprint)
+    if (!version.blueprint.cover || version_cover_bound_in(version)
             || version.status !== 'available'){
         return
     }

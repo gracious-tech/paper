@@ -482,7 +482,9 @@ versions/{version_id}         # immutable once created, publicly readable by id 
     cover_status: available|failed|pending|null, cover_render_version|null  # bookcover RENDER_VERSION
                                #   pending = a published interior whose cover the browser couldn't
                                #   render, handed to /api/compile with cover_only. null for a
-                               #   cover bound into doc.pdf (cover_bound_in), which has no file
+                               #   cover bound into doc.pdf (cover_bound_in), which has no file.
+                               #   Set for any cover published as its own file, so it tells an
+                               #   older version's cover.pdf apart (version_cover_bound_in)
     copied_from|null, save_token   # copied verbatim from the parent design at freeze time
     custom_fonts:[{family, style, files:[version_assets/{design_id}/... paths]}]
     wizard_draft|null, simple_mode   # frozen from the design, same field names (WizardState)
@@ -1013,9 +1015,12 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   round the compiled interior before
   the upload, in both compile paths. The cover insides stay blank deliberately: some services
   may print there, but it isn't safe to assume. A version like this has no `cover.pdf`
-  (`cover_bound_in()`, `has_cover_file()`), a cover failure fails the version (a booklet, so a
-  retry is cheap), and its stored `pages` include the cover's 4, which `content_pages()` drops
-  wherever they're compared with printing-services' page limits (those count content alone)
+  (`cover_bound_in()`, `has_cover_file()`), though one published before covers were bound in
+  still has its own, which its non-null `cover_status` gives away, so anything about a
+  published version asks `version_cover_bound_in()` instead. A cover failure fails the version
+  (a booklet, so a retry is cheap), and its stored `pages` include the cover's 4, which
+  `content_pages()` drops wherever they're compared with printing-services' page limits (those
+  count content alone)
 - **Title-page frames are bookcover-core's borders**, the same frames a cover can have round its
   front. `titlepage_frame` stores a `BORDER_IDS` id (an unknown one draws no frame); a framed
   request carries the borders Typst module as the asset `borders.typ` (`BORDERS_TYPST_FILE` in

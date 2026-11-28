@@ -139,6 +139,23 @@ export function bound_cover_pages(blueprint:Blueprint):number{
 }
 
 
+// Whether a version's cover is in its doc.pdf. Versions published before covers were bound in
+// have a cover.pdf of their own even where their service now binds it, and a published cover
+// file always records its outcome in cover_status, which a bound-in cover leaves null. A version
+// not published yet, or being rebuilt, is built under today's rule (see cover_bound_in)
+export function version_cover_bound_in(version:{blueprint:Blueprint, cover_status?:unknown})
+        :boolean{
+    return cover_bound_in(version.blueprint) && !version.cover_status
+}
+
+
+// bound_cover_pages() for a version, by whether its own cover was bound in
+export function version_bound_cover_pages(version:{blueprint:Blueprint, cover_status?:unknown})
+        :number{
+    return version_cover_bound_in(version) ? COVER_BOUND_PAGES : 0
+}
+
+
 // A stable identity for a cover's bg image (empty when it has none): a builtin by its id, an
 // upload by its content hash, a collection image by its url (whose content never changes)
 export function cover_bg_key(cover:CoverConfig):string{
