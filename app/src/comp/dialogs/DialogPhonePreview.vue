@@ -108,8 +108,9 @@ async function compile():Promise<void>{
         if (run !== latest_run){
             return
         }
-        // A preview the server failed at was already reported there
-        if (!(error instanceof ServerPreviewError && error.error_id)){
+        // A preview the server failed at was already reported there, and one it refused wasn't
+        // a failure
+        if (!(error instanceof ServerPreviewError && error.reported)){
             report_error('silent', error, {context: {stage: 'phone_preview_server'}})
         }
         failed.value = true

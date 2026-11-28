@@ -121,8 +121,8 @@ const overlay_error_title = computed(() => t("display.preview.error"))
 function show_failure(error:unknown, stage:string):void{
     // Preview failures are transient while editing, so record without any support prompt
     // (the throttle in errors.ts stops this spamming reports per keystroke). One the server
-    // failed at was already reported there
-    if (!(error instanceof ServerPreviewError && error.error_id)){
+    // failed at was already reported there, and one it refused wasn't a failure
+    if (!(error instanceof ServerPreviewError && error.reported)){
         report_error('silent', error, {context: {stage}})
     }
     if (preview.value){

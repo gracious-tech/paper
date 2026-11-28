@@ -133,6 +133,7 @@ export async function handle_preview(job:Omit<PreviewJob, 'preview_id'>)
         dropped_before: null,
         dropped_after: null,
         error_id: null,
+        refusal: null,
     })
     const full_job:PreviewJob = {...job, preview_id}
     try {
@@ -152,10 +153,15 @@ export async function run_preview(job:PreviewJob, prepare?:() => Promise<void>):
     const doc_ref = admin_db.doc(`previews/${job.preview_id}`)
     let compile_start:number|null = null
     try {
-        // The design may have changed (or the caller lost access) while the job was queued
+        // The design may have changed, been deleted, or the caller lost access while the job was
+        // queued. Nothing failed then, so there's nothing to report: the refusal is recorded for
+        // the client, as the route would have answered it (see run_compile's same check)
         const checked = await check_design(job.uid, job.design_id)
         if (!checked.ok){
-            throw new Error(`Preview refused: ${JSON.stringify(checked.refusal.body)}`)
+            const {error} = checked.refusal.body as {error:string}
+            console.warn(`Preview of ${job.design_id} refused:`, error)
+            await doc_ref.update({status: 'failed', refusal: error})
+            return
         }
         await prepare?.()
         const custom_fonts = await download_fonts(checked.design.fonts_meta)

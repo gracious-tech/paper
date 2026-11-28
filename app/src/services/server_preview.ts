@@ -33,13 +33,23 @@ import type {Preview} from '@/services/preview'
 export const SERVER_PREVIEW_TIMEOUT_MS = 3 * 60 * 1000
 
 
-// The server made the preview and failed (its error report's id, for support), or never made it
+// The server made the preview and failed (its error report's id, for support), refused it once
+// it came to make it (the design deleted, or no longer the caller's, while the job was queued), or
+// never made it
 export class ServerPreviewError extends Error {
     error_id:string|null
+    refusal:string|null
 
-    constructor(message:string, error_id:string|null = null){
+    constructor(message:string, error_id:string|null = null, refusal:string|null = null){
         super(message)
         this.error_id = error_id
+        this.refusal = refusal
+    }
+
+    get reported():boolean{
+        // Whether there's nothing left for the client to report: the server reported its own
+        // failure, or a refusal wasn't a failure at all
+        return !!this.error_id || !!this.refusal
     }
 }
 
@@ -53,6 +63,8 @@ interface PreviewDoc {
     dropped_before:boolean|null
     dropped_after:boolean|null
     error_id:string|null
+    // Why the server refused the job, if it did (absent from docs made before it was recorded)
+    refusal?:string|null
 }
 
 
@@ -86,6 +98,11 @@ export async function request_server_preview(size:PreviewSize, section:PreviewSe
         error => error instanceof ApiOfflineError, `preview_${design_id}`)
 
     const result = await await_preview(preview_id)
+    // A refusal says nothing about whether the server copes where the device can't
+    if (result.refusal){
+        throw new ServerPreviewError(`The server refused the preview: ${result.refusal}`, null,
+            result.refusal)
+    }
     settle_server_mode(result.status === 'available')
     if (result.status !== 'available' || !result.path){
         throw new ServerPreviewError('The server failed to make the preview', result.error_id)
@@ -162,7 +179,7 @@ export function ensure_server_estimate(max_wait_ms:number):Promise<void>{
             try {
                 await request_server_preview('phone', 'start')
             } catch (error){
-                if (!(error instanceof ServerPreviewError && error.error_id)){
+                if (!(error instanceof ServerPreviewError && error.reported)){
                     report_error('silent', error, {context: {stage: 'server_estimate'}})
                 }
             } finally {

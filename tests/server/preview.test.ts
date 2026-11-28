@@ -391,7 +391,21 @@ describe('run_preview (phone)', () => {
 
         await run_preview(job)
 
-        expect((await preview(job.preview_id))['status']).toBe('failed')
+        expect(await preview(job.preview_id)).toMatchObject(
+            {status: 'failed', refusal: 'not_editor'})
+        expect(svg_mock).not.toHaveBeenCalled()
+    })
+
+    it('records a refusal, not an error, for a design deleted while it was queued', async () => {
+        const design_id = await make_design()
+        const job = await make_job(design_id)
+        await admin_db.doc(`designs/${design_id}`).delete()
+
+        await run_preview(job)
+
+        const doc = await preview(job.preview_id)
+        expect(doc).toMatchObject({status: 'failed', refusal: 'unknown_design'})
+        expect(doc['error_id']).toBeUndefined()
         expect(svg_mock).not.toHaveBeenCalled()
     })
 
