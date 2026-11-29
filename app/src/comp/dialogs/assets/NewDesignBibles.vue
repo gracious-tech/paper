@@ -6,6 +6,7 @@ p(class='mb-3 text-body-medium text-medium-emphasis')
 v-list(bg-color='transparent')
     v-list-item(@click='picking = 0')
         v-list-item-title {{ primary_title }}
+        v-list-item-subtitle.description(v-if='descriptions[0]') {{ descriptions[0] }}
         template(#append)
             //- With two translations either can be removed — removing the first promotes
             //- the second into its place
@@ -13,6 +14,7 @@ v-list(bg-color='transparent')
                 app-icon(name='close')
     v-list-item(@click='picking = 1')
         v-list-item-title(:class='{"text-disabled": !draft.bibles[1]}') {{ secondary_title }}
+        v-list-item-subtitle.description(v-if='descriptions[1]') {{ descriptions[1] }}
         template(#append)
             v-btn(v-if='removable' icon variant='text' @click.stop='rm_bible(1)')
                 app-icon(name='close')
@@ -40,7 +42,8 @@ v-dialog(:model-value='picking !== null' @update:model-value='picking = null'
 import {computed, ref, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 
-import {content, ensure_bible_books_loaded} from '@/services/content'
+import {content, ensure_bible_books_loaded, ensure_bible_descriptions} from '@/services/content'
+import {bible_description} from '@/services/bible_details'
 import {missing_book_warnings} from '@/services/blueprints'
 import {use_is_mobile} from '@/services/display'
 import BiblePicker from '@/comp/reuseable/BiblePicker.vue'
@@ -72,10 +75,14 @@ if (!draft.bibles.length){
 
 // Auto-load book availability for each selected translation — `draft.bibles` isn't the open
 // design's `blue.bibles`, so the app-wide watcher in watchers.ts never fetches it, and the
-// missing-books warning below would otherwise stay empty forever
+// missing-books warning below would otherwise stay empty forever. Descriptions likewise, for
+// English only as in BiblePicker (no other language has them yet)
 watch(() => draft.bibles, bibles => {
     for (const bible of bibles){
         void ensure_bible_books_loaded(bible)
+        if (bible.split('_')[0] === 'eng'){
+            void ensure_bible_descriptions('eng')
+        }
     }
 }, {deep: true, immediate: true})
 
@@ -95,6 +102,14 @@ const secondary_title = computed(() => {
     }
     const trans = content.translations[draft.bibles[1]]!
     return trans.name_local || trans.name_english
+})
+
+
+// fetch.bible's description of each slot's translation (empty if none or not yet fetched)
+const descriptions = computed(() => {
+    return draft.bibles.map(id => {
+        return bible_description(content.descriptions[id.split('_')[0]!]?.[id])
+    })
 })
 
 
@@ -143,5 +158,11 @@ const rm_bible = (index:number) => {
 
 
 <style lang='sss' scoped>
+
+// Descriptions (up to 100 characters) wrap rather than being cut off at one line, as in
+// BiblePicker
+.v-list-item-subtitle.description
+    -webkit-line-clamp: 3
+    margin-top: 2px
 
 </style>

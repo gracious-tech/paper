@@ -49,7 +49,13 @@ export function bible_details(trans:Pick<GetResourcesItem, 'year'|'tags'>,
 
     return {
         facts,
-        description: description?.local ?? description?.english ?? '',
+        description: bible_description(description),
     }
+}
+
+
+// A translation's description in its own language, else English (empty if not described)
+export function bible_description(description:DistDescription|undefined):string {
+    return description?.local ?? description?.english ?? ''
 }
 
