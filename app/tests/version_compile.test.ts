@@ -111,11 +111,14 @@ vi.mock('@/services/compile_mode', () => ({
 
 // A cover config — its contents are only ever handed to the (stand-in) renderer
 const COVER = {form: {}} as unknown as NonNullable<Blueprint['cover']>
+// A design whose cover prints as a file of its own (home printing binds it in)
+const COVERED = {service_id: 'lulu', booklet: false, cover: COVER}
 
 // A compiler that succeeds, counting 12 pages, until a test says otherwise
 const make_generator = () => ({
     compile_pdf: vi.fn(async (..._args:unknown[]) => ({bytes: new Uint8Array([1]), pages: 12})),
     page_count: vi.fn(async (_bytes:Uint8Array) => 8),
+    bind_cover: vi.fn(async (..._args:unknown[]) => ({bytes: new Uint8Array([2]), pages: 13})),
     release_memory: vi.fn(),
 })
 let generator = make_generator()
@@ -224,7 +227,7 @@ describe('create_pending_version', () => {
 describe('compile_and_upload', () => {
 
     it('publishes the PDF and the cover, and the summary follows', async () => {
-        const version = make_version({blueprint: make_blueprint({cover: COVER})})
+        const version = make_version({blueprint: make_blueprint(COVERED)})
         seed(version)
         await compile_and_upload(make_job(version))
         expect(mocks.upload.mock.calls.map(([ref]) => (ref as {path:string}).path))
@@ -236,6 +239,18 @@ describe('compile_and_upload', () => {
             [{ok: true, pages: 12, pdf_bytes: 1, image_count: 0}])
         expect(mocks.api).not.toHaveBeenCalled()
         expect(version_progress).toEqual({})
+    })
+
+    it('binds a home print\'s cover into the PDF, with no cover file', async () => {
+        const version = make_version({blueprint: make_blueprint({cover: COVER})})
+        seed(version)
+        await compile_and_upload(make_job(version))
+        expect(generator.bind_cover).toHaveBeenCalledWith(
+            new Uint8Array([1]), expect.anything(), true)
+        expect(mocks.upload.mock.calls.map(([ref]) => (ref as {path:string}).path))
+            .toEqual(['versions/v1/doc.pdf'])
+        expect(stored('versions/v1')).toMatchObject({status: 'available', pages: 13,
+            cover_status: null, pdf_bytes: 1})
     })
 
     it('shows the compile\'s progress while it runs, and nothing once it\'s done', async () => {
@@ -306,7 +321,7 @@ describe('compile_and_upload', () => {
         // On a phone the book's compiler is let go before the cover's is started
         mocks.is_mobile.mockReturnValue(true)
         mocks.render_cover.mockRejectedValue(new Error('cover broke'))
-        const version = make_version({blueprint: make_blueprint({cover: COVER})})
+        const version = make_version({blueprint: make_blueprint(COVERED)})
         seed(version)
         await compile_and_upload(make_job(version))
         expect(generator.release_memory).toHaveBeenCalled()
@@ -318,7 +333,7 @@ describe('compile_and_upload', () => {
     it('marks the cover failed when the server can\'t be asked to finish it', async () => {
         mocks.render_cover.mockRejectedValue(new Error('cover broke'))
         mocks.api.mockRejectedValue(new ApiError('/api/compile', 400, 'bad_cover_path'))
-        const version = make_version({blueprint: make_blueprint({cover: COVER})})
+        const version = make_version({blueprint: make_blueprint(COVERED)})
         seed(version)
         await compile_and_upload(make_job(version))
         expect(stored('versions/v1')).toMatchObject({status: 'available', cover_status: 'failed'})
@@ -550,7 +565,7 @@ describe('regenerate_version', () => {
 describe('regenerate_cover', () => {
 
     const published = (overrides:Partial<Version> = {}) => make_version({status: 'available',
-        pages: 12, cover_status: 'failed', blueprint: make_blueprint({cover: COVER}), ...overrides})
+        pages: 12, cover_status: 'failed', blueprint: make_blueprint(COVERED), ...overrides})
 
     it('does nothing without a cover, or before the interior is published', async () => {
         await regenerate_cover(make_version({status: 'available'}))
@@ -641,7 +656,7 @@ describe('retry_version', () => {
 
     it('adopts a cover uploaded beside it too', async () => {
         in_storage(['versions/v1/doc.pdf', 'versions/v1/cover.pdf'])
-        const version = make_version({blueprint: make_blueprint({cover: COVER})})
+        const version = make_version({blueprint: make_blueprint(COVERED)})
         seed(version)
         await retry_version(version)
         expect(stored('versions/v1')).toMatchObject({status: 'available', cover_status: 'available'})
@@ -651,7 +666,7 @@ describe('retry_version', () => {
     it('renders a missing cover, handing it to the server when that fails', async () => {
         in_storage(['versions/v1/doc.pdf'])
         mocks.render_cover.mockRejectedValue(new Error('cover broke'))
-        const version = make_version({blueprint: make_blueprint({cover: COVER})})
+        const version = make_version({blueprint: make_blueprint(COVERED)})
         seed(version)
         await retry_version(version)
         expect(stored('versions/v1')).toMatchObject({status: 'available', cover_status: 'pending'})
@@ -659,7 +674,7 @@ describe('retry_version', () => {
     })
 
     it('fails rather than guessing when Storage can\'t say whether a PDF is there', async () => {
-        const version = make_version({blueprint: make_blueprint({cover: COVER})})
+        const version = make_version({blueprint: make_blueprint(COVERED)})
         seed(version)
         mocks.download_url.mockRejectedValue(Object.assign(new Error('?'), {code: 'storage/unknown'}))
         await expect(retry_version(version)).rejects.toThrow('?')

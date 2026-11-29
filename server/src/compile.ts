@@ -11,7 +11,7 @@ import {COMPILE_STATS_LIFETIME_MS, content_images,
     cover_typst_substitutions, version_assets_prefix,
     migrate_version_blueprint, cover_prints_split, cover_bound_in, bound_cover_pages,
     version_cover_bound_in,
-    bind_cover_pages} from 'paper-bible-typst'
+    bind_cover} from 'paper-bible-typst'
 import {compile_pdf_from_blueprint} from 'paper-bible-typst-node'
 import {generate as generate_cover, build_schema} from 'bookcover-node'
 
@@ -524,12 +524,12 @@ async function compile_version(job:CompileJob, version:CheckedVersion,
             pdf_bytes: interior_bytes.length, image_count})
         interior_start = null
 
-        // A service that takes the cover inside the interior gets it as doc.pdf's outer pages
-        // (see cover_bound_in). Its doc.pdf can't be printed without them, so a cover failure
-        // here fails the version, and a retry rebuilds both (a booklet, so cheaply)
+        // A cover printed inside the interior becomes doc.pdf's outer pages (see
+        // cover_bound_in). Its doc.pdf can't be printed without them, so a cover failure here
+        // fails the version, and a retry rebuilds both
         const bytes = cover_bound_in(blueprint)
-            ? await bind_cover_pages(interior_bytes, await render_cover(blueprint, custom_fonts,
-                interior_pages, share_url))
+            ? await bind_cover(interior_bytes, await render_cover(blueprint, custom_fonts,
+                interior_pages, share_url), blueprint.booklet)
             : interior_bytes
         const pages = interior_pages + bound_cover_pages(blueprint)
         const pdf_bytes = bytes.length

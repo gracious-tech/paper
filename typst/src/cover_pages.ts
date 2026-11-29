@@ -1,8 +1,10 @@
 
 // Binding a cover into the interior PDF, for printing services that take the cover as the
-// document's outer pages rather than as a file of its own (see cover_in_interior): front, blank,
-// the content, blank, back. The insides of the cover are left blank to be safe, as some services
-// won't print there, and content on the back of a cover isn't nice to read anyway.
+// document's outer pages rather than as a file of its own (see cover_in_interior), and for home
+// printing (see cover_bound_in): front, blank, the content, blank, back. The insides of the cover
+// are left blank to be safe, as some services won't print there, and content on the back of a
+// cover isn't nice to read anyway. A fold-at-home booklet's cover is instead one wraparound sheet
+// laid on top of its imposed sheets (see bind_cover_sheet).
 
 import {PDFDocument} from 'pdf-lib'
 
@@ -44,11 +46,31 @@ function set_trim(page:PDFPage, insets:TrimInsets):void {
 }
 
 
+// Bind a cover into an interior: a booklet's as an extra outer sheet (see bind_cover_sheet), any
+// other's as split pages round it (see bind_cover_pages)
+export async function bind_cover(interior:Uint8Array, cover:Uint8Array, booklet:boolean)
+        :Promise<Uint8Array> {
+    return booklet ? bind_cover_sheet(interior, cover) : bind_cover_pages(interior, cover)
+}
+
+
+// Throw if a cover page isn't the interior's size, as a mismatch is a bug that would otherwise
+// produce a file a printer would reject
+function check_size(page:PDFPage, width:number, height:number):void {
+    const size = page.getSize()
+    if (Math.abs(size.width - width) > SIZE_TOLERANCE_PT
+            || Math.abs(size.height - height) > SIZE_TOLERANCE_PT) {
+        throw new Error(`Cover page is ${size.width}x${size.height}pt but the interior's`
+            + ` are ${width}x${height}pt`)
+    }
+}
+
+
 // Wrap an interior PDF in its cover: bookcover's split cover PDF (front page, then back) goes
 // first and last, each followed or preceded by a blank inside. The interior must already be
-// padded to whole folded sheets (see pad_multiple). Every page must be one size, which the
-// printing service's shared cover and interior bleed guarantees, so a mismatch is a bug and
-// throws rather than producing a file a printer would reject. The cover pages are copied whole
+// padded to whole sheets (see pad_multiple), so the back lands on the last sheet's back. Every
+// page must be one size, which the printing service's shared cover and interior bleed guarantees
+// (home printing has none), so a mismatch throws (see check_size). The cover pages are copied whole
 // (bookcover boxes each face out of one wraparound, so their MediaBox needn't start at the
 // origin) and given the interior's trim insets, so every page tells a print workflow where it's
 // cut. Metadata is left as the interior's
@@ -67,12 +89,7 @@ export async function bind_cover_pages(interior:Uint8Array, cover:Uint8Array):Pr
 
     const [front, back] = await doc.copyPages(cover_doc, [0, 1]) as [PDFPage, PDFPage]
     for (const page of [front, back]) {
-        const size = page.getSize()
-        if (Math.abs(size.width - width) > SIZE_TOLERANCE_PT
-                || Math.abs(size.height - height) > SIZE_TOLERANCE_PT) {
-            throw new Error(`Cover page is ${size.width}x${size.height}pt but the interior's`
-                + ` are ${width}x${height}pt`)
-        }
+        check_size(page, width, height)
         set_trim(page, insets)
     }
 
@@ -80,5 +97,33 @@ export async function bind_cover_pages(interior:Uint8Array, cover:Uint8Array):Pr
     set_trim(doc.insertPage(1, [width, height]), insets)
     set_trim(doc.addPage([width, height]), insets)
     doc.addPage(back)
+    return await doc.save()
+}
+
+
+// Put a fold-at-home booklet's wraparound cover (back and front side by side, the size of one
+// imposed sheet) on top of its imposed interior as a sheet of its own: the cover's outside, then
+// its blank inside. The interior's first two pages are a sheet's front and back, so the cover
+// sheet copies their rotation (see booklet_portrait in apply_booklet) and every later sheet keeps
+// its side. Home printing never bleeds, so there's no trim to carry over
+export async function bind_cover_sheet(interior:Uint8Array, cover:Uint8Array)
+        :Promise<Uint8Array> {
+    const doc = await PDFDocument.load(interior, {updateMetadata: false})
+    const cover_doc = await PDFDocument.load(cover)
+    if (doc.getPageCount() < 2 || cover_doc.getPageCount() !== 1) {
+        throw new Error(`Can't bind a ${cover_doc.getPageCount()}-page cover onto a`
+            + ` ${doc.getPageCount()}-page booklet`)
+    }
+
+    const sheet_front = doc.getPage(0)
+    const sheet_back = doc.getPage(1)
+    const {width, height} = sheet_front.getSize()
+
+    const [outside] = await doc.copyPages(cover_doc, [0]) as [PDFPage]
+    check_size(outside, width, height)
+    outside.setRotation(sheet_front.getRotation())
+
+    doc.insertPage(0, outside)
+    doc.insertPage(1, [width, height]).setRotation(sheet_back.getRotation())
     return await doc.save()
 }

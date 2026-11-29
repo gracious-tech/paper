@@ -129,10 +129,11 @@ function job(version_id:string):CompileJob{
 }
 
 
-// A blueprint with a cover, complete enough for cover_form_for_render()
+// A blueprint with a cover, complete enough for cover_form_for_render(), printed as a file of
+// its own (home printing binds it into the PDF)
 function with_cover(bg_image:unknown):Record<string, unknown>{
     return {
-        font_size: 10, content: [], service_id: 'home', size_id: 'a4', booklet: false,
+        font_size: 10, content: [], service_id: 'custom', size_id: 'a4', booklet: false,
         custom_unit: 'mm', custom_trim_width: 152, custom_trim_height: 229, custom_bleed: 3,
         custom_spine: 10,
         cover: {form: {title1: 'Genesis'}, bg_image, font_families: [], title_custom: false},
@@ -415,6 +416,31 @@ describe('run_compile', () => {
         const [cover] = await admin_bucket.file(`versions/${id}/cover.pdf`).download()
         expect(cover.subarray(0, 5).toString('latin1')).toBe('%PDF-')
         expect(cover_mock).toHaveBeenCalledOnce()
+    })
+
+    it('binds a home booklet\'s cover into the PDF as an extra sheet', async () => {
+        const {id} = await make_pending({version: {blueprint: {...with_cover(null),
+            service_id: 'home', booklet: true}}})
+        compile_mock.mockImplementation(async () => await pdf_bytes(2))
+
+        await run_compile(job(id))
+
+        expect(await version(id)).toMatchObject({status: 'available', cover_status: null,
+            pages: 4})
+        expect(await list_paths(`versions/${id}/`)).toEqual([`versions/${id}/doc.pdf`])
+        const [doc_pdf] = await admin_bucket.file(`versions/${id}/doc.pdf`).download()
+        expect((await PDFDocument.load(doc_pdf)).getPageCount()).toBe(4)
+    })
+
+    it('fails a home print whose cover fails, as its PDF needs the cover', async () => {
+        const {id} = await make_pending({version: {blueprint: {...with_cover(null),
+            service_id: 'home'}}})
+        cover_mock.mockRejectedValue(new Error('bookcover could not lay out the spine'))
+
+        await run_compile(job(id))
+
+        expect(await version(id)).toMatchObject({status: 'failed'})
+        expect(await list_paths(`versions/${id}/`)).toEqual([])
     })
 
     it('a cover that fails still publishes the interior', async () => {

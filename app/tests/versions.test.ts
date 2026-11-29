@@ -49,6 +49,8 @@ vi.mock('@/services/new_design', () => ({
 
 // A cover config — its contents never matter here
 const COVER = {form: {}} as unknown as NonNullable<Blueprint['cover']>
+// A design whose cover prints as a file of its own (home printing binds it in)
+const COVERED = {service_id: 'lulu', booklet: false, cover: COVER}
 
 
 // A version as the list holds it
@@ -214,7 +216,7 @@ describe('PDF links', () => {
 
     it('finds a cover by the version\'s id, unless there\'s none to show', async () => {
         const with_cover = (overrides:Partial<Version> = {}) =>
-            make_version({blueprint: make_blueprint({cover: COVER}), ...overrides})
+            make_version({blueprint: make_blueprint(COVERED), ...overrides})
         expect(await get_cover_pdf_url(make_version())).toBe(null)
         expect(await get_cover_pdf_url(with_cover({cover_status: 'failed'}))).toBe(null)
         expect(await get_cover_pdf_url(with_cover({cover_status: 'pending'}))).toBe(null)
@@ -239,9 +241,9 @@ describe('PDF links', () => {
             .toBe(undefined)
         // A cover needs one in the blueprint and a render that finished
         expect(version_pdf_link(make_version(), 'cover')).toBe(undefined)
-        expect(version_pdf_link(make_version({blueprint: make_blueprint({cover: COVER}),
+        expect(version_pdf_link(make_version({blueprint: make_blueprint(COVERED),
             cover_status: 'pending'}), 'cover')).toBe(undefined)
-        expect(version_pdf_link(make_version({blueprint: make_blueprint({cover: COVER}),
+        expect(version_pdf_link(make_version({blueprint: make_blueprint(COVERED),
             cover_status: 'available'}), 'cover')).toBe('https://public/versions/v1/cover.pdf')
         // No Storage round-trip, so nothing that could fail at the click
         expect(mocks.download_url).not.toHaveBeenCalled()
@@ -257,7 +259,7 @@ describe('PDF links', () => {
         vi.stubGlobal('document', {createElement: () => anchor, body: {appendChild: vi.fn()}})
         vi.useFakeTimers()
         await download_version_pdf(make_version({title: 'Ruth: a/b?',
-            blueprint: make_blueprint({cover: COVER}), cover_status: 'available'}), 'cover')
+            blueprint: make_blueprint(COVERED), cover_status: 'available'}), 'cover')
         expect(anchor.download).toBe('Ruth- a-b- (cover).pdf')
         expect(anchor.click).toHaveBeenCalled()
         await download_version_pdf(make_version({title: '  '}), 'interior')

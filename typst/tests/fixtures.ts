@@ -308,6 +308,7 @@ export function make_request(overrides:Partial<TypstRequest> = {}):TypstRequest 
         arrangement: 'normal',
         last_item_at_end: false,
         sheet_bound: false,
+        cover_bound: false,
         running_pages: true,
         running_headings: false,
         running_position: 'footer',

@@ -126,16 +126,24 @@ export const COVER_BOUND_PAGES = 4
 
 
 // Whether a version's cover is bound into its doc.pdf as pages rather than published as its own
-// cover.pdf: it has a cover and its service takes the cover inside the interior
+// cover.pdf: it has a cover and either its service takes the cover inside the interior, or it's
+// printed at home, where one file means the cover can't be left behind
 export function cover_bound_in(blueprint:Blueprint):boolean{
-    return !!blueprint.cover && cover_in_interior(blueprint)
+    return !!blueprint.cover && (blueprint.service_id === 'home' || cover_in_interior(blueprint))
 }
 
 
-// How many of a compiled document's pages are the bound-in cover's (its faces and their blank
-// insides), for comparing a document's real page count with limits that count content alone
+// How many of a bound document's PDF pages a cover takes. A fold-at-home booklet's PDF pages are
+// imposed sheet sides, so its cover's 4 pages are the 2 sides of one extra sheet
+function cover_pdf_pages(blueprint:Blueprint):number{
+    return blueprint.booklet ? COVER_BOUND_PAGES / 2 : COVER_BOUND_PAGES
+}
+
+
+// How many of a compiled document's PDF pages are the bound-in cover's (its faces and their
+// blank insides), for comparing a document's real page count with limits that count content alone
 export function bound_cover_pages(blueprint:Blueprint):number{
-    return cover_bound_in(blueprint) ? COVER_BOUND_PAGES : 0
+    return cover_bound_in(blueprint) ? cover_pdf_pages(blueprint) : 0
 }
 
 
@@ -152,7 +160,7 @@ export function version_cover_bound_in(version:{blueprint:Blueprint, cover_statu
 // bound_cover_pages() for a version, by whether its own cover was bound in
 export function version_bound_cover_pages(version:{blueprint:Blueprint, cover_status?:unknown})
         :number{
-    return version_cover_bound_in(version) ? COVER_BOUND_PAGES : 0
+    return version_cover_bound_in(version) ? cover_pdf_pages(version.blueprint) : 0
 }
 
 

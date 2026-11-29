@@ -8,7 +8,7 @@ export {generate_typst} from './generate.js'
 export {generate_pdf} from './pdf_postprocess.js'
 
 // Wraps a compiled interior in its split cover, for services that bind the cover in
-export {bind_cover_pages} from './cover_pages.js'
+export {bind_cover, bind_cover_pages, bind_cover_sheet} from './cover_pages.js'
 
 // Preview pipeline: the printed pages in reading order, one standalone SVG each (the app lays
 // them out as a phone's column or a desktop's facing-page spreads)

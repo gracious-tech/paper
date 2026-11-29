@@ -158,8 +158,6 @@ const booklet_steps:[WalkthroughStep, ...WalkthroughStep[]] = [
         title: 'dialog.how_to_print.walk_3_title', body: 'dialog.how_to_print.walk_3_body'},
     {video: '/walkthrough/booklet-4.mp4', label: 'dialog.how_to_print.walk_4_label',
         title: 'dialog.how_to_print.walk_4_title', body: 'dialog.how_to_print.walk_4_body'},
-    {video: '/walkthrough/booklet-5.mp4', label: 'dialog.how_to_print.walk_5_label',
-        title: 'dialog.how_to_print.walk_5_title', body: 'dialog.how_to_print.walk_5_body'},
 ]
 
 

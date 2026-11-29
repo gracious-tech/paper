@@ -21,7 +21,7 @@ div.version
             v-btn(@click='download_interior' variant='elevated' color='secondary-darken-1')
                 template(#prepend)
                     app-icon(name='download')
-                | {{ $t("display.version.download_interior") }}
+                | {{ $t(cover_bound ? "display.version.download" : "display.version.download_interior") }}
             v-btn(v-if='cover_src || cover_failed || cover_pending' @click='download_cover'
                     variant='elevated' color='secondary-darken-1' :disabled='!cover_src'
                     :loading='cover_pending')
@@ -101,6 +101,7 @@ import {selected_version, selected_version_id, get_pdf_url, get_cover_pdf_url, d
     version_debug_ref, version_contact_url, cover_failed as version_cover_failed,
     cover_pending as version_cover_pending, compiling_on_server} from '@/services/versions'
 import {regenerate_version, retry_version} from '@/services/version_compile'
+import {version_cover_bound_in} from 'paper-bible-typst'
 import {current_design_id} from '@/services/designs'
 import {state, report_failure} from '@/services/state'
 import {lulu_pod_package_id} from '@/services/print_cost'
@@ -179,6 +180,13 @@ const cover_failed = computed(() => {
 // Whether the selected version's interior is available while the server renders its cover
 const cover_pending = computed(() => {
     return selected_version.value ? version_cover_pending(selected_version.value) : false
+})
+
+
+// Whether the selected version's cover is inside its PDF (see version_cover_bound_in), so the
+// one download is the whole book rather than its interior
+const cover_bound = computed(() => {
+    return selected_version.value ? version_cover_bound_in(selected_version.value) : false
 })
 
 

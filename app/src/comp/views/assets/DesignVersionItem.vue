@@ -61,7 +61,8 @@ v-list-item(:active='!is_mobile && version.id === selected_version_id' color='pr
             v-list
                 v-list-item(:href='version_pdf_link(version, "interior")' target='_blank'
                         :disabled='version.status !== "available" || expired')
-                    v-list-item-title {{$t("view.version.open_interior")}}
+                    v-list-item-title
+                        | {{ $t(version_cover_bound_in(version) ? "view.version.open" : "view.version.open_interior") }}
                 v-list-item(v-if='has_cover_file(version)'
                         :href='version_pdf_link(version, "cover")' target='_blank'
                         :disabled='version.status !== "available" || expired || cover_failed || version.cover_status === "pending"')
@@ -99,6 +100,7 @@ import {version_pdf_link, delete_version, cover_failed as version_cover_failed,
     cover_pending as version_cover_pending, version_expired, use_pending_clock, share_version,
     selected_version_id, design_needs_editor, version_contact_url, version_retryable,
     has_cover_file, content_pages} from '@/services/versions'
+import {version_cover_bound_in} from 'paper-bible-typst'
 import {regenerate_version, regenerate_cover, retry_version}
     from '@/services/version_compile'
 import {format_relative_time, format_datetime} from '@/services/utils'

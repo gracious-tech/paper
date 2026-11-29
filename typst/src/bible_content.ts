@@ -28,6 +28,7 @@ import {slide_splits, split_slide_text} from './verse_split.js'
 import {SectionHeadingsSource, passage_with_section_headings, without_own_headings}
     from './section_headings.js'
 import {chapter_parts, continues} from './chapter_parts.js'
+import {cover_bound_in} from './cover.js'
 
 import type {CjkVariant, FontStyle} from 'typst-fonts'
 import type {QuoteState} from './helpers.js'
@@ -686,6 +687,7 @@ export class BibleContent {
             arrangement: blue.booklet ? 'booklet' : 'book',
             last_item_at_end: blue.last_item_at_end,
             sheet_bound: cover_in_interior(blue),
+            cover_bound: cover_bound_in(blue),
             running_pages: blue.running_pages,
             running_headings: blue.running_headings,
             running_position: blue.running_position,

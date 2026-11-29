@@ -49,6 +49,9 @@ export interface TypstRequest {
     // A book printed on folded sheets with its cover bound in (see cover_in_interior): its
     // content is padded to a multiple of 4, like a booklet's, as the cover adds 4 more
     sheet_bound:boolean
+    // The cover is bound into the document as its outer pages (see cover_bound_in), so a book
+    // printed on unfolded sheets is padded to even, for the back to land on a sheet's back
+    cover_bound:boolean
     running_pages:boolean
     // Book + chapter shown alongside the page number (e.g. "Genesis 3")
     running_headings:boolean

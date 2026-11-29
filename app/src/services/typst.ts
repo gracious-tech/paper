@@ -357,10 +357,11 @@ export class TypstWorkerClient {
         return (await this.send({action: 'page_count', pdf})).result as number
     }
 
-    // Wrap a compiled interior in its split cover (see bind_cover_pages in paper-bible-typst),
-    // with the bound document's page count. Needs no compiler, like page_count
-    async bind_cover(interior:Uint8Array, cover:Uint8Array):Promise<CompiledPdf> {
-        const outcome = await this.send({action: 'bind_cover', interior, cover})
+    // Bind a cover into a compiled interior (see bind_cover in paper-bible-typst), with the bound
+    // document's page count. Needs no compiler, like page_count
+    async bind_cover(interior:Uint8Array, cover:Uint8Array, booklet:boolean)
+            :Promise<CompiledPdf> {
+        const outcome = await this.send({action: 'bind_cover', interior, cover, booklet})
         return {bytes: outcome.result as Uint8Array, pages: outcome.pages!}
     }
 }

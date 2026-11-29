@@ -1,7 +1,7 @@
 import {describe, it, expect} from 'vitest'
-import {PDFDocument} from 'pdf-lib'
+import {PDFDocument, degrees} from 'pdf-lib'
 
-import {bind_cover_pages} from '../src/cover_pages.js'
+import {bind_cover, bind_cover_pages, bind_cover_sheet} from '../src/cover_pages.js'
 import {cover_bound_in, bound_cover_pages, cover_in_interior, version_cover_bound_in,
     version_bound_cover_pages} from '../src/index.js'
 import {make_blueprint} from './fixtures.js'
@@ -84,6 +84,66 @@ describe('bind_cover_pages', () => {
 })
 
 
+// An imposed booklet of `count` sheet sides, two reading pages wide, turned as the portrait
+// workaround turns them (see apply_booklet) when `portrait`
+async function make_booklet(count:number, portrait = false):Promise<Uint8Array> {
+    const doc = await PDFDocument.create()
+    for (let i = 0; i < count; i++) {
+        const page = doc.addPage([WIDTH * 2, HEIGHT])
+        page.drawLine({start: {x: 0, y: 0}, end: {x: i + 1, y: 1}})
+        if (portrait) {
+            page.setRotation(degrees(i % 2 === 0 ? 90 : 270))
+        }
+    }
+    return doc.save()
+}
+
+
+// A wraparound cover as bookcover renders it unsplit: one page, back and front side by side
+async function make_wraparound(width = WIDTH * 2):Promise<Uint8Array> {
+    const doc = await PDFDocument.create()
+    doc.addPage([width, HEIGHT]).drawLine({start: {x: 0, y: 0}, end: {x: 1, y: 1}})
+    return doc.save()
+}
+
+
+describe('bind_cover_sheet', () => {
+
+    it('adds the cover\'s outside and its blank inside as the first sheet', async () => {
+        const bound = await PDFDocument.load(
+            await bind_cover_sheet(await make_booklet(4), await make_wraparound()))
+        expect(bound.getPageCount()).toBe(6)
+        const has_content = bound.getPages().map(page => page.node.Contents() !== undefined)
+        expect(has_content).toEqual([true, false, true, true, true, true])
+        for (const page of bound.getPages()) {
+            expect(page.getSize()).toEqual({width: WIDTH * 2, height: HEIGHT})
+        }
+    })
+
+    it('turns the cover sheet as the portrait workaround turns every other sheet', async () => {
+        const bound = await PDFDocument.load(
+            await bind_cover_sheet(await make_booklet(2, true), await make_wraparound()))
+        expect(bound.getPages().map(page => page.getRotation().angle)).toEqual([90, 270, 90, 270])
+    })
+
+    it('refuses a cover that isn\'t one sheet\'s size', async () => {
+        await expect(bind_cover_sheet(await make_booklet(2), await make_wraparound(WIDTH)))
+            .rejects.toThrow(/Cover page/)
+        await expect(bind_cover_sheet(await make_booklet(2), await make_cover()))
+            .rejects.toThrow(/2-page cover/)
+    })
+
+    it('is what bind_cover does for a booklet', async () => {
+        const bound = await PDFDocument.load(
+            await bind_cover(await make_booklet(2), await make_wraparound(), true))
+        expect(bound.getPageCount()).toBe(4)
+        const pages = await PDFDocument.load(
+            await bind_cover(await make_interior(4), await make_cover(), false))
+        expect(pages.getPageCount()).toBe(8)
+    })
+})
+
+
 describe('bound covers', () => {
 
     const cover = {form: {}, bg_image: null, font_families: []} as unknown as CoverConfig
@@ -97,6 +157,15 @@ describe('bound covers', () => {
         expect(cover_in_interior(service('lulu'))).toBe(false)
         expect(cover_in_interior(service('home'))).toBe(false)
         expect(cover_in_interior(service('custom'))).toBe(false)
+    })
+
+    it('binds a home print\'s cover in, as one extra sheet for a booklet', () => {
+        expect(cover_bound_in(service('home', {cover}))).toBe(true)
+        expect(bound_cover_pages(service('home', {cover}))).toBe(4)
+        // A booklet's PDF pages are sheet sides
+        expect(bound_cover_pages(service('home', {cover, booklet: true}))).toBe(2)
+        expect(bound_cover_pages(service('home', {cover: null}))).toBe(0)
+        expect(cover_bound_in(service('custom', {cover}))).toBe(false)
     })
 
     it('counts 4 cover pages only when there is a cover to bind', () => {

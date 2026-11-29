@@ -79,6 +79,15 @@ describe('generate_pdf', () => {
             .toBe(6)
     })
 
+    it('pads a book with its cover bound round unfolded sheets to even', async () => {
+        const request = make_request({arrangement: 'book', cover_bound: true,
+            content: [make_passage(), make_passage(), make_passage()]})
+        expect(await page_count(await generate_pdf(request, fake_compile))).toBe(4)
+        // Folded sheets still need a multiple of 4
+        const sheets = {...request, sheet_bound: true, content: [make_passage()]}
+        expect(await page_count(await generate_pdf(sheets, fake_compile))).toBe(4)
+    })
+
     it('does not pad a title page when titlepage_always is unset', async () => {
         // No forcing at all (the default) — a lone title is just its own 1-page content, no
         // "other side blank" padding either before or after

@@ -326,8 +326,8 @@ async function render_cover_here(id:string, blueprint:Blueprint, pages:number,
 
 async function bind_cover_here(id:string, blueprint:Blueprint, interior:CompiledPdf,
         fonts:CustomFont[], generator:TypstWorkerClient):Promise<CompiledPdf>{
-    // Render a version's cover in this browser and bind it into its interior, for a service that
-    // takes the cover inside the interior (see cover_bound_in). Unlike render_cover_here a
+    // Render a version's cover in this browser and bind it into its interior, for a version
+    // printed with its cover inside the interior (see cover_bound_in). Unlike render_cover_here a
     // failure throws: doc.pdf can't be published without its cover, so the caller hands the
     // whole version to the server instead
 
@@ -337,7 +337,7 @@ async function bind_cover_here(id:string, blueprint:Blueprint, interior:Compiled
     }
     const cover = await render_cover_pdf(blueprint, interior.pages, 'final', fonts,
         `https://paper.bible/v/${id}`)
-    return await generator.bind_cover(interior.bytes, cover)
+    return await generator.bind_cover(interior.bytes, cover, blueprint.booklet)
 }
 
 
@@ -523,8 +523,8 @@ export async function compile_and_upload(job:VersionCompileJob,
                 image_count: content_images(blueprint).length})
             interior_start = null
 
-            // A service that takes the cover inside the interior gets it bound into doc.pdf
-            // before it's published (see bind_cover_here)
+            // A cover printed inside the interior is bound into doc.pdf before it's published
+            // (see bind_cover_here)
             let compiled = interior
             if (cover_bound_in(blueprint)){
                 on_progress({stage: 'cover'})

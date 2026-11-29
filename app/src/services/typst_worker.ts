@@ -12,7 +12,7 @@
 import {version as compiler_version} from '@myriaddreamin/typst-ts-web-compiler/package.json'
 import {version as renderer_version} from '@myriaddreamin/typst-ts-renderer/package.json'
 import {init as init_typst} from 'paper-bible-typst-web'
-import {collect_fonts, bind_cover_pages} from 'paper-bible-typst'
+import {collect_fonts, bind_cover} from 'paper-bible-typst'
 import {PDFDocument} from 'pdf-lib'
 
 import type {TypstWeb} from 'paper-bible-typst-web'
@@ -30,7 +30,7 @@ export type WorkerAction =
     | {action:'compile_pdf', request:TypstRequest, preview?:boolean, fonts?:CustomFont[]}
     | {action:'compile_svg_preview', request:TypstRequest}
     | {action:'page_count', pdf:Uint8Array}
-    | {action:'bind_cover', interior:Uint8Array, cover:Uint8Array}
+    | {action:'bind_cover', interior:Uint8Array, cover:Uint8Array, booklet:boolean}
 
 // Every request carries an id, echoed back in the matching response
 export type WorkerRequest = WorkerAction & {id:number}
@@ -147,7 +147,7 @@ async function handle_action(
         return {result: (await PDFDocument.load(message.pdf)).getPageCount(), pages: null}
     }
     if (message.action === 'bind_cover'){
-        const bound = await bind_cover_pages(message.interior, message.cover)
+        const bound = await bind_cover(message.interior, message.cover, message.booklet)
         return {result: bound, pages: (await PDFDocument.load(bound)).getPageCount()}
     }
 

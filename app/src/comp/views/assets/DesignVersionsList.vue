@@ -84,7 +84,7 @@ template(v-else)
     //- PDFs open in a new tab rather than downloading, since there's no preview to see them in
     div.mobile_actions(v-if='downloads_ready && !preparing')
         v-btn(:href='interior_link' target='_blank' variant='tonal' color='secondary-darken-1')
-            | {{ $t("view.version.open_interior") }}
+            | {{ $t(cover_bound ? "view.version.open" : "view.version.open_interior") }}
         v-btn(v-if='has_cover' :href='cover_link' target='_blank' variant='tonal'
                 color='secondary-darken-1' :disabled='cover_failed || cover_pending'
                 :loading='cover_pending')
@@ -136,6 +136,7 @@ import {versions, latest_version, version_expired, version_pdf_link, preparing_v
     cover_failed as version_cover_failed, cover_pending as version_cover_pending,
     version_contact_url, version_retryable, use_pending_clock, compiling_on_server,
     has_cover_file, content_pages} from '@/services/versions'
+import {version_cover_bound_in} from 'paper-bible-typst'
 import {regenerate_version, regenerate_cover, retry_version} from '@/services/version_compile'
 import {version_progress, stage_text} from '@/services/compile_progress'
 import {state, report_failure} from '@/services/state'
@@ -411,6 +412,13 @@ const downloads_ready = computed(() => {
 // Whether the latest version has a separate cover PDF to offer alongside the interior
 const has_cover = computed(() => {
     return !!latest_version.value && has_cover_file(latest_version.value)
+})
+
+
+// Whether the latest version's cover is inside its PDF, so opening it opens the whole book rather
+// than its interior (see version_cover_bound_in)
+const cover_bound = computed(() => {
+    return !!latest_version.value && version_cover_bound_in(latest_version.value)
 })
 
 
