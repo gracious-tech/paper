@@ -18,16 +18,24 @@ v-dialog(v-model='state.settings' max-width='520' scrollable)
                         AppIcon(:name='is_mobile ? "install_mobile" : "install_desktop"')
                     v-list-item-title {{ $t("app.install") }}
         v-divider
-        v-card-text
-            v-checkbox(:model-value='hide_god_images' @update:model-value='toggle_hide_god'
-                :label='$t("dialog.settings.hide_god")' hide-details)
-            p(class='hint') {{ $t("dialog.settings.hide_god_hint") }}
-            v-text-field(:model-value='HIDE_GOD_LINK' readonly density='compact' hide-details
-                    class='mt-4 mb-2' @focus='select_all')
-                template(#append-inner)
-                    v-btn(@click='copy_link' variant='text' size='small')
-                        | {{ copied ? $t("common.copied") : $t("common.copy") }}
-            p(class='hint') {{ $t("dialog.settings.hide_god_link_hint") }}
+        v-card-text(class='px-0 py-0 flex-0-0')
+            v-expansion-panels(flat tile)
+                v-expansion-panel
+                    v-expansion-panel-title
+                        | {{ $t("dialog.settings.hide_god") }}
+                        span(class='status') {{ hide_god_images ? $t("common.yes") : $t("common.no") }}
+                    v-expansion-panel-text
+                        v-checkbox(:model-value='hide_god_images'
+                            @update:model-value='toggle_hide_god'
+                            :label='$t("dialog.settings.hide_god")' hide-details)
+                        p(class='hint') {{ $t("dialog.settings.hide_god_hint") }}
+                        v-text-field(:model-value='HIDE_GOD_LINK' readonly density='compact'
+                                hide-details class='mt-4 mb-2' @focus='select_all')
+                            template(#append-inner)
+                                v-btn(@click='copy_link' variant='text' size='small')
+                                    | {{ copied ? $t("common.copied") : $t("common.copy") }}
+                        p(class='hint') {{ $t("dialog.settings.hide_god_link_hint") }}
+        v-divider
         v-card-actions
             v-spacer
             v-btn(@click='state.settings = false') {{ $t("common.close") }}
@@ -80,5 +88,11 @@ const select_all = (event:FocusEvent) => {
 
 
 <style lang='sss' scoped>
+
+// Current state of the setting, beside the panel's expand arrow
+.status
+    margin-left: auto
+    margin-right: 12px
+    opacity: 0.7
 
 </style>

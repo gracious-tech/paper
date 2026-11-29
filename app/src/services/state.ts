@@ -95,7 +95,7 @@ export const state = reactive({
     // clicked and resolve(false) on plain dismissal; `contact_url` optionally adds a "Contact
     // us" link button
     alert: null as null|{message:string, action:string|null, contact_url:string|null,
-        resolve:(did_action:boolean) => void},
+        info:boolean, resolve:(did_action:boolean) => void},
     // Pending "review before printing" warning, rendered by DialogPrintServiceWarning — null
     // hides it (see print_service_warning_dialog()). Unlike the other dialogs above this one
     // has no cancel path: it's persistent and only resolves once the required checkbox is
@@ -185,11 +185,13 @@ export function prompt_dialog(message:string, initial='',
 
 // Show the user a dismissable message via a Vuetify dialog (replaces the browser's native alert()).
 // `action` adds a second button (e.g. "Try again") — resolves true when it's clicked, false when
-// the dialog is merely dismissed; `contact_url` adds a "Contact us" link button
-export function alert_dialog(message:string, {action, contact_url}:
-        {action?:string, contact_url?:string} = {}):Promise<boolean>{
+// the dialog is merely dismissed; `contact_url` adds a "Contact us" link button. Alerts are
+// warnings (red) unless `info`, for news that's nothing to worry about
+export function alert_dialog(message:string, {action, contact_url, info}:
+        {action?:string, contact_url?:string, info?:boolean} = {}):Promise<boolean>{
     return new Promise(resolve => {
-        state.alert = {message, action: action ?? null, contact_url: contact_url ?? null, resolve}
+        state.alert = {message, action: action ?? null, contact_url: contact_url ?? null,
+            info: info ?? false, resolve}
     })
 }
 

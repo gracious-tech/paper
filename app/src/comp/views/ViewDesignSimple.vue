@@ -147,7 +147,7 @@ const god_hidden = computed(() => {
 // Stop hiding images of God, explaining that it takes a new design to get them
 const show_god = () => {
     set_hide_god_images(false)
-    void alert_dialog(t("view.simple.god_shown"))
+    void alert_dialog(t("view.simple.god_shown"), {info: true})
 }
 
 
