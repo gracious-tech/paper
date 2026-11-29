@@ -15,7 +15,7 @@
         "vue-tsc": "^3.3.14"
     },
     "dependencies": {
-        "printing-services": "^1.5.1",
+        "printing-services": "^1.6.0",
         "vue": "^3.5.45"
     }
 }
