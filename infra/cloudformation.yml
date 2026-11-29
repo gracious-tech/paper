@@ -317,12 +317,13 @@ Resources:
                 Action: s3:ListBucket
                 Resource: !Sub 'arn:aws:s3:::${AssetsBucketName}'
                 Condition:
-                  StringLike: {s3:prefix: ['fonts/*', 'backgrounds/*']}
+                  StringLike: {s3:prefix: ['fonts/*', 'backgrounds/*', 'frames/*']}
               - Effect: Allow
                 Action: s3:GetObject
                 Resource:
                   - !Sub 'arn:aws:s3:::${AssetsBucketName}/fonts/*'
                   - !Sub 'arn:aws:s3:::${AssetsBucketName}/backgrounds/*'
+                  - !Sub 'arn:aws:s3:::${AssetsBucketName}/frames/*'
 
   # GCP service-account key for the Firebase Admin SDK (see server/src/firebase.ts) — the value
   # here is a placeholder only, so CreateSecret has something to create; the real key is set via
