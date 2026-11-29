@@ -91,6 +91,17 @@ export function active_dialog(page:Page):Locator{
 }
 
 
+// Open the Settings dialog from the header menu and return it. `label` is the menu item's text,
+// for a UI that isn't in English
+export async function open_settings(page:Page, label = 'Settings'):Promise<Locator>{
+    await page.locator('header h1').getByRole('button').last().click()
+    await page.locator('.v-overlay--active .v-list-item').filter({hasText: label}).click()
+    const settings = active_dialog(page)
+    await expect(settings.locator('.v-list-item').first()).toBeVisible()
+    return settings
+}
+
+
 // The app's own confirm/prompt dialogs (DialogConfirm, DialogPrompt), which open over everything
 export const confirm_dialog = active_dialog
 

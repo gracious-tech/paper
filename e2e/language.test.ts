@@ -1,11 +1,11 @@
 
-// The UI's language: detected from the browser, chosen from the header menu, remembered, and
+// The UI's language: detected from the browser, chosen in Settings, remembered, and
 // carried into everything that isn't our own catalog — the page's lang/dir and Vuetify's layout.
 // Expected text is read from the catalogs themselves, so a retranslation never breaks these
 
 import {readFileSync} from 'node:fs'
 
-import {test, expect, boot, active_dialog, UI_TIMEOUT} from './fixtures'
+import {test, expect, boot, active_dialog, open_settings, UI_TIMEOUT} from './fixtures'
 import {ROOT} from './stack'
 
 import type {Page} from '@playwright/test'
@@ -22,15 +22,19 @@ function catalog(locale:string, key:string):string{
 }
 
 
-// Choose a language from the header menu's language dialog, whose labels are in the UI's current
+// Choose a language from Settings' language dialog, whose labels are in the UI's current
 // language (`from`)
 async function choose_language(page:Page, name:string, from = 'en'):Promise<void>{
-    await page.locator('header h1').getByRole('button').last().click()
-    await page.locator('.v-overlay--active .v-list-item')
-        .filter({hasText: catalog(from, 'app.language')}).click()
+    const settings = await open_settings(page, catalog(from, 'app.settings'))
+    await settings.locator('.v-list-item').filter({hasText: catalog(from, 'app.language')}).click()
     const dialog = active_dialog(page)
     await dialog.getByPlaceholder(catalog(from, 'common.search')).fill(name)
     await dialog.locator('.v-list-item').filter({hasText: name}).click()
+    // Picking one closes the language dialog only, leaving Settings open over the page
+    await expect(page.locator('.v-overlay--active .v-card')).toHaveCount(1)
+    // Its only action, Close, found by place since its label is now in the new language
+    await active_dialog(page).locator('.v-card-actions .v-btn').click()
+    await expect(page.locator('.v-overlay--active .v-card')).toHaveCount(0)
 }
 
 

@@ -7,7 +7,8 @@ import {readFile} from 'node:fs/promises'
 
 import {Timestamp} from 'firebase-admin/firestore'
 
-import {test, expect, boot, design_data, owned_designs, UI_TIMEOUT} from './fixtures'
+import {test, expect, boot, design_data, owned_designs, open_settings, UI_TIMEOUT}
+    from './fixtures'
 import {admin_db, admin_bucket, design_doc, MINIMAL_PDF, new_id, version_doc}
     from './helpers/admin'
 
@@ -168,12 +169,12 @@ test('installing is offered only while the browser can, until turned down', asyn
     await expect(row(page, 'Something to come back to')).toBeVisible()
     const notice = page.getByText('Install Paper Bible on this device')
     await expect(notice).toBeHidden()
-    // Nor in the header menu
-    await page.locator('header h1').getByRole('button').last().click()
-    await expect(page.locator('.v-overlay--active .v-list-item').first()).toBeVisible()
-    await expect(page.locator('.v-overlay--active .v-list-item')
-        .filter({hasText: 'Install as app'})).toHaveCount(0)
-    await page.keyboard.press('Escape')
+    // Nor in Settings
+    const settings = await open_settings(page)
+    await expect(settings.locator('.v-list-item').filter({hasText: 'Install as app'}))
+        .toHaveCount(0)
+    await settings.getByRole('button', {name: 'Close', exact: true}).click()
+    await expect(settings).toBeHidden()
 
     // Installing opens the browser's own dialog, and the notice goes with the offer it used
     await offer_install(page, 'accepted')
@@ -194,14 +195,12 @@ test('installing is offered only while the browser can, until turned down', asyn
     await offer_install(page, 'accepted')
     await expect(notice).toBeHidden()
 
-    // The header menu still offers it, whenever the browser can
-    await page.locator('header h1').getByRole('button').last().click()
-    const item = page.locator('.v-overlay--active .v-list-item').filter({hasText: 'Install as app'})
+    // Settings still offers it, whenever the browser can, and drops it once the offer is used
+    const item = (await open_settings(page)).locator('.v-list-item')
+        .filter({hasText: 'Install as app'})
     await item.click()
     expect(await page.evaluate(() => (window as unknown as {prompted:boolean}).prompted))
         .toBe(true)
-    await page.locator('header h1').getByRole('button').last().click()
-    await expect(page.locator('.v-overlay--active .v-list-item').first()).toBeVisible()
     await expect(item).toHaveCount(0)
 })
 
