@@ -9,8 +9,8 @@ import {fetch_stories, fetch_image_credits, fetch_section_images, fetch_collecti
     get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
     story_cover_image, story_reference_label, story_subtitle, story_to_slides, illustration_styles,
     illustrated_book_content, illustrated_cover_image, design_collections,
-    suggest_section_image, story_thumb, match_story_heading, own_sections, story_heading,
-    story_in, story_list_headings, shown_choices} from '@/services/stories'
+    suggest_section_image, story_thumb, story_heading_range, match_story_heading, own_sections,
+    story_heading, story_in, story_list_headings, shown_choices} from '@/services/stories'
 import {reset_section_headings} from '@/services/section_headings'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
@@ -135,6 +135,26 @@ function extra_with(sections:ReturnType<typeof mark_section>[],
 }
 
 
+describe('story_heading_range', () => {
+
+    it('is the part of the story its id\'s section covers', () => {
+        const range = (id:string, start:string, end:string) =>
+            story_heading_range({...mark_story(start, end), id})
+        // Just the verses of a passage, without the heading a section has
+        const span = (start:string, end:string) => {
+            const {start_chapter, start_verse, end_chapter, end_verse} = mark_section(start, end, null)
+            return {start_chapter, start_verse, end_chapter, end_verse}
+        }
+        expect(range('mrk_4:13-20', '4:10', '4:20')).toEqual(span('4:13', '4:20'))
+        expect(range('mrk_14:1-2', '14:1', '14:11')).toEqual(span('14:1', '14:2'))
+        expect(range('luk_2:1-3:2', '2:1', '3:5')).toEqual(span('2:1', '3:2'))
+        // A story narrowed from its section is headed by its own range
+        expect(range('mrk_4:35-41', '4:37', '4:41')).toEqual(span('4:37', '4:41'))
+        expect(range('story', '4:37', '4:41')).toMatchObject(span('4:37', '4:41'))
+    })
+})
+
+
 describe('match_story_heading', () => {
 
     it('takes the section matching the story', () => {
@@ -228,6 +248,9 @@ describe('story_heading / story_in', () => {
             .toBe('Chúa Giê-xu Dẹp Yên Bão Tố')
         // A story narrowed from its section is headed as the section
         expect(await story_heading(mark_story('4:37', '4:41'), 'vie_bib'))
+            .toBe('Chúa Giê-xu Dẹp Yên Bão Tố')
+        // As is one taking in a shorter section before its own, which its id names
+        expect(await story_heading({...mark_story('4:30', '4:41'), id: 'mrk_4:35-41'}, 'vie_bib'))
             .toBe('Chúa Giê-xu Dẹp Yên Bão Tố')
         expect(fetch_extras).not.toHaveBeenCalled()
     })

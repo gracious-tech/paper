@@ -73,7 +73,7 @@ export class SectionHeadings {
     }
 
     // The heading for a passage: its own section's where it is exactly one, else that of the
-    // section it starts in, which is the section of a story narrowed from it or run on past it
+    // section it starts in, which holds a story narrowed from its section
     heading_for(book:string, range:SectionRange):string|null {
         const exact = this.get_sections(book).find(section =>
             section.start_chapter === range.start_chapter

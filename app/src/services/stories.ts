@@ -31,7 +31,7 @@ export interface StoryVerse {
 
 
 // A predefined picture story, as published in stories.json. Its id and heading are its
-// section's, though its own range may be narrower, or run on over the sections after it
+// section's, though its own range may be narrower, or take in sections either side of it
 export interface Story {
     id:string
     book:string
@@ -470,21 +470,40 @@ interface VerseRange {
 }
 
 
-// How many verses two passages of a book share
-function shared_verses(book:string, a:VerseRange, b:VerseRange):number {
+// The stretch two passages share, from the later start to the earlier end, or null for none
+function shared_range(a:VerseRange, b:VerseRange):VerseRange|null {
     // Positions comparable as numbers, since no chapter has a thousand verses
     const at = (chapter:number, verse:number) => chapter * 1000 + verse
-    // The shared stretch runs from the later start to the earlier end
-    const a_starts_later = at(a.start_chapter, a.start_verse) >= at(b.start_chapter, b.start_verse)
-    const b_ends_sooner = at(b.end_chapter, b.end_verse) <= at(a.end_chapter, a.end_verse)
-    const start = a_starts_later ? a : b
-    const end = b_ends_sooner ? b : a
+    const start = at(a.start_chapter, a.start_verse) >= at(b.start_chapter, b.start_verse) ? a : b
+    const end = at(b.end_chapter, b.end_verse) <= at(a.end_chapter, a.end_verse) ? b : a
     if (at(start.start_chapter, start.start_verse) > at(end.end_chapter, end.end_verse)){
-        return 0
+        return null
     }
-    return new PassageReference({book, start_chapter: start.start_chapter,
-        start_verse: start.start_verse, end_chapter: end.end_chapter, end_verse: end.end_verse,
-    }).total_verses()
+    return {start_chapter: start.start_chapter, start_verse: start.start_verse,
+        end_chapter: end.end_chapter, end_verse: end.end_verse}
+}
+
+
+// How many verses two passages of a book share
+function shared_verses(book:string, a:VerseRange, b:VerseRange):number {
+    const shared = shared_range(a, b)
+    return shared ? new PassageReference({book, ...shared}).total_verses() : 0
+}
+
+
+// The passage a story is headed by: the part of it its own section covers (its id names the
+// section, as "mrk_4:13-20"), so a story that takes in shorter sections either side of its own
+// keeps its own section's heading. The story's whole range if its id can't be read
+export function story_heading_range(story:Pick<Story, 'id'>&VerseRange):VerseRange {
+    const match = /_(\d+):(\d+)(?:-(?:(\d+):)?(\d+))?$/.exec(story.id)
+    if (!match){
+        return story
+    }
+    const [start_chapter, start_verse] = [Number(match[1]), Number(match[2])]
+    const section = {start_chapter, start_verse,
+        end_chapter: match[3] ? Number(match[3]) : start_chapter,
+        end_verse: match[4] ? Number(match[4]) : start_verse}
+    return shared_range(story, section) ?? story
 }
 
 
@@ -557,7 +576,8 @@ export async function story_heading(story:Story, bible:string|undefined):Promise
     if (!bible){
         return story.heading
     }
-    const shared = (await fetch_bible_section_headings(bible))?.heading_for(story.book, story)
+    const shared = (await fetch_bible_section_headings(bible))?.heading_for(story.book,
+        story_heading_range(story))
     if (shared){
         return shared
     }
@@ -595,7 +615,8 @@ async function translation_heading(story:Story, bible:string):Promise<string|nul
         return null
     }
     try {
-        return match_story_heading(story, own_sections(extra, story.book))
+        return match_story_heading({book: story.book, ...story_heading_range(story)},
+            own_sections(extra, story.book))
     } catch {
         // get_sections throws for a book the translation doesn't have
         return null
@@ -621,7 +642,7 @@ export async function story_list_headings(stories:readonly Story[], locale:strin
     // English's shared headings are the ones stories.json already carries
     const headings = language === 'eng' ? null : await fetch_section_headings(language)
     return Object.fromEntries(stories.map(story =>
-        [story.id, headings?.heading_for(story.book, story) ?? story.heading]))
+        [story.id, headings?.heading_for(story.book, story_heading_range(story)) ?? story.heading]))
 }
 
 
