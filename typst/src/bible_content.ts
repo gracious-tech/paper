@@ -25,8 +25,7 @@ import {doc_translator, doc_language} from './doc_strings.js'
 import {SPACING_SCALE} from './consts.js'
 import {toc_candidates, story_reference} from './toc.js'
 import {slide_splits, split_slide_text} from './verse_split.js'
-import {SectionHeadingsSource, passage_with_section_headings, without_own_headings}
-    from './section_headings.js'
+import {SectionHeadingsSource, passage_with_section_headings} from './section_headings.js'
 import {chapter_parts, continues} from './chapter_parts.js'
 import {cover_bound_in} from './cover.js'
 
@@ -725,10 +724,10 @@ export class BibleContent {
                 ? (await this.section_headings.fetch(doc_language({bibles: [bible]}, resources)))
                     ?.get_sections(passage.book)
                 : []
-            const own = () => instance.get_passage_from_ref(ref, {attribute: false})
             bibles.push({
-                content: sections?.length ? passage_with_section_headings(instance, ref, sections)
-                    : blue.show_headings ? own() : without_own_headings(own()),
+                content: sections?.length
+                    ? passage_with_section_headings(instance, ref, sections)
+                    : instance.get_passage_from_ref(ref, {attribute: false}),
                 dir: dir === doc_dir ? null : dir,
             })
         }

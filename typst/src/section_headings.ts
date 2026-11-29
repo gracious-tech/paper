@@ -200,15 +200,6 @@ export class SectionHeadingsSource {
 const OWN_HEADINGS = /^(?:=[^=\n][^\n]*\n(?:#d\[[^\n]*\]\n)?|={2,6}\s[^\n]*\n|#[ms]r\[[^\n]*\]\n)/gm
 
 
-// A translation's markup with its own headings hidden (Blueprint show_headings off). Each heading
-// leaves a blank line in its place, since it was often the only thing ending the paragraph before
-// it: fetch.bible emits no blank line where a chapter opens, nor after some lines (e.g. #lf), so
-// without one the next chapter or section would run on in the same paragraph
-export function without_own_headings(markup:string):string {
-    return markup.replace(OWN_HEADINGS, '\n')
-}
-
-
 // A heading line for our heading, as a section heading of the level translations use for theirs
 function heading_line(heading:string):string {
     // A `//` would start a comment

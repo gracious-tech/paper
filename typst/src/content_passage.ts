@@ -461,7 +461,8 @@ function gen_passage_inner(
         }
         // Only worth rewriting when headings actually render — with them hidden the flag would
         // be set and never consumed, and could then flatten the first heading of a later passage
-        const body = is_inline_style(chapter_style) ? inline_chapter_numbers(content) : content
+        const body = is_inline_style(chapter_style)
+            ? inline_chapter_numbers(content, !passage.show_headings) : content
         lines.push(mark_opening_chapter_marker(
             passage.show_headings ? tighten_chapter_before_heading(body) : body))
     }
@@ -639,11 +640,13 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     rules.push(rule(CHAPTER_HEADING_LEVEL, CHAPTER_HEADING_MARGIN_LINES, 1.2, centre, false))
 
     // With section headings off, hide only the levels the fetched content itself uses, and the
-    // reference ranges that belong to them. The content arrives with its headings already
-    // stripped (see without_own_headings), so this only backs that up
+    // reference ranges that belong to them. Each hidden heading still ends the paragraph before
+    // it, as a shown one does: fetch.bible's markup often has nothing else there (no blank line
+    // where a chapter opens, nor after a #lf line), so with nothing left in its place the next
+    // chapter or section would run on in the same paragraph
     if (!passage.show_headings) {
         for (const level of SECTION_HEADING_LEVELS) {
-            rules.push(`#show heading.where(level: ${level}): none`)
+            rules.push(`#show heading.where(level: ${level}): it => parbreak()`)
         }
         rules.push('#let mr(..rest) = none', '#let sr(..rest) = none')
         return rules.join('\n')
@@ -794,8 +797,8 @@ function gen_multi_bible_grids(
         } else if (chapter_style === 'float') {
             cell_b = quiet_chapter_markers(b)
         } else if (is_inline_style(chapter_style)) {
-            cell_a = inline_chapter_numbers(a)
-            cell_b = inline_chapter_numbers(b)
+            cell_a = inline_chapter_numbers(a, !passage.show_headings)
+            cell_b = inline_chapter_numbers(b, !passage.show_headings)
         }
 
         // A chapter marker left in a cell (no full-width divider drawn for this row) that is
@@ -856,6 +859,9 @@ function quiet_chapter_markers(markup:string):string {
 // Markup lines that open a block of their own (headings, poetry and list entries, centred and
 // right-aligned lines), after which Typst doesn't indent the next paragraph's first line
 const BLOCK_LINE = /^\s*(={1,6}\s|#(q|qm|li|lim|qc|qr)\()/
+// A section heading or the reference range under one, as a whole line (spaces, not newlines,
+// before it, so emptying it leaves the line breaks either side in place)
+const HEADING_LINE = /^[ \t]*(={1,6}\s.*|#[ms]r\[.*)$/gm
 
 
 // For the inline chapter styles: move each drawn chapter marker's number onto the chapter's
@@ -867,15 +873,17 @@ const BLOCK_LINE = /^\s*(={1,6}\s|#(q|qm|li|lim|qc|qr)\()/
 //
 // The number is drawn flush at the margin wherever its verse opens a paragraph that Typst would
 // indent, i.e. a prose paragraph straight after another one. Under a heading, at the top of a
-// passage or grid cell, or inside a poetry line nothing is indented, so nothing is cancelled
-export function inline_chapter_numbers(markup:string):string {
+// passage or grid cell, or inside a poetry line nothing is indented, so nothing is cancelled.
+// With headings_hidden, a heading counts as the paragraph break it leaves (see gen_heading_rules)
+export function inline_chapter_numbers(markup:string, headings_hidden = false):string {
     return markup.replace(/#ch\((\d+)\)([\s\S]*?)#vn\((\d+)\)/g,
             (_whole, chapter:string, between:string, verse:string, offset:number) => {
         const before = markup.slice(0, offset).trimEnd()
         const last_line = before.slice(before.lastIndexOf('\n') + 1)
         // Nothing but whitespace from the previous content to the verse, a blank line included
         // (either side of the marker): the verse opens a paragraph of its own
-        const gap = markup.slice(before.length, offset) + between
+        const gap = markup.slice(before.length, offset)
+            + (headings_hidden ? between.replace(HEADING_LINE, '') : between)
         const indented = before !== '' && !gap.trim() && /\n\s*\n/.test(gap)
             && !BLOCK_LINE.test(last_line)
         const flush = indented ? ', flush: true' : ''

@@ -51,13 +51,14 @@ describe('gen_passage', () => {
 
         it('hides only the content\'s own heading levels when show_headings is false', () => {
             const result = call(make_passage({show_headings: false}))
+            // Each still ends its paragraph, as fetch.bible's markup often has nothing else there
             for (const level of SECTION_HEADING_LEVELS) {
-                expect(result).toContain(`#show heading.where(level: ${level}): none`)
+                expect(result).toContain(`#show heading.where(level: ${level}): it => parbreak()`)
             }
             // The 'heading' chapter style has its own level and keeps rendering — it's governed
             // by the chapter settings, not this one
             expect(result).not.toContain(
-                `#show heading.where(level: ${CHAPTER_HEADING_LEVEL}): none`)
+                `#show heading.where(level: ${CHAPTER_HEADING_LEVEL}): it => parbreak()`)
             expect(result).toContain(`#show heading.where(level: ${CHAPTER_HEADING_LEVEL}):`)
         })
 
@@ -887,6 +888,17 @@ describe('inline_chapter_numbers', () => {
             .toBe('#q(1)[#vn(9)Line]\n\n#ch_quiet(2)\n\n#ch_inline(2)Start.')
         expect(inline_chapter_numbers('End. #ch(2)#vn(1)Start.'))
             .toBe('End. #ch_quiet(2)#ch_inline(2)Start.')
+    })
+
+    it('is flush below a hidden heading, which leaves a paragraph break', () => {
+        // The BSB's Revelation 2:29-3:1, where only the heading ends chapter 2's last paragraph
+        const markup = '#lf[#vn(29)churches.]\n#ch(3)\n== Sardis\n#sr[(Ref)]\n#vn(1)To the angel'
+        expect(inline_chapter_numbers(markup, true)).toBe(
+            '#lf[#vn(29)churches.]\n#ch_quiet(3)\n== Sardis\n#sr[(Ref)]\n#ch_inline(3, flush: true)To the angel')
+        expect(inline_chapter_numbers(markup)).toContain('#ch_inline(3)To')
+        // Still not mid-paragraph or inside poetry
+        expect(inline_chapter_numbers('End.\n#ch(2)\n== T\n#q(1)[#vn(1)Line]', true))
+            .toContain('#q(1)[#ch_inline(2)Line]')
     })
 
     it('keeps the number of a later opening verse, and leaves quieted markers alone', () => {

@@ -1127,10 +1127,10 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   their #mr/#sr/#d ranges included. A passage starting partway into a section opens unheaded.
   It's per translation and per book: one whose language or book has no shared headings keeps
   its own, major headings and all. With section headings hidden (`show_headings` off) neither is
-  printed: the shared ones aren't spliced in, and `without_own_headings()` strips the
-  translation's own heading lines, leaving a blank line for each, since a heading is often the
-  only thing closing the paragraph before it (fetch.bible emits no blank line where a chapter
-  opens, nor after a `#lf` line). Regular text designs default to their translation's own
+  printed: the shared ones aren't spliced in, and the translation's own are shown as a bare
+  `parbreak()` (`gen_heading_rules()`), never `none`, since a heading is often the only thing
+  closing the paragraph before it (fetch.bible emits no blank line where a chapter opens, nor
+  after a `#lf` line); `inline_chapter_numbers()` counts such a heading as that paragraph break. Regular text designs default to their translation's own
 - **A predefined story is headed in our words where we have them, else its translation's**:
   `story_in()` takes the shared heading of the section the story starts in, in its design's
   first translation's language, when the wizard builds the design or the editor adds the story.
