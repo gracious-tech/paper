@@ -590,9 +590,9 @@ describe('gen_passage', () => {
             })
             const result = call(passage, undefined, undefined, undefined, undefined, undefined,
                 'float')
-            const binding = '#let ch(n, ..rest) = ch_float(n, side: left)'
+            const binding = '#let ch(n, ..rest) = ch_float(n, side: left, into_text: true)'
             expect(result).toContain(binding)
-            expect(result).toContain('#let ch_tight(n, ..rest) = ch(n)')
+            expect(result).toContain('#let ch_tight(n, ..rest) = ch_float(n, side: left)')
             expect(result.indexOf(binding)).toBeLessThan(result.indexOf('Bible 1 content'))
             // Only for that style: other chapter styles keep their own #ch
             expect(call(passage)).not.toContain('ch_float')

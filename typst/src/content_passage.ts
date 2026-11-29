@@ -737,8 +737,9 @@ function gen_multi_bible_grids(
     // the page margin (see ch_float in preamble.ts). The facing layout passes 'none' and keeps
     // the numeral at the start of the lines, since each half's both sides are real margins
     if (dir1 && chapter_style === 'float') {
-        primary_dir_rule += `#let ch(n, ..rest) = ch_float(n, side: ${dir1 === 'rtl' ? 'left' : 'right'})
-#let ch_tight(n, ..rest) = ch(n)
+        const side = dir1 === 'rtl' ? 'left' : 'right'
+        primary_dir_rule += `#let ch(n, ..rest) = ch_float(n, side: ${side}, into_text: true)
+#let ch_tight(n, ..rest) = ch_float(n, side: ${side})
 `
     }
 

@@ -599,7 +599,11 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
         // sits at the numeral's top edge; the block's default `above` spacing is kept so a new
         // chapter is still separated from the previous one. top-edge/bottom-edge "bounds"
         // tightens the frame to the digit's own glyph bounds, so place(top + ...) puts the top of
-        // the numeral level with the top of the following line. `sticky: true` keeps it with what
+        // the numeral level with the top of what follows: a section heading's capitals (#ch_tight,
+        // which the generator puts before a heading; see tighten_chapter_before_heading in
+        // content_passage.ts), or with `into_text` the first line of text, whose lines have no
+        // height above their baseline (see the show par rule below), so the numeral is raised by
+        // the text's cap height to stand level with its capitals. `sticky: true` keeps it with what
         // it opens — the block has no height of its own, so a page/column break falling right
         // after it would otherwise fit it at the foot of the page and start the chapter's text
         // overleaf, leaving a bare numeral under the previous chapter's last line.
@@ -616,22 +620,26 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
         // `side` pins it to a physical side instead, for a bilingual column whose start side is
         // the column gutter (see gen_multi_bible_grids in content_passage.ts)
         const num_size = parseFloat(float_chapter_size(request).toFixed(2))
-        chapter = `#let ch_float(n, side: auto) = {
+        chapter = `#let ch_float(n, side: auto, into_text: false) = {
     ${running.chapter}.update(n)
     context {
         let num = text(size: ${num_size}em, weight: "bold",
             top-edge: "bounds", bottom-edge: "bounds", str(n))
         let offset = measure(num).width + ${FLOAT_CHAPTER_GAP}em
+        let rise = if into_text {
+            measure(text(top-edge: "cap-height", bottom-edge: "baseline", "H")).height
+        } else { 0pt }
         let on_right = if side == auto { text.dir == rtl } else { side == right }
         block(width: 100%, below: 0pt, height: 0pt, sticky: true, if on_right {
-            place(top + right, dx: offset, num)
+            place(top + right, dx: offset, dy: -rise, num)
         } else {
-            place(top + left, dx: -offset, num)
+            place(top + left, dx: -offset, dy: -rise, num)
         })
     }
     state("ch-float-open", false).update(true)
 }
-#let ch(n, ..rest) = ch_float(n)`
+#let ch(n, ..rest) = ch_float(n, into_text: true)
+#let ch_tight(n, ..rest) = ch_float(n)`
         // A two-column passage has no margin on the left of its text to hang a numeral in — only
         // the inter-column gutter, a few mm against a numeral several times wider, so the second
         // column's numeral would overprint the first column's text. Such passages re-bind #ch to
@@ -669,13 +677,13 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
 
     // Chapter marker for a chapter that opens straight into a section heading — the generator
     // swaps #ch for it wherever the markup has one directly followed by a heading (see
-    // tighten_chapter_before_heading in content_passage.ts). Only the divider styles and the
-    // heading style have anything extra to do there, and they define their own alongside #ch (see
-    // gen_ch_divider_binding and the heading style above), so every other style just aliases
-    // #ch_tight to #ch
+    // tighten_chapter_before_heading in content_passage.ts). Only the divider, heading and float
+    // styles have anything different to do there, and they define their own alongside #ch (see
+    // gen_ch_divider_binding and the styles above), so every other style just aliases #ch_tight
+    // to #ch
     const own_tight = features.show_chapters
         && (is_divider_style(features.show_chapters_style)
-            || features.show_chapters_style === 'heading')
+            || features.show_chapters_style === 'heading' || features.show_chapters_style === 'float')
     if (!own_tight) {
         chapter += '\n#let ch_tight(n, ..rest) = ch(n)'
     }

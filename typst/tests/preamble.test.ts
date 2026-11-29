@@ -359,10 +359,11 @@ describe('gen_preamble', () => {
             expect(heading).toContain('#let ch_tight(n, ..rest) = {\n    ch(n)\n'
                 + '    state("ch-heading-open", false).update(true)')
             expect(heading).not.toContain('#let ch_tight(n, ..rest) = ch(n)')
-            // The float style has nothing to add, so the marker is just the plain one
+            // The float style's numeral stays level with the heading's capitals, while its plain
+            // marker rises to the text's (see the float style's own test)
             expect(gen_preamble(make_request({
                 features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: 'float'},
-            }))).toContain('#let ch_tight(n, ..rest) = ch(n)')
+            }))).toContain('#let ch_tight(n, ..rest) = ch_float(n)')
             expect(gen_preamble(make_request({
                 features: {...TEST_FEATURES, show_chapters: false},
             }))).toContain('#let ch_tight(n, ..rest) = ch(n)')
@@ -379,16 +380,22 @@ describe('gen_preamble', () => {
             expect(result).toContain('size: 2.2em')
             // Flags the chapter as just-opened so a following heading can rise level with it
             expect(result).toContain('state("ch-float-open", false).update(true)')
+            // Opening straight into text, whose lines have no height above their baseline, the
+            // numeral rises by the text's cap height to stand level with its capitals; before a
+            // heading (#ch_tight) it doesn't, the heading keeping its capitals' height
+            expect(result).toContain('#let ch(n, ..rest) = ch_float(n, into_text: true)')
+            expect(result).toContain('#let ch_tight(n, ..rest) = ch_float(n)\n')
+            expect(result).toContain('top-edge: "cap-height", bottom-edge: "baseline", "H"')
+            expect(result).toContain('dy: -rise')
             // The zero-height block sticks to the text it opens, so a break right after it can't
             // strand the numeral at the foot of the previous page
             expect(result).toContain('block(width: 100%, below: 0pt, height: 0pt, sticky: true,')
             // Hangs in whichever margin the line starts from, unless a side is pinned (see
             // gen_multi_bible_grids)
-            expect(result).toContain('#let ch_float(n, side: auto) = {')
+            expect(result).toContain('#let ch_float(n, side: auto, into_text: false) = {')
             expect(result).toContain('if side == auto { text.dir == rtl } else { side == right }')
-            expect(result).toContain('#let ch(n, ..rest) = ch_float(n)')
-            expect(result).toContain('place(top + left, dx: -offset, num)')
-            expect(result).toContain('place(top + right, dx: offset, num)')
+            expect(result).toContain('place(top + left, dx: -offset, dy: -rise, num)')
+            expect(result).toContain('place(top + right, dx: offset, dy: -rise, num)')
         })
 
         it('steps the float numeral down as the chapter number gets longer', () => {
