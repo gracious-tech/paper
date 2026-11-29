@@ -32,6 +32,7 @@ vi.mock('@/services/stories', () => ({
     // Headings stay as stored, so tests read them back unchanged
     story_in: vi.fn(async (story:unknown) => story),
     story_subtitle: vi.fn(() => ''),
+    story_reference_label: vi.fn((story:{id:string}) => `ref ${story.id}`),
     story_canonical_cmp: vi.fn((a:{start_chapter:number}, b:{start_chapter:number}) => {
         return a.start_chapter - b.start_chapter
     }),
@@ -583,6 +584,12 @@ describe('build_new_blueprint', () => {
             expect(wizard_subtitle({...stories, subtitle: 'Mine'})).toBe('Mine')
             // Nothing to take one from before a story is chosen
             expect(wizard_auto_subtitle({...stories, stories: []})).toBe('')
+            // A story headed by its reference has none under its automatic title, which says it
+            // already, but keeps it under a title of the user's own
+            vi.mocked(story_subtitle).mockImplementation(() => '')
+            expect((await build_new_blueprint(stories)).cover!.form['subtitle']).toBe('')
+            expect((await build_new_blueprint({...stories, title: 'Mine'})).cover!.form['subtitle'])
+                .toBe('ref mrk_1:1-8')
         } finally {
             vi.mocked(story_subtitle).mockImplementation(() => '')
         }

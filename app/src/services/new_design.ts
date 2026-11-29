@@ -17,7 +17,7 @@ import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_subtitle, story_canonical_cmp,
     fetch_collection_sections, fetch_book_images, fetch_shown_images, illustrated_book_content,
-    illustrated_cover_image, story_in} from '@/services/stories'
+    illustrated_cover_image, story_in, story_reference_label} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
     from '@/services/types'
@@ -639,12 +639,18 @@ export function wizard_title(draft:NewDesignDraft, first_story:Story|null = null
 // The subtitle the cover gets while the wizard's subtitle field hasn't been edited: a picture
 // story's first story's reference in the design's first translation (as its title is that story's
 // heading, see wizard_auto_title), empty before a story is chosen or when its heading is that
-// reference already; else the names of the translations the design will print
+// reference already and the title is still automatic (a title of the user's own no longer says
+// it); else the names of the translations the design will print
 // (the default one until some are chosen), one per line, each in capitals by its own language's
 // rules (see title_capitals), as the wizard's styles print an automatic title
 export function wizard_auto_subtitle(draft:NewDesignDraft, first_story:Story|null = null):string{
     if (draft.type === 'picture_story'){
-        return first_story ? story_subtitle(first_story, preset_blueprint(draft).bibles[0]) : ''
+        if (!first_story){
+            return ''
+        }
+        const bible = preset_blueprint(draft).bibles[0]
+        return draft.title === null ? story_subtitle(first_story, bible)
+            : story_reference_label(first_story, bible)
     }
     const bibles = preset_blueprint(draft).bibles.filter(id => id)
     return default_subtitle(bibles).split('\n')
