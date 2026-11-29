@@ -3,8 +3,10 @@
 
 p(class='mb-3 text-body-medium text-medium-emphasis')
     | {{ $t("wizard.bibles.question") }}
-v-list(bg-color='transparent')
-    v-list-item(@click='picking = 0')
+//- Each chosen translation is a bordered field with a dropdown arrow, like a select, while the
+//- empty second slot is a dashed "add" button instead, so the two don't read as one list
+v-list.slots(bg-color='transparent')
+    v-list-item.slot(@click='picking = 0' rounded='lg')
         v-list-item-title {{ primary_title }}
         v-list-item-subtitle.description(v-if='descriptions[0]') {{ descriptions[0] }}
         template(#append)
@@ -12,12 +14,17 @@ v-list(bg-color='transparent')
             //- the second into its place
             v-btn(v-if='removable' icon variant='text' @click.stop='rm_bible(0)')
                 app-icon(name='close')
-    v-list-item(@click='picking = 1')
-        v-list-item-title(:class='{"text-disabled": !draft.bibles[1]}') {{ secondary_title }}
+            app-icon(name='expand_more')
+    v-list-item.slot(@click='picking = 1' rounded='lg' :class='{empty: !draft.bibles[1]}'
+            :base-color='draft.bibles[1] ? undefined : "primary"')
+        template(v-if='!draft.bibles[1]' #prepend)
+            app-icon(name='add')
+        v-list-item-title {{ secondary_title }}
         v-list-item-subtitle.description(v-if='descriptions[1]') {{ descriptions[1] }}
-        template(#append)
+        template(v-if='draft.bibles[1]' #append)
             v-btn(v-if='removable' icon variant='text' @click.stop='rm_bible(1)')
                 app-icon(name='close')
+            app-icon(name='expand_more')
 p(v-if='duplicate' class='hint text-error')
     | {{$t("wizard.bibles.must_differ")}}
 div(v-if='warnings.length' class='hint text-error')
@@ -158,6 +165,18 @@ const rm_bible = (index:number) => {
 
 
 <style lang='sss' scoped>
+
+.slots
+    display: flex
+    flex-direction: column
+    gap: 12px
+
+.slot
+    border: thin solid rgba(var(--v-border-color), var(--v-border-opacity))
+    padding-block: 10px
+    &.empty
+        border-style: dashed
+        border-color: rgb(var(--v-theme-primary))
 
 // Descriptions (up to 100 characters) wrap rather than being cut off at one line, as in
 // BiblePicker
