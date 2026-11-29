@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
     apply_title_lines: vi.fn(),
     // Records the form as it is when the spine is matched to the title
     match_spine_title: vi.fn((form:Record<string, unknown>) => ({...form})),
+    // The image to show for each collection image (see fetch_shown_images), all of them by default
+    shown: vi.fn((_collection:string, image_id:string):string|null => image_id),
 }))
 
 vi.mock('@/services/cover', () => ({
@@ -28,6 +30,11 @@ vi.mock('@/services/cover', () => ({
     match_spine_title: mocks.match_spine_title,
 }))
 vi.mock('@/services/designs', () => ({create_design: mocks.create_design}))
+vi.mock('@/services/stories', async importOriginal => ({
+    ...await importOriginal<typeof import('@/services/stories')>(),
+    fetch_shown_images: async () => mocks.shown,
+    fetch_image_credits: async () => ({}),
+}))
 vi.mock('@/services/new_design', async importOriginal => ({
     ...await importOriginal<typeof import('@/services/new_design')>(),
     build_new_blueprint: mocks.build_new_blueprint,
@@ -37,7 +44,7 @@ vi.mock('@/services/new_design', async importOriginal => ({
 import {build_example_blueprint, create_example_design} from '@/services/examples'
 import {translate} from '@/services/i18n'
 
-import type {ContentCustom} from '@/services/types'
+import type {ContentCustom, CoverBgImage} from '@/services/types'
 import type {ExampleDesign} from '@/services/example_designs'
 
 
@@ -55,6 +62,7 @@ const MESSAGE = {type: 'custom', id: 'm1', name: 'Message', doc: {type: 'doc', c
 
 beforeEach(() => {
     vi.clearAllMocks()
+    mocks.shown.mockImplementation((_collection, image_id) => image_id)
     // Nothing remembered (the paper size guess reads it), since these tests run in node
     vi.stubGlobal('localStorage', {getItem: () => null, setItem: () => undefined})
     reset_content()
@@ -138,7 +146,7 @@ describe('build_example_blueprint', () => {
         expect(mocks.build_new_blueprint).toHaveBeenCalledWith(expect.objectContaining({
             type: 'picture_story', stories: ['mrk_4:35-41'], title: 'Stories',
             subtitle: 'from Mark', bibles: ['eng_bsb'], service_id: 'lulu',
-            size_id: 'executive', cover: 'painted'}))
+            size_id: 'executive', cover: 'painted'}), null, null)
         // The rest of its diff is what the wizard doesn't ask about
         expect(blueprint.ink_type).toBe('color')
         expect(blueprint.cover!.form['subtitle']).toBe('from Mark')
@@ -153,7 +161,7 @@ describe('build_example_blueprint', () => {
             await build_example_blueprint(example({books: ['mrk'], pictures}),
                 {title: 'T', subtitle: 'S'}, null, 'eng_bsb', 'en')
             expect(mocks.build_new_blueprint)
-                .toHaveBeenLastCalledWith(expect.objectContaining({bibles}))
+                .toHaveBeenLastCalledWith(expect.objectContaining({bibles}), null, null)
         }
         await expect_bibles({stories: ['mrk_2:1-12']}, ['eng_ev'])
         await expect_bibles({style: 'wildbible'}, ['eng_bsb'])
@@ -165,9 +173,47 @@ describe('build_example_blueprint', () => {
             {title: 'Through the Roof', title_lead: 'The Man Who Came', subtitle: null}, null,
             'eng_bsb', 'en')
         expect(mocks.build_new_blueprint).toHaveBeenCalledWith(expect.objectContaining({
-            title: 'The Man Who Came Through the Roof', subtitle: null}))
+            title: 'The Man Who Came Through the Roof', subtitle: null}), null, null)
         expect(mocks.apply_title_lines).toHaveBeenCalledWith(blueprint.cover!.form, [
             {text: 'The Man Who Came', small: true}, {text: 'Through the Roof'}])
+    })
+
+    describe('its cover picture', () => {
+
+        // The URL of the picture the wizard is given for the cover of an example with the given
+        // cover pictures, to place as it would one of its own
+        const cover_url = async (overrides:Partial<ExampleDesign>) => {
+            await build_example_blueprint(example({books: [], cover: 'full_front',
+                pictures: {stories: ['mrk_11:1-11']}, ...overrides}),
+                {title: 'T', subtitle: 'S'}, null, 'eng_bsb', 'en')
+            const [, , photo] = mocks.build_new_blueprint.mock.lastCall as unknown as
+                [unknown, unknown, CoverBgImage|null]
+            return photo && photo.kind === 'url' ? photo.url : null
+        }
+        const picture = {collection: 'wildbible', image_id: 'mrk_11:19'}
+        const no_god = {collection: 'wildbible', image_id: 'mrk_16:4'}
+
+        it('is its own picture when that is shown', async () => {
+            expect(await cover_url({cover_picture: picture, cover_picture_no_god: no_god}))
+                .toContain('/wildbible/mrk_11:19/full.jpg')
+        })
+
+        it("is the picture's version without God in it, if it has one", async () => {
+            mocks.shown.mockImplementation((_collection, image_id) => `${image_id}~2c`)
+            expect(await cover_url({cover_picture: picture, cover_picture_no_god: no_god}))
+                .toContain('/wildbible/mrk_11:19~2c/full.jpg')
+        })
+
+        it('is its stand-in when the picture is hidden', async () => {
+            mocks.shown.mockImplementation(() => null)
+            expect(await cover_url({cover_picture: picture, cover_picture_no_god: no_god}))
+                .toContain('/wildbible/mrk_16:4/full.jpg')
+        })
+
+        it("is the wizard's pick when the picture is hidden with no stand-in", async () => {
+            mocks.shown.mockImplementation(() => null)
+            expect(await cover_url({cover_picture: picture})).toBeNull()
+        })
     })
 
     // Its title in capitals, as the wizard prints an illustrated Bible's automatic one (a picture
@@ -177,7 +223,7 @@ describe('build_example_blueprint', () => {
             pictures: {style: 'wildbible'}}), {title: 'John', subtitle: 'Illustrated'}, null, 'eng_bsb', 'en')
         expect(mocks.build_new_blueprint).toHaveBeenCalledWith(expect.objectContaining({
             type: 'illustrated', books: ['jhn'], illustration_style: 'wildbible',
-            service_id: 'home', title: 'JOHN'}))
+            service_id: 'home', title: 'JOHN'}), null, null)
     })
 
 })

@@ -42,6 +42,10 @@ export interface ExampleDesign {
     // A picture example's cover picture from an image collection, in place of the one the wizard
     // picks from its own pictures
     cover_picture?:{collection:string, image_id:string}
+    // What the cover shows instead while images of God are hidden, if `cover_picture` is one with
+    // no version of its own without him (see images_of_god.ts); else the wizard's pick stays.
+    // Its card then has a picture of its own too (`<id>_no_god`, see example_images.ts)
+    cover_picture_no_god?:{collection:string, image_id:string}
     // Open with a generic personal message page for the user to fill in (gift editions)
     message?:boolean
     // Print the title (and the subtitle too, for 'all') in capitals, as the wizard's styles print
@@ -129,6 +133,8 @@ export const EXAMPLE_DESIGNS:ExampleDesign[] = [
         // Evening as Jesus and his disciples leave the city (Mark 11:19), the text up in its sky
         // rather than over their silhouettes
         cover_picture: {collection: 'wildbible', image_id: 'mrk_11:19'},
+        // Jesus is among those silhouettes, so with images of God hidden: the empty tomb
+        cover_picture_no_god: {collection: 'wildbible', image_id: 'mrk_16:4'},
         cover_overrides: {title_position: 'top', subtitle_position: 'top'},
         diff: {service_id: 'lulu', size_id: 'crown_quarto', ink_type: 'color'},
     },

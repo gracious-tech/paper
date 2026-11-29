@@ -703,6 +703,10 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   owns a live fetch-client and is null until boot, `services/state` is the open design's
   reactive singleton. Everything else is imported for real. There are **no component tests** —
   Pug + Vuetify would need a DOM and far more mocking than the assertions would be worth
+- **Vitest caches transformed modules on disk** (`node_modules/.vitest-cache/`, at the repo
+  root), keyed by the module's own content, so an `import.meta.glob` keeps the files it matched
+  when it was cached: after adding or removing generated pictures (e.g. `gen_example_images`),
+  a suite can still see the old set. Delete that folder to clear it
 - Two suites guard config that nothing imports, so drift is otherwise invisible until data goes
   missing: `typst/tests/consts.test.ts` ties `PDF_LIFETIME_MS` to
   `firebase_storage_lifecycle.json`, and `tests/server/quota.test.ts` ties `QUOTA_COLLECTIONS`
@@ -1562,7 +1566,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   replaces *every* HTML page with the app's own index. `manifest.json` keys each picture by a hash
   of its cover form, background, `RENDER_VERSION` and the harness's `GENERATOR_VERSION`, so only
   what changed re-renders. A locale identical to English gets no file and the app falls back to
-  English's. Bump `GENERATOR_VERSION` (or pass `--force`) after changing the camera or framing,
+  English's. An example whose cover changes while images of God are hidden gets a second
+  picture, `<id>_no_god`, which the cards show in that mode (the harness builds each example
+  both ways and compares hashes): a picture example whose wizard-picked cover is tagged, or one
+  whose `cover_picture` is, which then shows its `cover_picture_no_god` (handed to the wizard
+  like its own `cover_picture`, so it's placed as the wizard places its own pictures). Bump `GENERATOR_VERSION` (or pass `--force`) after changing the camera or framing,
   or after a bookcover-3d-web upgrade worth showing, since neither is in the hash. Each example's
   `pages` is fixed (from a real compile in English) rather than measured per run, so the
   spine width never churns every picture when fetch.bible's content shifts. After a change that

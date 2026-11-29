@@ -690,9 +690,10 @@ export function wizard_subtitle(draft:NewDesignDraft, first_story:Story|null = n
 // collection's stories or sections (already cached by the time the wizard reaches this step).
 // `pages` is the open design's current page estimate when rebuilding an existing design from an
 // edited draft (see apply_wizard_edit), null for a brand new design — it only feeds the derived
-// binding
-export async function build_new_blueprint(draft:NewDesignDraft, pages:number|null = null):
-        Promise<Blueprint>{
+// binding. `cover_photo` is a picture for the cover in place of the one the wizard picks from its
+// own (see wizard_cover_photo)
+export async function build_new_blueprint(draft:NewDesignDraft, pages:number|null = null,
+        cover_photo:CoverBgImage|null = null):Promise<Blueprint>{
 
     // Every step's selection falls back to the blank default rather than being asserted
     // present: the wizard's own flow can't reach here with an incomplete draft, but a stored
@@ -819,9 +820,9 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
     // never leaves the design unnamed
     if (draft.cover){
         // A picture story's or illustrated Bible's covers show one of its own pictures (all
-        // cached by the wizard's earlier steps); without one the photo style gets a stock photo
+        // cached by the wizard's earlier steps), unless given one; without one the photo style gets a stock photo
         // themed to the book like any other design
-        const photo = await wizard_cover_photo(draft)
+        const photo = cover_photo ?? await wizard_cover_photo(draft)
         blueprint.cover = seed_cover_preset(draft.cover, blueprint, photo,
             draft.type === 'picture_story')
         // The automatic title is the one the wizard's title field shows (wizard_title), so the

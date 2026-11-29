@@ -8,7 +8,9 @@
 // app's own Vite dev server running app/tools/example_images/harness.ts, so the covers come out of
 // exactly the code the app uses. Each picture is keyed by a hash of everything it depends on, kept
 // in the manifest beside them, so only what changed is re-rendered. A locale whose picture would
-// be identical to English's gets none of its own (the app falls back to English's).
+// be identical to English's gets none of its own (the app falls back to English's). An example
+// whose cover differs while images of God are hidden gets a second picture, `<id>_no_god`, handled
+// like any other (see describe_examples in the harness).
 //
 // The picture examples read the image collection, which IMAGES_ENDPOINT can point at a local one
 // (e.g. `IMAGES_ENDPOINT=http://localhost:3009/`, served by `.bin/serve collection` from the

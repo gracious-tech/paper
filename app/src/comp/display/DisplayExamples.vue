@@ -31,6 +31,7 @@ import {useRouter} from 'vue-router'
 import {create_example_design} from '@/services/examples'
 import {EXAMPLE_DESIGNS, example_label, example_at_home} from '@/services/example_designs'
 import {example_image} from '@/services/example_images'
+import {hide_god_images} from '@/services/images_of_god'
 import {state, report_failure} from '@/services/state'
 
 
@@ -52,7 +53,7 @@ const cards = computed(() => {
     const pro = EXAMPLE_DESIGNS.filter(example => !example_at_home(example))
     return [...home, ...pro].map(example => ({
         id: example.id,
-        image: example_image(example.id, locale.value),
+        image: example_image(example.id, locale.value, hide_god_images.value),
         ...example_label(example.id, t),
         pill: example === home[0] ? t("options.paper.service_home")
             : example === pro[0] ? t("display.examples.print_professionally") : null,

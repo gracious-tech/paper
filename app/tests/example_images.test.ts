@@ -42,16 +42,29 @@ describe('example pictures', () => {
         const [loc, entries] = Object.entries(manifest)
             .find(([loc, entries]) => loc !== 'en' && Object.values(entries).some(e => e.file))!
         const id = Object.keys(entries).find(id => entries[id]!.file)!
-        expect(example_image(id, loc)).toContain(`/examples/${loc}/${id}.webp`)
+        expect(example_image(id, loc, false)).toContain(`/examples/${loc}/${id}.webp`)
     })
 
     it('says to render the pictures when an example has none at all', () => {
-        expect(() => example_image('no_such_example', 'en')).toThrow(/gen_example_images/)
+        expect(() => example_image('no_such_example', 'en', false)).toThrow(/gen_example_images/)
     })
 
     it("falls back to English's picture", () => {
         const id = EXAMPLE_DESIGNS[0]!.id
-        expect(example_image(id, 'xx')).toContain(`/examples/en/${id}.webp`)
+        expect(example_image(id, 'xx', false)).toContain(`/examples/en/${id}.webp`)
+    })
+
+    it('has a picture without God in it of every example with a cover for that', () => {
+        for (const example of EXAMPLE_DESIGNS.filter(example => example.cover_picture_no_god)){
+            expect(example_image(example.id, 'en', true), example.id)
+                .toContain(`/examples/en/${example.id}_no_god.webp`)
+            expect(example_image(example.id, 'en', false)).toContain(`/examples/en/${example.id}.webp`)
+        }
+    })
+
+    it('shows the usual picture while images of God are hidden, if it has no other', () => {
+        const id = EXAMPLE_DESIGNS.find(example => !example.pictures)!.id
+        expect(example_image(id, 'en', true)).toContain(`/examples/en/${id}.webp`)
     })
 })
 

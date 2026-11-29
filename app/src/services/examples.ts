@@ -10,7 +10,8 @@ import {get_default_blueprint, font_default_for_bibles, guess_paper_size, defaul
     from '@/services/blueprints'
 import {seed_cover_preset, apply_title_lines, match_spine_title} from '@/services/cover'
 import {join_title_lines} from '@/services/story_titles'
-import {collection_cover_image, fetch_image_credits} from '@/services/stories'
+import {collection_cover_image, fetch_image_credits, fetch_shown_images}
+    from '@/services/stories'
 import {build_new_blueprint, get_default_draft, wizard_title_case, type_bible}
     from '@/services/new_design'
 import {generate_token} from '@/services/utils'
@@ -19,7 +20,7 @@ import {create_design} from '@/services/designs'
 import {EXAMPLE_DESIGNS, example_cover_overrides, example_label}
     from '@/services/example_designs'
 
-import type {Blueprint, ContentCustom, ContentPassage} from '@/services/types'
+import type {Blueprint, ContentCustom, ContentPassage, CoverBgImage} from '@/services/types'
 import type {Translate} from '@/services/i18n'
 import type {ExampleDesign, ExampleLabel} from '@/services/example_designs'
 import type {StoryTitleLine} from '@/services/story_titles'
@@ -134,12 +135,29 @@ async function picture_example_blueprint(example:ExampleDesign,
         ...example_print(example),
         cover: example.cover,
     }
-    const blueprint = await build_new_blueprint(draft)
+    // Its own cover picture is placed as the wizard places one of its own (only on the front, for
+    // the full front style), rather than in what the style draws without one
+    const blueprint = await build_new_blueprint(draft, null, await example_cover_picture(example))
     Object.assign(blueprint, example.diff)
     if (message){
         blueprint.content.unshift(message)
     }
     return blueprint
+}
+
+
+// An example's own cover picture as the user's hidden tags allow, credited: itself, its version
+// without God in it, else its stand-in (`cover_picture_no_god`), or null to leave the wizard's
+// pick
+async function example_cover_picture(example:ExampleDesign):Promise<CoverBgImage|null>{
+    if (!example.cover_picture){
+        return null
+    }
+    const {collection} = example.cover_picture
+    const image_id = (await fetch_shown_images())(collection, example.cover_picture.image_id)
+    const picture = image_id ? {collection, image_id} : example.cover_picture_no_god
+    return picture ? collection_cover_image(picture.collection, picture.image_id,
+        await fetch_image_credits()) : null
 }
 
 
@@ -174,10 +192,6 @@ export async function build_example_blueprint(example:ExampleDesign,
     match_spine_title(cover.form)
     if (example.cover_bg_image){
         cover.bg_image = {kind: 'builtin', id: example.cover_bg_image}
-    }
-    if (example.cover_picture){
-        const {collection, image_id} = example.cover_picture
-        cover.bg_image = collection_cover_image(collection, image_id, await fetch_image_credits())
     }
     if (subtitle !== null){
         cover.form['subtitle'] = subtitle

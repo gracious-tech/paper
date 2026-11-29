@@ -16,6 +16,7 @@ import {EXAMPLE_DESIGNS, example_label} from '@/services/example_designs'
 import {render_cover_panels} from '@/services/cover'
 import {clean_blueprint} from '@/services/blueprints'
 import {image_endpoint} from '@/services/stories'
+import {hide_god_images} from '@/services/images_of_god'
 import {TypstWorkerClient, ASSETS_PREFIX} from '@/services/typst'
 
 import type {CoverType} from 'bookcover-3d-web'
@@ -25,6 +26,9 @@ import type {Blueprint} from '@/services/types'
 
 // Bump to re-render every picture after changing how they're made (camera, size, framing)
 const GENERATOR_VERSION = 1
+
+// Suffix of the picture of an example's cover as it is while images of God are hidden
+const NO_GOD = '_no_god'
 
 // The bookcover widget's default 3D view (Preview3D.vue in the bookcover repo): its starting
 // camera angles, and the BASE_ZOOM its 3D view frames the book with
@@ -126,42 +130,72 @@ async function sha256(text:string):Promise<string>{
 }
 
 
-// Describe every example in a locale, so the generator can tell which pictures changed
+// Hash of everything an example's cover picture depends on
+async function cover_hash(blueprint:Blueprint, pages:number):Promise<string>{
+    const cover = blueprint.cover!
+    const form = cover_form_for_render(cover, blueprint, pages)
+    // A picture example's background is hashed without the image collection's host, which
+    // serves the same image whether it's production's or a local one (see IMAGES_ENDPOINT)
+    const bg_image = JSON.parse(JSON.stringify(cover.bg_image ?? null)
+        .replaceAll(image_endpoint, '/')) as unknown
+    const inputs = {form, bg_image, RENDER_VERSION, GENERATOR_VERSION}
+    return (await sha256(JSON.stringify(inputs))).slice(0, 16)
+}
+
+
+// Run a build with images of God hidden or shown, as a visitor with that setting has it
+async function with_hide_god<T>(hide:boolean, build:() => Promise<T>):Promise<T>{
+    const before = hide_god_images.value
+    hide_god_images.value = hide
+    try {
+        return await build()
+    } finally {
+        hide_god_images.value = before
+    }
+}
+
+
+// Describe every example in a locale, so the generator can tell which pictures changed. An
+// example whose cover differs while images of God are hidden gets a second picture, named with
+// NO_GOD (see example_images.ts)
 export async function describe_examples(locale:string):Promise<ExampleInfo[]>{
     await ready
     await load_locale(locale)
     const infos:ExampleInfo[] = []
     for (const example of EXAMPLE_DESIGNS){
         const blueprint = await example_blueprint(example.id, locale)
-        const cover = blueprint.cover!
-        const form = cover_form_for_render(cover, blueprint, example.pages)
-        // A picture example's background is hashed without the image collection's host, which
-        // serves the same image whether it's production's or a local one (see IMAGES_ENDPOINT)
-        const bg_image = JSON.parse(JSON.stringify(cover.bg_image ?? null)
-            .replaceAll(image_endpoint, '/')) as unknown
-        const inputs = {form, bg_image, RENDER_VERSION, GENERATOR_VERSION}
+        const hash = await cover_hash(blueprint, example.pages)
+        const hash_no_god = await cover_hash(
+            await with_hide_god(true, () => example_blueprint(example.id, locale)), example.pages)
         // The title and subtitle as the catalog words them, which i18n_check compares against
         // (the cover may print them otherwise, e.g. an illustrated Bible's title in capitals),
         // else the subtitle the wizard gave it
         const {title, title_lead, subtitle} = example_label(example.id, translate)
-        infos.push({
+        const info = {
             id: example.id,
-            hash: (await sha256(JSON.stringify(inputs))).slice(0, 16),
+            hash,
             title,
             ...(title_lead === undefined ? {} : {title_lead}),
-            subtitle: subtitle ?? String(cover.form['subtitle']),
-        })
+            subtitle: subtitle ?? String(blueprint.cover!.form['subtitle']),
+        }
+        infos.push(info)
+        if (hash_no_god !== hash){
+            infos.push({...info, id: example.id + NO_GOD, hash: hash_no_god})
+        }
     }
     return infos
 }
 
 
-// Render one example's picture in a locale, returned as base64 webp bytes
-export async function render_example(id:string, locale:string):Promise<string>{
+// Render one example's picture in a locale (with images of God hidden for a NO_GOD id), returned
+// as base64 webp bytes
+export async function render_example(picture_id:string, locale:string):Promise<string>{
     await ready
     await load_locale(locale)
+    const hide_god = picture_id.endsWith(NO_GOD)
+    const id = hide_god ? picture_id.slice(0, -NO_GOD.length) : picture_id
     const example = EXAMPLE_DESIGNS.find(item => item.id === id)!
-    const blueprint = await example_blueprint(id, locale)
+    const blueprint = await with_hide_god(hide_god, () => example_blueprint(id, locale))
 
     // Photograph the cover as the widget's 3D view first shows it, with the canvas shaped to
     // the book's projected outline like the widget's is

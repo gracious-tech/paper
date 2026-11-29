@@ -26,7 +26,8 @@ export interface ExampleManifestEntry {
     file:boolean
 }
 
-// Keyed by UI locale, then example id
+// Keyed by UI locale, then picture id (the example's id, or `<id>_no_god`, see
+// example_images.ts)
 export type ExampleManifest = Record<string, Record<string, ExampleManifestEntry>>
 
 
@@ -64,8 +65,9 @@ export function example_image_problems():string[]{
                 return true
             }
             // Only fields that come from the catalog (the bilingual example's subtitle doesn't)
+            // A cover as it is with images of God hidden (`<id>_no_god`) has its example's text
             return (['title', 'title_lead', 'subtitle'] as const).some(field => {
-                const key = `svc.examples.${id}_${field}`
+                const key = `svc.examples.${id.replace(/_no_god$/, '')}_${field}`
                 return key in en && (catalog[key] ?? en[key]) !== entry[field]
             })
         })
