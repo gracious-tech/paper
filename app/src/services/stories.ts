@@ -31,7 +31,7 @@ export interface StoryVerse {
 
 
 // A predefined picture story, as published in stories.json. Its id and heading are its
-// section's, though its own range may be narrower than the section's
+// section's, though its own range may be narrower, or run on over the sections after it
 export interface Story {
     id:string
     book:string

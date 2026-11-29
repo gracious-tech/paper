@@ -64,7 +64,7 @@ describe('story_title_lines', () => {
 describe('stored layouts', () => {
 
     it('has a file for English at least', () => {
-        expect(Object.keys(english).length).toBeGreaterThan(100)
+        expect(Object.keys(english).length).toBeGreaterThan(90)
     })
 
     // One to three lines (bookcover has three), each with text, never two of one size: a

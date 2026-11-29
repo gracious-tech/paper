@@ -16,7 +16,6 @@
     "mrk_2:1-12": [{"text":"Chúa Giê-xu Chữa Lành","small":true},{"text":"Người Bại"}],
     "mrk_2:13-17": [{"text":"Chúa Giê-xu Kêu Gọi","small":true},{"text":"Lê-vi"}],
     "mrk_2:18-20": [{"text":"Câu Hỏi về Việc","small":true},{"text":"Kiêng Ăn"}],
-    "mrk_2:21-22": [{"text":"Miếng Vá"},{"text":"và","small":true},{"text":"Bầu Rượu"}],
     "mrk_2:23-28": [{"text":"Chúa"},{"text":"của Ngày Sa-bát","small":true}],
     "mrk_3:1-6": [{"text":"Chúa Giê-xu Chữa Bệnh trong","small":true},{"text":"Ngày Sa-bát"}],
     "mrk_3:7-12": [{"text":"Chúa Giê-xu Chữa Lành","small":true},{"text":"Đoàn Dân Đông"}],
@@ -55,7 +54,6 @@
     "mrk_9:30-32": [{"text":"Báo Trước","small":true},{"text":"Sự Thương Khó"},{"text":"Lần Thứ Hai","small":true}],
     "mrk_9:33-41": [{"text":"Người","small":true},{"text":"Cao Trọng Nhất"},{"text":"trong Nước của Đức Chúa Trời","small":true}],
     "mrk_9:42-48": [{"text":"Cạm Bẫy"},{"text":"và","small":true},{"text":"Tội Lỗi"}],
-    "mrk_9:49-50": [{"text":"Muối Tốt"}],
     "mrk_10:1-12": [{"text":"Lời Dạy về","small":true},{"text":"Ly Dị"}],
     "mrk_10:13-16": [{"text":"Chúa Giê-xu Ban Phước cho","small":true},{"text":"Trẻ Con"}],
     "mrk_10:17-31": [{"text":"Người","small":true},{"text":"Thanh Niên Giàu Có"}],
@@ -81,8 +79,6 @@
     "mrk_13:28-31": [{"text":"Bài Học về","small":true},{"text":"Cây Vả"}],
     "mrk_13:32-37": [{"text":"Sẵn Sàng"},{"text":"Bất Cứ Giờ Nào","small":true}],
     "mrk_14:1-2": [{"text":"Âm Mưu"},{"text":"Giết Chúa Giê-xu","small":true}],
-    "mrk_14:3-9": [{"text":"Chúa Giê-xu","small":true},{"text":"Được Xức Dầu"},{"text":"tại Bê-tha-ni","small":true}],
-    "mrk_14:10-11": [{"text":"Giu-đa"},{"text":"Đồng Ý Phản Chúa Giê-xu","small":true}],
     "mrk_14:12-16": [{"text":"Chuẩn Bị","small":true},{"text":"Lễ Vượt Qua"}],
     "mrk_14:17-26": [{"text":"Bữa Tiệc Cuối Cùng"}],
     "mrk_14:27-31": [{"text":"Chúa Giê-xu Báo Trước","small":true},{"text":"Phi-e-rơ Sẽ Chối Ngài"}],
@@ -99,7 +95,5 @@
     "mrk_15:42-47": [{"text":"An Táng","small":true},{"text":"Chúa Giê-xu"}],
     "mrk_16:1-8": [{"text":"Sự","small":true},{"text":"Phục Sinh"}],
     "mrk_16:9-11": [{"text":"Chúa Giê-xu Hiện Ra với","small":true},{"text":"Ma-ri Ma-đơ-len"}],
-    "mrk_16:12-13": [{"text":"Chúa Giê-xu Hiện Ra cho","small":true},{"text":"Hai Môn Đệ"}],
-    "mrk_16:14-18": [{"text":"Đại Mệnh Lệnh"}],
-    "mrk_16:19-20": [{"text":"Sự","small":true},{"text":"Thăng Thiên"}]
+    "mrk_16:14-18": [{"text":"Đại Mệnh Lệnh"}]
 }

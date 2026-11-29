@@ -16,7 +16,6 @@
     "mrk_2:1-12": [{"text":"Jesus Heals a","small":true},{"text":"Paralytic"}],
     "mrk_2:13-17": [{"text":"Jesus Calls","small":true},{"text":"Levi"}],
     "mrk_2:18-20": [{"text":"Questions about","small":true},{"text":"Fasting"}],
-    "mrk_2:21-22": [{"text":"The Patches"},{"text":"and the","small":true},{"text":"Wineskins"}],
     "mrk_2:23-28": [{"text":"The Lord"},{"text":"of the Sabbath","small":true}],
     "mrk_3:1-6": [{"text":"Jesus Heals on the","small":true},{"text":"Sabbath"}],
     "mrk_3:7-12": [{"text":"Jesus Heals"},{"text":"the Multitudes","small":true}],
@@ -55,7 +54,6 @@
     "mrk_9:30-32": [{"text":"The Second Prediction of the","small":true},{"text":"Passion"}],
     "mrk_9:33-41": [{"text":"The","small":true},{"text":"Greatest"},{"text":"in the Kingdom","small":true}],
     "mrk_9:42-48": [{"text":"Temptations"},{"text":"and","small":true},{"text":"Trespasses"}],
-    "mrk_9:49-50": [{"text":"Good Salt"}],
     "mrk_10:1-12": [{"text":"Teachings about","small":true},{"text":"Divorce"}],
     "mrk_10:13-16": [{"text":"Jesus Blesses the","small":true},{"text":"Children"}],
     "mrk_10:17-31": [{"text":"The","small":true},{"text":"Rich Young Man"}],
@@ -81,8 +79,6 @@
     "mrk_13:28-31": [{"text":"The Lesson of the","small":true},{"text":"Fig Tree"}],
     "mrk_13:32-37": [{"text":"Readiness"},{"text":"at Any Hour","small":true}],
     "mrk_14:1-2": [{"text":"The Plot"},{"text":"to Kill Jesus","small":true}],
-    "mrk_14:3-9": [{"text":"Jesus","small":true},{"text":"Anointed"},{"text":"at Bethany","small":true}],
-    "mrk_14:10-11": [{"text":"Judas"},{"text":"Agrees to Betray Jesus","small":true}],
     "mrk_14:12-16": [{"text":"Preparing the","small":true},{"text":"Passover"}],
     "mrk_14:17-26": [{"text":"The","small":true},{"text":"Last Supper"}],
     "mrk_14:27-31": [{"text":"Jesus Predicts","small":true},{"text":"Peter’s Denial"}],
@@ -99,7 +95,5 @@
     "mrk_15:42-47": [{"text":"The Burial of","small":true},{"text":"Jesus"}],
     "mrk_16:1-8": [{"text":"The","small":true},{"text":"Resurrection"}],
     "mrk_16:9-11": [{"text":"Jesus Appears to","small":true},{"text":"Mary Magdalene"}],
-    "mrk_16:12-13": [{"text":"Jesus Appears"},{"text":"to Two Disciples","small":true}],
-    "mrk_16:14-18": [{"text":"The Great","small":true},{"text":"Commission"}],
-    "mrk_16:19-20": [{"text":"The","small":true},{"text":"Ascension"}]
+    "mrk_16:14-18": [{"text":"The Great","small":true},{"text":"Commission"}]
 }
