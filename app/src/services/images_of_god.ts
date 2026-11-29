@@ -6,7 +6,9 @@
 // cover editor's Bible tab). Designs already made keep whatever pictures they have.
 //
 // This browser's choice, in localStorage, so a link can turn it on for someone who isn't signed
-// in: paper.bible#2c ("second commandment") does that on arrival (see apply_hide_god_link)
+// in: paper.bible#2c ("second commandment") does that for a new visitor (see take_hide_god_link).
+// Anyone who has used the app before keeps whatever they had, since the link is shared as a
+// default for newcomers, not to override a choice already made
 
 import {ref} from 'vue'
 
@@ -43,14 +45,28 @@ export function hidden_image_tags():string[]{
 }
 
 
-// Turn the setting on if the page was opened from the shared link, then drop its hash so it
-// doesn't linger in the address bar. Called before the router is installed, since the root path's
-// redirect would lose the hash
-export function apply_hide_god_link(where:Pick<Location, 'hash'|'pathname'|'search'>,
+// Whether this page was opened from the shared link, awaiting word of whether the visitor is new
+let link_pending = false
+
+
+// Note whether the page was opened from the shared link, then drop its hash so it doesn't linger
+// in the address bar. Called before the router is installed, since the root path's redirect would
+// lose the hash
+export function take_hide_god_link(where:Pick<Location, 'hash'|'pathname'|'search'>,
         replace:(url:string) => void):void{
     if (where.hash !== LINK_HASH){
         return
     }
-    set_hide_god_images(true)
+    link_pending = true
     replace(where.pathname + where.search)
+}
+
+
+// Act on a shared link noted at boot, once the design list has shown whether the visitor is new:
+// only a new one gets the setting turned on. Settles the link either way
+export function settle_hide_god_link(is_new_visitor:boolean):void{
+    if (link_pending && is_new_visitor){
+        set_hide_god_images(true)
+    }
+    link_pending = false
 }

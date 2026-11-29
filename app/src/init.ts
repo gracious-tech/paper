@@ -55,15 +55,16 @@ import {check_crashed_compile, switch_to_server, use_server_this_session}
     from '@/services/compile_mode'
 import {report_error, vue_error_handler, set_error_translator} from '@/services/errors'
 import {listen_for_install} from '@/services/install'
-import {apply_hide_god_link} from '@/services/images_of_god'
+import {take_hide_god_link} from '@/services/images_of_god'
 
 
 // Catch the browser's offer to install the app however early it comes, ahead of the slow boot
 // below (see install.ts)
 listen_for_install(window)
 
-// A shared paper.bible#2c link turns on hiding images of God (see images_of_god.ts)
-apply_hide_god_link(location, url => history.replaceState(null, '', url))
+// A shared paper.bible#2c link turns on hiding images of God for a new visitor (see
+// images_of_god.ts, and init_designs for the deciding)
+take_hide_god_link(location, url => history.replaceState(null, '', url))
 
 // A tab still running a build a deploy has since replaced can't load the old build's lazy chunks,
 // so reload onto the new one when that happens, saving the open design's pending edits first

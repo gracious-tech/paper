@@ -16,6 +16,7 @@ import {clean_blueprint, gen_content_name, content_preview, get_default_blueprin
     replace_missing_bibles, set_last_used_bible, followed_cover_fields} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 import {report_error} from '@/services/errors'
+import {settle_hide_god_link} from '@/services/images_of_god'
 import {translate} from '@/services/i18n'
 
 import {build_new_blueprint, read_wizard_state} from '@/services/new_design'
@@ -879,6 +880,8 @@ export async function init_designs(open_id:string|null = null, welcome = true):P
     // NOTE Assigned rather than only ever set, as a visitor who arrived on a page other than the
     // designs list may never have seen (and so dismissed) the splash this flags — see AppRoot.vue
     state.splash = existing.empty && welcome && !welcome_seen()
+    // The same test decides whether a boot-time paper.bible#2c link applies (see images_of_god.ts)
+    settle_hide_god_link(existing.empty && !welcome_seen())
 
     if (existing.empty){
         // No designs yet — populate `blue` locally (never persisted; flush_changes can't write
