@@ -123,12 +123,32 @@ test('a regular Bible booklet, built step by step', async ({page}) => {
 })
 
 
-// The picture styles load from the image collection, which may not be reachable (it isn't
-// deployed yet), and failing to load them is reported; what's under test is only the card
+// Serve the image collection's indexes with a section illustrated in each of the given
+// collections, so the picture styles on offer don't depend on what's deployed. Images 404, which
+// the style cards' samples survive
+async function serve_collection(page:Page, collections:string[]):Promise<void>{
+    const orgs = Object.fromEntries(collections.map(id => [id, {title: `${id} pictures`,
+        license: 'cc0', attribution: id}]))
+    const sections = [{id: 'mrk_1:1-8', book: 'mrk', heading: 'John the Baptist Prepares the Way',
+        start_chapter: 1, start_verse: 1, end_chapter: 1, end_verse: 8,
+        chosen: Object.fromEntries(collections.map(id => [id,
+            {image_id: 'mrk_1:4', via: 'direct', auto: true}])),
+        candidates: {}}]
+    const files:Record<string, unknown> = {
+        'manifest.json': {orgs, images: Object.fromEntries(collections.map(id => [id, ['mrk_1:4']]))},
+        'sections.json': {sections, books: {}},
+    }
+    await page.route('https://collection.images.freely.giving/**', async route => {
+        const file = files[new URL(route.request().url()).pathname.slice(1)]
+        await route.fulfill(file ? {json: file} : {status: 404})
+    })
+}
+
+
 test.describe('the illustrated card', () => {
-    test.use({expected_reports: /Failed to fetch/})
 
     test('opens its styles in a dialog, which closes without choosing one', async ({page}) => {
+        await serve_collection(page, ['sweetpub', 'wildbible'])
         await boot(page)
         const wizard = await open_wizard(page)
         const styles = page.locator('.v-overlay__content',
@@ -136,12 +156,24 @@ test.describe('the illustrated card', () => {
 
         await current_step(wizard).getByText('Illustrated Bible', {exact: true}).click()
         await expect(styles).toBeVisible()
+        await expect(styles.locator('.style')).toHaveCount(2)
 
         // Closing it leaves the wizard on the type step, its other types still to choose from
         await styles.locator('.v-card-title .v-btn').click()
         await expect(styles).toBeHidden()
         await expect(wizard.getByText('What do you want it to look like?')).toBeVisible()
         await choose_type(wizard, 'Regular Bible')
+    })
+
+    test('chooses the only style straight away, with no dialog', async ({page}) => {
+        await serve_collection(page, ['wildbible'])
+        await boot(page)
+        const wizard = await open_wizard(page)
+
+        await choose_type(wizard, 'Illustrated Bible')
+        await expect(page.getByText('Choose a picture style', {exact: true})).toBeHidden()
+        // Only the book the style illustrates is on offer
+        await choose_books(wizard, ['Mark'])
     })
 })
 

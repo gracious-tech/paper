@@ -95,12 +95,30 @@ const load_styles = async (report:boolean) => {
     } finally {
         styles_loading.value = false
     }
+    // Clicked while still loading, with only one style to offer: there's nothing to pick
+    if (picking.value){
+        choose_only_style()
+    }
 }
 onMounted(() => load_styles(false))
 
 
-// Open the picture styles' dialog, retrying a load that failed ahead of time
+// Choose the only picture style on offer, if there's just one, reporting whether it did
+const choose_only_style = ():boolean => {
+    const only = styles.value.length === 1 ? styles.value[0] : undefined
+    if (only){
+        select_style(only)
+    }
+    return !!only
+}
+
+
+// Open the picture styles' dialog, or skip it when there's only one style to choose, retrying a
+// load that failed ahead of time
 const open_styles = () => {
+    if (!styles_loading.value && choose_only_style()){
+        return
+    }
     picking.value = true
     if (styles_failed.value){
         void load_styles(true)
