@@ -115,7 +115,8 @@ function collection_json<T>(file:string):() => Promise<T> {
 // The collection's published files, each fetched once
 const fetch_stories_file = collection_json<{stories:Story[]}>('stories.json')
 const fetch_manifest_file = collection_json<{orgs:Record<string, CollectionMeta>,
-    image_tags?:Record<string, Record<string, string[]>>}>('manifest.json')
+    image_tags?:Record<string, Record<string, string[]>>,
+    image_2c?:Record<string, Record<string, string>>}>('manifest.json')
 const fetch_sections_file = collection_json<{sections:CollectionSection[],
     books?:BookImages}>('sections.json')
 
@@ -124,31 +125,44 @@ const fetch_sections_file = collection_json<{sections:CollectionSection[],
 let sections_promise:Promise<SectionData>|null = null
 
 
-// Whether a collection image is to be left out (see images_of_god.ts)
-export type HiddenImage = (collection:string, image_id:string) => boolean
+// The image to show for a collection image: itself, else (when it has a tag the user hides) its
+// version without God in it, else null to show nothing (see images_of_god.ts)
+export type ShownImage = (collection:string, image_id:string) => string|null
 
 
-// Which collection images to leave out, per the tags the user has chosen to hide right now
-export async function fetch_hidden_images():Promise<HiddenImage> {
+// Which image to show for each collection image, per the tags the user has chosen to hide right
+// now. A version without God in it (the collection's `image_2c`) stands in for an image whose
+// only hidden tag is `god`
+export async function fetch_shown_images():Promise<ShownImage> {
     const hidden_tags = hidden_image_tags()
     if (!hidden_tags.length){
-        return () => false
+        return (_collection, image_id) => image_id
     }
-    const {image_tags} = await fetch_manifest_file()
-    return (collection, image_id) => (image_tags?.[collection]?.[image_id] ?? [])
-        .some(tag => hidden_tags.includes(tag))
+    const {image_tags, image_2c} = await fetch_manifest_file()
+    return (collection, image_id) => {
+        const tags = image_tags?.[collection]?.[image_id] ?? []
+        if (!tags.some(tag => hidden_tags.includes(tag))){
+            return image_id
+        }
+        const god_free = image_2c?.[collection]?.[image_id]
+        return god_free && !tags.some(tag => tag !== 'god' && hidden_tags.includes(tag))
+            ? god_free : null
+    }
 }
 
 
-// Sections without the chosen images that are hidden, so a section whose picture is hidden
-// counts as one its collection doesn't picture
-export function without_hidden_choices(sections:CollectionSection[], hidden:HiddenImage)
+// Sections with their chosen images swapped for the ones to show, dropping those with none, so a
+// section whose picture is hidden counts as one its collection doesn't picture
+export function shown_choices(sections:CollectionSection[], shown:ShownImage)
         :CollectionSection[] {
     return sections.map(section => {
-        const chosen = Object.entries(section.chosen)
-            .filter(([collection, choice]) => !hidden(collection, choice.image_id))
-        return chosen.length === Object.keys(section.chosen).length ? section
-            : {...section, chosen: Object.fromEntries(chosen)}
+        let changed = false
+        const chosen = Object.entries(section.chosen).flatMap(([collection, choice]) => {
+            const image_id = shown(collection, choice.image_id)
+            changed ||= image_id !== choice.image_id
+            return image_id ? [[collection, {...choice, image_id}] as const] : []
+        })
+        return changed ? {...section, chosen: Object.fromEntries(chosen)} : section
     })
 }
 
@@ -159,11 +173,11 @@ export async function fetch_stories():Promise<Story[]> {
 }
 
 
-// Every book section the collection publishes, with each collection's chosen image unless it's
-// hidden
+// Every book section the collection publishes, with each collection's chosen image as shown
+// (see shown_choices)
 export async function fetch_collection_sections():Promise<CollectionSection[]> {
-    const [{sections}, hidden] = await Promise.all([fetch_sections_file(), fetch_hidden_images()])
-    return without_hidden_choices(sections, hidden)
+    const [{sections}, shown] = await Promise.all([fetch_sections_file(), fetch_shown_images()])
+    return shown_choices(sections, shown)
 }
 
 
@@ -171,13 +185,15 @@ export async function fetch_collection_sections():Promise<CollectionSection[]> {
 export type BookImages = Record<string, Record<string, {image_id:string, auto:boolean}>>
 
 
-// Every book's representative image, bar hidden ones (empty from a collection published before
-// it had them)
+// Every book's representative image as shown, bar those with none to show (empty from a
+// collection published before it had them)
 export async function fetch_book_images():Promise<BookImages> {
-    const [{books}, hidden] = await Promise.all([fetch_sections_file(), fetch_hidden_images()])
+    const [{books}, shown] = await Promise.all([fetch_sections_file(), fetch_shown_images()])
     return Object.fromEntries(Object.entries(books ?? {}).map(([book, images]) => [book,
-        Object.fromEntries(Object.entries(images)
-            .filter(([collection, image]) => !hidden(collection, image.image_id)))]))
+        Object.fromEntries(Object.entries(images).flatMap(([collection, image]) => {
+            const image_id = shown(collection, image.image_id)
+            return image_id ? [[collection, {...image, image_id}]] : []
+        }))]))
 }
 
 
@@ -212,13 +228,14 @@ export async function fetch_section_images(collection:string):Promise<Record<str
 }
 
 
-// The picture styles an illustrated Bible can be made in, none sampled by a hidden image
+// The picture styles an illustrated Bible can be made in, each sampled by an image as shown
 export async function fetch_illustration_styles():Promise<IllustrationStyle[]> {
-    const [sections, {orgs}, hidden] = await Promise.all([fetch_collection_sections(),
-        fetch_manifest_file(), fetch_hidden_images()])
+    const [sections, {orgs}, shown] = await Promise.all([fetch_collection_sections(),
+        fetch_manifest_file(), fetch_shown_images()])
     const shown_orgs = Object.fromEntries(Object.entries(orgs).map(([id, meta]) => {
         const {image, ...unsampled} = meta
-        return [id, image && hidden(id, image) ? unsampled : meta]
+        const image_id = image ? shown(id, image) : null
+        return [id, image_id ? {...meta, image: image_id} : unsampled]
     }))
     return illustration_styles(sections, shown_orgs)
 }
@@ -259,13 +276,14 @@ export function collection_cover_image(collection:string, image_id:string,
 
 
 // A small picture to show a story by in a list, in a collection: its section's representative
-// image (`section_images`, from fetch_section_images for the same collection, so never a hidden
-// one), else its first verse image that isn't hidden, or null if it has neither
+// image (`section_images`, from fetch_section_images for the same collection, so already as
+// shown), else its first verse image with one to show, or null if it has neither
 export function story_thumb(story:Story, collection:string,
-        section_images:Record<string, string>, hidden:HiddenImage):string|null {
+        section_images:Record<string, string>, shown:ShownImage):string|null {
     const image_id = section_images[story.id] ?? story.verses
         .flatMap(verse => verse.images[collection] ?? [])
-        .find(id => !hidden(collection, id))
+        .map(id => shown(collection, id))
+        .find(id => id !== null)
     return image_id ? collection_file_url(collection, image_id, 'thumb.avif') : null
 }
 
@@ -746,12 +764,13 @@ export function sentence_variant_split(first:string, second:string)
 // second image is a sentence variant gets a second slide on that same verse, which the book then
 // splits between the two (see verse_split.ts in typst). A story starting mid-verse has its first
 // slide drop that verse's first sentence. `credits` (from fetch_image_credits) supplies each
-// image's credit for the book's copyright statement. A `hidden` image's slide is kept, as text
-// only, so the story is paced as it would be with the picture, though a hidden second image
-// doesn't split its verse (half a verse alone on a page of text would read oddly)
+// image's credit for the book's copyright statement. Each image is replaced by the one `shown`
+// gives; an image with none to show keeps its slide, as text only, so the story is paced as it
+// would be with the picture, though a second image with none doesn't split its verse (half a
+// verse alone on a page of text would read oddly)
 export function story_to_slides(story:Story, collection:string,
-        credits:Record<string, ImageCredit>, hidden:HiddenImage):PictureStorySlide[] {
-    const slides = story_to_slides_whole(story, collection, credits[collection], hidden)
+        credits:Record<string, ImageCredit>, shown:ShownImage):PictureStorySlide[] {
+    const slides = story_to_slides_whole(story, collection, credits[collection], shown)
     if (story.starts_mid_verse){
         slides[0]!.drop_first_sentence = true
     }
@@ -761,7 +780,7 @@ export function story_to_slides(story:Story, collection:string,
 
 // story_to_slides' slides, each verse whole
 function story_to_slides_whole(story:Story, collection:string, credit:ImageCredit|undefined,
-        hidden:HiddenImage):PictureStorySlide[] {
+        shown:ShownImage):PictureStorySlide[] {
     const story_start = {chapter: story.start_chapter, verse: story.start_verse}
     const story_end = {chapter: story.end_chapter, verse: story.end_verse}
     const imaged = story.verses.filter(verse => verse.images[collection]?.length)
@@ -775,16 +794,18 @@ function story_to_slides_whole(story:Story, collection:string, credit:ImageCredi
         const is_last = index === imaged.length - 1
         const here = {chapter: verse.chapter, verse: verse.verse}
         const [first, second] = verse.images[collection]!
-        const split = second && !hidden(collection, second)
-            ? sentence_variant_split(first!, second) : null
-        const first_image = hidden(collection, first!) ? null
-            : collection_image_ref(collection, first!, credit)
+        // The split follows the ids in the story, whichever image is shown for them
+        const shown_first = shown(collection, first!)
+        const shown_second = second ? shown(collection, second) : null
+        const split = second && shown_second ? sentence_variant_split(first!, second) : null
+        const first_image = shown_first ? collection_image_ref(collection, shown_first, credit)
+            : null
         // The story's trailing verses join whichever slide is last, the split one if any
         slides.push(story_slide(story.book, first_image, range_start,
             is_last && !split ? story_end : here))
-        if (split){
-            slides.push(story_slide(story.book, collection_image_ref(collection, second!, credit),
-                here, is_last ? story_end : here, split))
+        if (split && shown_second){
+            slides.push(story_slide(story.book, collection_image_ref(collection, shown_second,
+                credit), here, is_last ? story_end : here, split))
         }
         range_start = {chapter: verse.chapter, verse: verse.verse + 1}
     }

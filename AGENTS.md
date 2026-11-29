@@ -280,7 +280,7 @@ paper_bible/
         network_retry.ts   # Waiting out a lost connection mid-compile (retry_network)
         user_prefs.ts      # Account-wide prefs on users/{uid} (print-service warning seen)
         images_of_god.ts   # The "Hide images of God" setting (this browser's; paper.bible#2c
-                            #   turns it on), see "Hiding images of God"
+                            #   turns it on for new visitors), see "Hiding images of God"
         new_design.ts      # The creation wizard: NewDesignDraft + WizardState, type presets
                             #   (plus TWO_TRANSLATIONS, what a second translation changes over
                             #   any of them), step validation, build_new_blueprint()
@@ -1139,14 +1139,18 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   search reads a reference typed in either
 - **Hiding images of God** (`images_of_god.ts`), for those who hold that pictures of God break the
   second commandment: a checkbox in the Settings dialog (header menu), this browser's own
-  (localStorage), which a link ending `#2c` (`https://paper.bible#2c`) turns on at boot. The
-  images collection tags such pictures `god` (its manifest's `image_tags`), and while the setting
-  is on, nothing the app adds to a design or offers to pick from shows one: the section and book
-  fetchers in `stories.ts` drop hidden picks (so an illustrated Bible's section goes unpictured
-  and joins the passage before it, and a cover falls back as if there were no picture),
-  `story_to_slides()` keeps a hidden picture's slide as text only rather than merging it away,
-  story thumbnails pass over hidden pictures, the chooser and the cover editor's Bible tab get
-  `hide_tags`, and the wizard shows the picture types' `_no_god` pictures. It only applies when
+  (localStorage), which a link ending `#2c` (`https://paper.bible#2c`) turns on, for a new
+  visitor only (no designs and never welcomed, decided in `init_designs()`; anyone else keeps
+  their choice). The images collection tags such pictures `god` (its manifest's `image_tags`), and gives some a
+  version of the same scene without God in it (`<id>~2c`, mapped in its manifest's `image_2c`).
+  While the setting is on, nothing the app adds to a design or offers to pick from shows a tagged
+  picture: `fetch_shown_images()` in `stories.ts` gives the image to show for each, its `~2c`
+  version when it has one, else none. The section and book fetchers swap or drop picks
+  accordingly (a section with none goes unpictured and joins the passage before it, and a cover
+  falls back as if there were no picture), `story_to_slides()` uses the version or else keeps the
+  slide as text only rather than merging it away (verse splits still follow the story's own ids),
+  story thumbnails do the same, the chooser and the cover editor's Bible tab get `hide_tags` (and
+  show versions themselves), and the wizard shows the picture types' `_no_god` pictures. It only applies when
   content is created: designs already made keep their pictures, so turning it off (or on) means
   making a design again, which simple mode's sidebar says beneath a pictured design.
 - **An illustrated Bible is one passage item per section**, never a whole-book item: the wizard's

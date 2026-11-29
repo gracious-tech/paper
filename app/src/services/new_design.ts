@@ -16,7 +16,7 @@ import {story_title_lines} from '@/services/story_titles'
 import {generate_token} from '@/services/utils'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
     story_cover_image, story_to_slides, story_subtitle, story_canonical_cmp,
-    fetch_collection_sections, fetch_book_images, fetch_hidden_images, illustrated_book_content,
+    fetch_collection_sections, fetch_book_images, fetch_shown_images, illustrated_book_content,
     illustrated_cover_image, story_in} from '@/services/stories'
 
 import type {Blueprint, ContentPassage, ContentPictureStory, CoverBgImage}
@@ -725,8 +725,8 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         // headed in the design's first translation's words and referenced by its book names,
         // which only load with it (until then they're English)
         const bible = blueprint.bibles[0]
-        const [stories, credits, hidden] = await Promise.all([fetch_stories(),
-            fetch_image_credits(), fetch_hidden_images(), ensure_bible_books_loaded(bible)])
+        const [stories, credits, shown] = await Promise.all([fetch_stories(),
+            fetch_image_credits(), fetch_shown_images(), ensure_bible_books_loaded(bible)])
         const selected = new Set(draft.stories)
         const chosen = await Promise.all(stories.filter(story => selected.has(story.id))
             .sort(story_canonical_cmp).map(story => story_in(story, bible)))
@@ -737,7 +737,7 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
             title: story.heading,
             title_subtitle: story_subtitle(story, bible),
             title_icon: null,
-            slides: story_to_slides(story, STORY_COLLECTION, credits, hidden),
+            slides: story_to_slides(story, STORY_COLLECTION, credits, shown),
         } as ContentPictureStory))
         // A lone story goes straight in, with no title page of its own: the cover names it
         // (turned off design-wide rather than blanking its title, which names it in the editor)

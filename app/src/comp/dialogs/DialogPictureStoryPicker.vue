@@ -57,7 +57,7 @@ import {blue} from '@/services/state'
 import {ensure_bible_books_loaded} from '@/services/content'
 import {report_error} from '@/services/errors'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
-    fetch_hidden_images, story_reference_label, story_thumb, story_list_headings}
+    fetch_shown_images, story_reference_label, story_thumb, story_list_headings}
     from '@/services/stories'
 import {hide_god_images} from '@/services/images_of_god'
 import {featured_stories, story_query, search_stories, stories_by_book}
@@ -110,10 +110,10 @@ watch(() => props.modelValue, async open => {
     try {
         // Credits too, so a story picked here can credit its images straight away
         thumbs_hid_god = hide_god_images.value
-        const [fetched_stories, section_images, hidden] = await Promise.all([fetch_stories(),
-            fetch_section_images(STORY_COLLECTION), fetch_hidden_images(), fetch_image_credits()])
+        const [fetched_stories, section_images, shown] = await Promise.all([fetch_stories(),
+            fetch_section_images(STORY_COLLECTION), fetch_shown_images(), fetch_image_credits()])
         thumbs.value = Object.fromEntries(fetched_stories
-            .map(story => [story.id, story_thumb(story, STORY_COLLECTION, section_images, hidden)])
+            .map(story => [story.id, story_thumb(story, STORY_COLLECTION, section_images, shown)])
             .filter((entry):entry is [string, string] => entry[1] !== null))
         stories.value = fetched_stories
     } catch (err){

@@ -26,7 +26,7 @@ vi.mock('@/services/stories', () => ({
     ]),
     fetch_image_credits: vi.fn(async () => ({})),
     fetch_section_images: vi.fn(async () => ({})),
-    fetch_hidden_images: vi.fn(async () => () => false),
+    fetch_shown_images: vi.fn(async () => (_collection:string, id:string) => id),
     story_cover_image: vi.fn((id:string) => ({kind: 'url', url: `img:${id}`})),
     story_to_slides: vi.fn(() => []),
     // Headings stay as stored, so tests read them back unchanged

@@ -48,7 +48,7 @@ import {draft_names_bible} from '@/services/new_design'
 import {use_ui_book_names} from '@/services/ui_books'
 import {report_error} from '@/services/errors'
 import {STORY_COLLECTION, fetch_stories, fetch_image_credits, fetch_section_images,
-    fetch_hidden_images, story_reference_label, story_thumb, story_list_headings}
+    fetch_shown_images, story_reference_label, story_thumb, story_list_headings}
     from '@/services/stories'
 import {featured_stories, story_query, search_stories, stories_by_book}
     from '@/services/story_list'
@@ -77,11 +77,11 @@ const thumbs = ref<Record<string, string>>({})
 onMounted(async () => {
     try {
         // Credits too, so a story picked here can credit its images straight away
-        const [fetched_stories, section_images, hidden] = await Promise.all([fetch_stories(),
-            fetch_section_images(STORY_COLLECTION), fetch_hidden_images(), fetch_image_credits()])
+        const [fetched_stories, section_images, shown] = await Promise.all([fetch_stories(),
+            fetch_section_images(STORY_COLLECTION), fetch_shown_images(), fetch_image_credits()])
         stories.value = fetched_stories
         thumbs.value = Object.fromEntries(fetched_stories
-            .map(story => [story.id, story_thumb(story, STORY_COLLECTION, section_images, hidden)])
+            .map(story => [story.id, story_thumb(story, STORY_COLLECTION, section_images, shown)])
             .filter((entry):entry is [string, string] => entry[1] !== null))
     } catch (err){
         error.value = t("common.story_list_failed")
