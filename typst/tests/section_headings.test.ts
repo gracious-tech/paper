@@ -93,6 +93,14 @@ describe('passage_with_section_headings', () => {
             '#ch(1)\n== The Mission\n#vn(1)1:1-1:11 text\n== The Temptation\n#vn(12)1:12-1:15 text')
     })
 
+    it('leaves a paragraph break where it drops an own heading no section starts at', () => {
+        // Often the only thing ending the paragraph before it in fetch.bible's markup
+        const instance = {get_passage: (sc:number, sv:number) =>
+            `#lf[#vn(${sv})a]\n== Own\n#lf[#vn(${sv + 1})b]`}
+        expect(passage_with_section_headings(instance as unknown as BibleBookTypst,
+            ref(1, 1, 1, 11), SECTIONS)).toBe('== The Mission\n#lf[#vn(1)a]\n\n#lf[#vn(2)b]')
+    })
+
     it('keeps a descriptive title that isn\'t a major heading\'s range', () => {
         const instance = book({'1:1': '#d[#vn(1)A psalm of David.]\n'})
         expect(passage_with_section_headings(instance, ref(1, 1, 1, 11), SECTIONS))

@@ -10,8 +10,8 @@ import {IMAGE_MAX_SHARE, beside_text_size, content_size, length_pt, typst_pt}
     from './image_layout.js'
 import {bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
-import type {FeatureConfig, ImageStyle, PageConfig, TypstContentItem, TypstPassage,
-    TypstPassageImage} from './types.js'
+import type {BiblePassageData, FeatureConfig, ImageStyle, PageConfig, TypstContentItem,
+    TypstPassage, TypstPassageImage} from './types.js'
 
 
 // How chapter markers are drawn document-wide (Blueprint show_chapters_style, or 'none' when
@@ -429,8 +429,9 @@ function gen_passage_inner(
     // Unless chapter_first, a passage that opens exactly on a chapter boundary has its own
     // opening chapter marker quieted, leaving the passage reference to announce that chapter
     // (see quiet_leading_chapter_marker); the grid path does the same per translation
-    const content = use_grid ? null : chapter_first ? passage.bibles[0]!.content
-        : quiet_leading_chapter_marker(passage.bibles[0]!.content)
+    const own = passage.show_headings ? passage.bibles[0]!.content
+        : major_range_as_mr(passage.bibles[0]!.content)
+    const content = use_grid ? null : chapter_first ? own : quiet_leading_chapter_marker(own)
 
     // The "heading-tight" flag, set here only when the passage actually opens with a heading, so
     // that heading drops its leading space and sits where the first line of text would (see
@@ -741,8 +742,10 @@ function gen_multi_bible_grids(
 `
     }
 
-    const rows = build_aligned_rows(
-        passage.bibles[0]!.content, passage.bibles[1]?.content ?? '', passage.multi_align)
+    const own = (bible:BiblePassageData|undefined) => !bible ? ''
+        : passage.show_headings ? bible.content : major_range_as_mr(bible.content)
+    const rows = build_aligned_rows(own(passage.bibles[0]), own(passage.bibles[1]),
+        passage.multi_align)
 
     // A row that opens with a heading gets the heading's top margin at the row level, since the
     // heading's own leading v() is suppressed at a cell top (see gen_heading_rules) — on the
@@ -880,16 +883,27 @@ export function inline_chapter_numbers(markup:string, headings_hidden = false):s
             (_whole, chapter:string, between:string, verse:string, offset:number) => {
         const before = markup.slice(0, offset).trimEnd()
         const last_line = before.slice(before.lastIndexOf('\n') + 1)
-        // Nothing but whitespace from the previous content to the verse, a blank line included
-        // (either side of the marker): the verse opens a paragraph of its own
+        // The verse opens a paragraph of its own when only whitespace, a blank line included
+        // (either side of the marker), comes between the previous content and it, or when it
+        // starts a list header/footer, which is a paragraph whatever precedes it (see preamble.ts)
         const gap = markup.slice(before.length, offset)
             + (headings_hidden ? between.replace(HEADING_LINE, '') : between)
-        const indented = before !== '' && !gap.trim() && /\n\s*\n/.test(gap)
-            && !BLOCK_LINE.test(last_line)
+        const opens_par = /^#l[fh]\[$/.test(gap.trim())
+            || !gap.trim() && /\n\s*\n/.test(gap)
+        const indented = before !== '' && opens_par && !BLOCK_LINE.test(last_line)
         const flush = indented ? ', flush: true' : ''
         const verse_mark = verse === '1' ? '' : `#vn(${verse})`
         return `#ch_quiet(${chapter})${between}#ch_inline(${chapter}${flush})${verse_mark}`
     })
+}
+
+
+// With section headings hidden, the range a major heading carries as a descriptive line (the
+// BSB's "= BOOK I" then "#d[Psalms 1–41]") as the major heading's reference range (#mr), which is
+// hidden along with it (see gen_heading_rules); as a #d it would print alone under nothing.
+// Renamed rather than removed, so the markup's paragraph structure is left as it was
+function major_range_as_mr(markup:string):string {
+    return markup.replace(/^(=[^=\n][^\n]*\n)#d\[/gm, '$1#mr[')
 }
 
 

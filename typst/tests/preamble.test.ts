@@ -19,6 +19,13 @@ describe('gen_preamble', () => {
         expect(result).toContain('title: "The \\"Good\\" Book"')
     })
 
+    it('sets list headers and footers as paragraphs of their own', () => {
+        // Consecutive ones are separated by only a line break in fetch.bible's markup
+        const result = gen_preamble(make_request())
+        expect(result).toContain('#let lh(c, ..rest) = par(strong(c))')
+        expect(result).toContain('#let lf(c, ..rest) = par(c)')
+    })
+
     it('sets page dimensions', () => {
         const result = gen_preamble(make_request())
         expect(result).toContain('width: 148mm')

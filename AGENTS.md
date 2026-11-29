@@ -1109,6 +1109,13 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   quotation opening mid-sentence also starts a sentence, so "Jesus took up this question and
   said," goes and the Good Samaritan opens on the parable. The editor clears it when the slide's
   start moves
+- **Hiding or redefining anything in fetch.bible's Typst markup must keep its paragraph breaks**:
+  a paragraph ends at a blank line or at a block (a heading, a `#q`/`#li` line, a `par()`), and
+  the markup often relies on the block alone, with only a line break around it (a chapter opening
+  on a heading, consecutive `#lf` lines). So a hidden heading shows as `parbreak()`, not `none`,
+  paragraph-type functions (`#d`, `#lf`, `#lh`) wrap their content in `par()`, and a heading
+  dropped from the markup leaves a blank line. Rename rather than delete where something must go
+  (`major_range_as_mr()`).
 - **Section headings are fetch.bible's shared set, in the book's language**
   (`typst/src/section_headings.ts`): one breakdown (the BSB's, the same ranges as the
   collection's `sections.json`) headed per language, from `sections/headings/index.json` and

@@ -62,6 +62,20 @@ describe('gen_passage', () => {
             expect(result).toContain(`#show heading.where(level: ${CHAPTER_HEADING_LEVEL}):`)
         })
 
+        it('hides a hidden major heading\'s range with it, renamed to #mr', () => {
+            const content = '#ch(1)\n= BOOK I\n#d[Psalms 1–41]\n== Two Paths\n#d[#vn(1)Of David.]'
+            const hidden = call(make_passage({show_headings: false, bibles: [{content}]}))
+            expect(hidden).toContain('= BOOK I\n#mr[Psalms 1–41]\n')
+            // A psalm's own title isn't a major heading's range, and stays
+            expect(hidden).toContain('#d[#vn(1)Of David.]')
+            expect(call(make_passage({show_headings: true, bibles: [{content}]})))
+                .toContain('= BOOK I\n#d[Psalms 1–41]\n')
+            // Both translations of the side-by-side layout
+            const grid = call(make_passage({show_headings: false, multi_layout: 'columns',
+                bibles: [{content}, {content}]}))
+            expect(grid.match(/#mr\[Psalms 1–41\]/g)).toHaveLength(2)
+        })
+
         // Every heading level, the chapter heading's included, while unset adds no fill so
         // they keep the text's colour
         it('colours every heading level when a heading colour is set', () => {
@@ -899,6 +913,16 @@ describe('inline_chapter_numbers', () => {
         // Still not mid-paragraph or inside poetry
         expect(inline_chapter_numbers('End.\n#ch(2)\n== T\n#q(1)[#vn(1)Line]', true))
             .toContain('#q(1)[#ch_inline(2)Line]')
+    })
+
+    it('is flush when its verse opens a list footer, a paragraph of its own', () => {
+        expect(inline_chapter_numbers('#lf[End.]\n#ch(2)\n#lf[#vn(1)Start.]'))
+            .toBe('#lf[End.]\n#ch_quiet(2)\n#lf[#ch_inline(2, flush: true)Start.]')
+        // Under a shown heading it isn't indented, so nothing is cancelled
+        expect(inline_chapter_numbers('#lf[End.]\n#ch(2)\n== T\n#lf[#vn(1)Start.]'))
+            .toContain('#lf[#ch_inline(2)Start.]')
+        expect(inline_chapter_numbers('#lf[End.]\n#ch(2)\n== T\n#lf[#vn(1)Start.]', true))
+            .toContain('#lf[#ch_inline(2, flush: true)Start.]')
     })
 
     it('keeps the number of a later opening verse, and leaves quieted markers alone', () => {

@@ -239,7 +239,7 @@ export function passage_with_section_headings(book:BibleBookTypst, ref:PassageRe
         const next = parts[index + 1]
         const text = book.get_passage(part.chapter, part.verse,
             next ? next.chapter : end_chapter, next ? next.verse - 1 : end_verse,
-            {attribute: false}).replace(OWN_HEADINGS, '')
+            {attribute: false}).replace(OWN_HEADINGS, '\n')
         if (!text.trim()){
             return  // A part this translation has no verses of (all omitted)
         }
@@ -247,9 +247,12 @@ export function passage_with_section_headings(book:BibleBookTypst, ref:PassageRe
         if (markup && !markup.endsWith('\n')){
             markup += '\n'
         }
+        // A dropped heading of the translation's own leaves a blank line, since it was often the
+        // only thing ending the paragraph before it (where a section of ours doesn't start
+        // there too); one at the part's start has our heading or nothing before it instead
         const heading = part.section ? heading_line(part.section.heading) : ''
         const chapter = /^#ch\(\d+\)\n/.exec(text)?.[0] ?? ''
-        markup += chapter + heading + text.slice(chapter.length)
+        markup += chapter + heading + text.slice(chapter.length).replace(/^\n+/, '')
     })
     return markup
 }

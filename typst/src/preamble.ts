@@ -867,8 +867,12 @@ ${gen_pad_start(typography)}
 // indent for now. Its own paragraph, since a translation whose verses are plain prose (the
 // Hebrew WLC) would otherwise run the title into verse 1 on the same line
 #let d(c, ..rest) = par(emph(c))
-#let lh(c, ..rest) = strong(c)
-#let lf(c, ..rest) = c
+// List header and footer (USFM \lh, \lf) — each a paragraph of its own (as fetch.bible's HTML
+// has them), whose markup has only a line break, not a blank line, between it and its
+// neighbours, so as plain inline content consecutive ones would run together (the BSB's
+// "And there was evening…" lines, and verses closing the letters of Revelation 2-3)
+#let lh(c, ..rest) = par(strong(c))
+#let lf(c, ..rest) = par(c)
 // Character styles with no native Typst equivalent
 #let qac(c, ..rest) = emph(c)
 #let qs(c, ..rest) = emph(c)
