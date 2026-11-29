@@ -287,7 +287,7 @@ test('two translations of the same Bible are refused', async ({page}) => {
     await choose_books(wizard, ['Philemon'])
 
     // Add the same translation as the primary into the second slot
-    const primary = await current_step(wizard).locator('.v-list-item').first().innerText()
+    const primary = await current_step(wizard).locator('.v-list-item-title').first().innerText()
     await current_step(wizard).getByText('Add additional translation').click()
     const picker = translation_picker(page)
     await picker.locator('.v-list-item').filter({hasText: primary.trim()}).first().click()
