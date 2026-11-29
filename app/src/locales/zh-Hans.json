@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "应该选择哪种纸张？",
   "dialog.how_to_print.lulu_paper_p": "如果只印刷文字，请选择 {light}。选择 {cream} 可营造温暖、传统的感觉，选择 {white} 则显得现代、简洁。如果有图片，{heavy} 能让图片效果更好。它更耐用，略带光泽，但价格更高。",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "Lulu 提示部分图片的 PPI 过低",
+  "dialog.how_to_print.lulu_ppi_p": "通常可以忽略此警告。它是针对照片的，照片需要高分辨率才能保持细节清晰。插图即使分辨率较低，印出来效果也很好。",
   "dialog.how_to_print.lulu_tips_h": "提示",
   "dialog.how_to_print.lulu_walk_1_action": "Lulu 网站",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu 是最简单的按需印刷服务，可配送至世界各地。创建账号简单且免费。",

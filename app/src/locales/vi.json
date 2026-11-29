@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "Tôi nên chọn loại giấy nào?",
   "dialog.how_to_print.lulu_paper_p": "Nếu chỉ in văn bản, hãy chọn {light}. Chọn {cream} để có cảm giác ấm áp/truyền thống, hoặc {white} để có cảm giác hiện đại/gọn gàng. Nếu có hình ảnh, {heavy} có thể làm chúng đẹp hơn. Loại này bền hơn, hơi bóng nhẹ, nhưng đắt hơn.",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "Lulu báo một số hình ảnh có PPI thấp",
+  "dialog.how_to_print.lulu_ppi_p": "Bạn thường có thể bỏ qua cảnh báo này. Cảnh báo này dành cho ảnh chụp, vốn cần độ phân giải cao để giữ các chi tiết nhỏ sắc nét. Hình minh họa vẫn trông đẹp ở độ phân giải thấp hơn.",
   "dialog.how_to_print.lulu_tips_h": "Mẹo",
   "dialog.how_to_print.lulu_walk_1_action": "Trang web của Lulu",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu là dịch vụ in theo yêu cầu đơn giản nhất và giao hàng toàn thế giới. Tạo tài khoản rất đơn giản và miễn phí.",

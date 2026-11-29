@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "Welche Papiersorte sollte ich wählen?",
   "dialog.how_to_print.lulu_paper_p": "Wenn Sie nur Text drucken, wählen Sie {light}. Wählen Sie {cream} für einen warmen, traditionellen Eindruck oder {white} für einen modernen, klaren Eindruck. Wenn Sie Bilder haben, kommen diese auf {heavy} besser zur Geltung. Dieses Papier ist strapazierfähiger und hat einen leichten Glanz, kostet aber mehr.",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "Lulu meldet zu niedrige PPI bei einigen Bildern",
+  "dialog.how_to_print.lulu_ppi_p": "Diese Warnung können Sie in der Regel ignorieren. Sie ist für Fotos gedacht, die eine hohe Auflösung brauchen, damit feine Details scharf bleiben. Illustrationen sehen auch bei geringerer Auflösung gut aus.",
   "dialog.how_to_print.lulu_tips_h": "Tipps",
   "dialog.how_to_print.lulu_walk_1_action": "Website von Lulu",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu ist der einfachste Print-on-Demand-Dienst und liefert weltweit. Ein Konto ist schnell und kostenlos erstellt.",

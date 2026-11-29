@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "用紙の種類はどれを選べばよいですか？",
   "dialog.how_to_print.lulu_paper_p": "文字だけを印刷する場合は「{light}」を選んでください。温かみのある伝統的な雰囲気なら「{cream}」、モダンですっきりした雰囲気なら「{white}」を選びます。画像がある場合は「{heavy}」にすると見栄えが良くなります。耐久性が高く、わずかに光沢がありますが、費用は高くなります。",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "Luluで一部の画像のPPIが低いと表示される場合",
+  "dialog.how_to_print.lulu_ppi_p": "通常、この警告は無視してかまいません。この警告は写真向けのもので、写真は細部を鮮明に保つために高い解像度が必要です。イラストは低めの解像度でもきれいに見えます。",
   "dialog.how_to_print.lulu_tips_h": "ヒント",
   "dialog.how_to_print.lulu_walk_1_action": "Luluのウェブサイト",
   "dialog.how_to_print.lulu_walk_1_body": "Luluは最も手軽なプリントオンデマンドサービスで、世界中に発送しています。アカウントは簡単に無料で作成できます。",

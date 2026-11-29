@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "Jenis kertas apa yang sebaiknya saya pilih?",
   "dialog.how_to_print.lulu_paper_p": "Jika hanya mencetak teks, pilih {light}. Pilih {cream} untuk kesan hangat/tradisional, atau {white} untuk kesan modern/bersih. Jika ada gambar, {heavy} dapat membuatnya tampak lebih bagus. Kertas ini lebih awet dan sedikit mengilap, tetapi harganya lebih mahal.",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "Lulu menyatakan PPI beberapa gambar rendah",
+  "dialog.how_to_print.lulu_ppi_p": "Peringatan ini biasanya dapat Anda abaikan. Peringatan ini ditujukan untuk foto, yang memerlukan resolusi tinggi agar detail halusnya tetap tajam. Ilustrasi tetap terlihat bagus pada resolusi yang lebih rendah.",
   "dialog.how_to_print.lulu_tips_h": "Tips",
   "dialog.how_to_print.lulu_walk_1_action": "Situs web Lulu",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu adalah layanan cetak sesuai permintaan (print-on-demand) yang paling mudah digunakan dan mengirim ke seluruh dunia. Membuat akun itu mudah dan gratis.",

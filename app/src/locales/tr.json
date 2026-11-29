@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "Hangi kâğıt türünü seçmeliyim?",
   "dialog.how_to_print.lulu_paper_p": "Yalnızca metin basacaksanız {light} seçeneğini seçin. Sıcak/geleneksel bir his için {cream}, modern/temiz bir his için {white} seçeneğini tercih edin. Resimleriniz varsa {heavy} seçeneği onların daha iyi görünmesini sağlayabilir. Bu kâğıt daha dayanıklıdır ve hafif bir parlaklığı vardır, ancak daha pahalıdır.",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "Lulu bazı görsellerin PPI değerinin düşük olduğunu söylüyorsa",
+  "dialog.how_to_print.lulu_ppi_p": "Bu uyarıyı genellikle göz ardı edebilirsiniz. Uyarı, ince ayrıntılarının net kalması için yüksek çözünürlük gereken fotoğraflar içindir. İllüstrasyonlar daha düşük çözünürlükte de iyi görünür.",
   "dialog.how_to_print.lulu_tips_h": "İpuçları",
   "dialog.how_to_print.lulu_walk_1_action": "Lulu web sitesi",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu, en kolay kullanılan isteğe bağlı baskı hizmetidir ve dünyanın her yerine gönderim yapar. Hesap oluşturmak kolay ve ücretsizdir.",

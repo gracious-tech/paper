@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "ما نوع الورق الذي ينبغي أن أختاره؟",
   "dialog.how_to_print.lulu_paper_p": "إذا كنت تطبع نصًا فقط، فاختر {light}. اختر {cream} لإحساس دافئ وتقليدي، أو {white} لمظهر عصري ونظيف. وإذا كانت لديك صور، فقد يجعلها {heavy} تبدو أفضل؛ فهو أكثر متانة وله لمعان خفيف، لكنه أغلى.",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "تنبيه Lulu إلى أن دقة بعض الصور (PPI) منخفضة",
+  "dialog.how_to_print.lulu_ppi_p": "يمكنك عادةً تجاهل هذا التنبيه، فهو مخصص للصور الفوتوغرافية التي تحتاج إلى دقة عالية لتبقى تفاصيلها الدقيقة واضحة. أما الرسوم التوضيحية فتبدو جيدة بدقة أقل.",
   "dialog.how_to_print.lulu_tips_h": "نصائح",
   "dialog.how_to_print.lulu_walk_1_action": "موقع Lulu",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu هي أبسط خدمة للطباعة حسب الطلب، وتشحن إلى جميع أنحاء العالم. وإنشاء حساب فيها سهل ومجاني.",

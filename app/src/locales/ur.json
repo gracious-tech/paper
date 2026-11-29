@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "کون سا کاغذ منتخب کروں؟",
   "dialog.how_to_print.lulu_paper_p": "اگر صرف متن پرنٹ کرنا ہے تو {light} منتخب کریں۔ روایتی اور گرم تاثر کے لیے {cream}، یا جدید اور صاف ستھرے تاثر کے لیے {white} چنیں۔ اگر تصاویر ہیں تو {heavy} انہیں بہتر دکھا سکتا ہے۔ یہ زیادہ پائیدار ہے اور اس میں ہلکی سی چمک ہوتی ہے، لیکن اس کی قیمت زیادہ ہے۔",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "Lulu کے مطابق کچھ تصاویر کا PPI کم ہے",
+  "dialog.how_to_print.lulu_ppi_p": "عام طور پر آپ اس انتباہ کو نظر انداز کر سکتے ہیں۔ یہ انتباہ فوٹوز کے لیے ہے، جنہیں اپنی باریک تفصیلات واضح رکھنے کے لیے زیادہ ریزولوشن درکار ہوتی ہے۔ السٹریشنز کم ریزولوشن پر بھی اچھی لگتی ہیں۔",
   "dialog.how_to_print.lulu_tips_h": "تجاویز",
   "dialog.how_to_print.lulu_walk_1_action": "Lulu کی ویب سائٹ",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu سب سے آسان پرنٹ آن ڈیمانڈ سروس ہے جو دنیا بھر میں ترسیل کرتی ہے۔ اکاؤنٹ بنانا آسان اور مفت ہے۔",

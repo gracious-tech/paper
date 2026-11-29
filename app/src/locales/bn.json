@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "কোন ধরনের কাগজ বেছে নেব?",
   "dialog.how_to_print.lulu_paper_p": "শুধু লেখা ছাপালে {light} বেছে নিন। উষ্ণ/ঐতিহ্যবাহী অনুভূতির জন্য {cream}, অথবা আধুনিক/পরিচ্ছন্ন অনুভূতির জন্য {white} বেছে নিন। ছবি থাকলে {heavy} সেগুলোকে আরও সুন্দর দেখাতে পারে। এটি বেশি টেকসই, সামান্য চকচকে, তবে দাম বেশি।",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "Lulu বলছে কিছু ছবির PPI কম",
+  "dialog.how_to_print.lulu_ppi_p": "সাধারণত আপনি এই সতর্কবার্তাটি উপেক্ষা করতে পারেন। এটি ফটোর জন্য, কারণ ফটোর সূক্ষ্ম খুঁটিনাটি স্পষ্ট রাখতে উচ্চ রেজোলিউশন লাগে। অলংকরণ কম রেজোলিউশনেও ভালো দেখায়।",
   "dialog.how_to_print.lulu_tips_h": "পরামর্শ",
   "dialog.how_to_print.lulu_walk_1_action": "Lulu-র ওয়েবসাইট",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu হলো সবচেয়ে সহজ প্রিন্ট-অন-ডিমান্ড সেবা, এবং এটি বিশ্বজুড়ে পাঠায়। অ্যাকাউন্ট খোলা সহজ ও বিনামূল্যে।",

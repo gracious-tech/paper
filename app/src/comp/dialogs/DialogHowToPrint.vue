@@ -91,6 +91,9 @@ v-dialog(v-model='open' max-width='850' scrollable :fullscreen='is_mobile')
                         template(#matte)
                             em {{ $t("dialog.how_to_print.lulu_finish_matte") }}
 
+                h4(class='text-title-small mt-4') {{ $t("dialog.how_to_print.lulu_ppi_h") }}
+                p(class='text-body-medium') {{ $t("dialog.how_to_print.lulu_ppi_p") }}
+
 
             //- Any other printing service (and the manual "Custom" service)
             template(v-else)

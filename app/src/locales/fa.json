@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "چه نوع کاغذی انتخاب کنم؟",
   "dialog.how_to_print.lulu_paper_p": "اگر فقط متن چاپ می‌کنید، {light} را انتخاب کنید. برای حسی گرم و سنتی {cream} و برای حسی مدرن و تمیز {white} را برگزینید. اگر تصویر دارید، {heavy} می‌تواند آن‌ها را بهتر نشان دهد. این کاغذ بادوام‌تر است و کمی براق است، اما گران‌تر تمام می‌شود.",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "هشدار Lulu دربارهٔ PPI پایین برخی تصاویر",
+  "dialog.how_to_print.lulu_ppi_p": "معمولاً می‌توانید این هشدار را نادیده بگیرید. این هشدار برای عکس‌هاست که برای واضح ماندن جزئیات ریزشان به وضوح بالا نیاز دارند. تصویرسازی‌ها با وضوح کمتر هم خوب به نظر می‌رسند.",
   "dialog.how_to_print.lulu_tips_h": "نکته‌ها",
   "dialog.how_to_print.lulu_walk_1_action": "وب‌سایت Lulu",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu ساده‌ترین سرویس چاپ بر اساس سفارش است و به سراسر جهان ارسال می‌کند. ساختن حساب کاربری ساده و رایگان است.",

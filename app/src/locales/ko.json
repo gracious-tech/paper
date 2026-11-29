@@ -211,6 +211,8 @@
   "dialog.how_to_print.lulu_paper_h": "용지 종류는 무엇을 선택해야 하나요?",
   "dialog.how_to_print.lulu_paper_p": "텍스트만 인쇄한다면 {light} 용지를 선택하세요. 따뜻하고 전통적인 느낌을 원하면 {cream}, 현대적이고 깔끔한 느낌을 원하면 {white} 색상을 고르세요. 그림이 있다면 {heavy} 용지를 쓰면 그림이 더 보기 좋을 수 있습니다. 더 튼튼하고 약간의 광택이 있지만 가격이 더 비쌉니다.",
   "dialog.how_to_print.lulu_paper_white": "white",
+  "dialog.how_to_print.lulu_ppi_h": "Lulu에서 일부 이미지의 PPI가 낮다고 표시되는 경우",
+  "dialog.how_to_print.lulu_ppi_p": "이 경고는 대개 무시해도 됩니다. 이 경고는 사진을 위한 것으로, 사진은 세밀한 디테일을 선명하게 유지하려면 높은 해상도가 필요합니다. 일러스트는 더 낮은 해상도에서도 보기 좋습니다.",
   "dialog.how_to_print.lulu_tips_h": "팁",
   "dialog.how_to_print.lulu_walk_1_action": "Lulu 웹사이트",
   "dialog.how_to_print.lulu_walk_1_body": "Lulu는 가장 간편한 주문형 인쇄 서비스이며 전 세계로 배송합니다. 계정은 간단하게 무료로 만들 수 있습니다.",
