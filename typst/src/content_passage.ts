@@ -639,7 +639,8 @@ function gen_heading_rules(passage:TypstPassage, font_size:string, line_height:n
     rules.push(rule(CHAPTER_HEADING_LEVEL, CHAPTER_HEADING_MARGIN_LINES, 1.2, centre, false))
 
     // With section headings off, hide only the levels the fetched content itself uses, and the
-    // reference ranges that belong to them
+    // reference ranges that belong to them. The content arrives with its headings already
+    // stripped (see without_own_headings), so this only backs that up
     if (!passage.show_headings) {
         for (const level of SECTION_HEADING_LEVELS) {
             rules.push(`#show heading.where(level: ${level}): none`)

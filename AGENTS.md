@@ -1020,11 +1020,15 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   bleed on every side, its inner bleed its own face's artwork) that `bind_cover_pages()` wraps
   round the compiled interior before
   the upload, in both compile paths. The cover insides stay blank deliberately: some services
-  may print there, but it isn't safe to assume. A version like this has no `cover.pdf`
+  may print there, but it isn't safe to assume. **Home printing binds its cover in too**
+  (`cover_bound_in()`), without the bleed or the multiple of 4: plain pages are padded to even
+  (`TypstRequest.cover_bound`) and wrapped the same way, and a booklet's wraparound cover goes on
+  top of its imposed sheets as one extra sheet, outside then blank inside (`bind_cover_sheet()`),
+  so it adds 2 PDF pages rather than 4 (`bound_cover_pages()`). A version like this has no `cover.pdf`
   (`cover_bound_in()`, `has_cover_file()`), though one published before covers were bound in
   still has its own, which its non-null `cover_status` gives away, so anything about a
   published version asks `version_cover_bound_in()` instead. A cover failure fails the version
-  (a booklet, so a retry is cheap), and its stored `pages` include the cover's 4, which
+  (the PDF can't be printed without it), and its stored `pages` include the cover's, which
   `content_pages()` drops wherever they're compared with printing-services' page limits (those
   count content alone)
 - **Title-page frames are bookcover-core's borders**, the same frames a cover can have round its
@@ -1122,7 +1126,11 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   heading (after its chapter marker) and strips the translation's heading lines, major ones and
   their #mr/#sr/#d ranges included. A passage starting partway into a section opens unheaded.
   It's per translation and per book: one whose language or book has no shared headings keeps
-  its own, major headings and all. Regular text designs default to their translation's own
+  its own, major headings and all. With section headings hidden (`show_headings` off) neither is
+  printed: the shared ones aren't spliced in, and `without_own_headings()` strips the
+  translation's own heading lines, leaving a blank line for each, since a heading is often the
+  only thing closing the paragraph before it (fetch.bible emits no blank line where a chapter
+  opens, nor after a `#lf` line). Regular text designs default to their translation's own
 - **A predefined story is headed in our words where we have them, else its translation's**:
   `story_in()` takes the shared heading of the section the story starts in, in its design's
   first translation's language, when the wizard builds the design or the editor adds the story.

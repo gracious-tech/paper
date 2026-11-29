@@ -25,7 +25,8 @@ import {doc_translator, doc_language} from './doc_strings.js'
 import {SPACING_SCALE} from './consts.js'
 import {toc_candidates, story_reference} from './toc.js'
 import {slide_splits, split_slide_text} from './verse_split.js'
-import {SectionHeadingsSource, passage_with_section_headings} from './section_headings.js'
+import {SectionHeadingsSource, passage_with_section_headings, without_own_headings}
+    from './section_headings.js'
 import {chapter_parts, continues} from './chapter_parts.js'
 
 import type {CjkVariant, FontStyle} from 'typst-fonts'
@@ -716,13 +717,16 @@ export class BibleContent {
             }
             const dir = own_dir(resources, bible)
             // Each translation headed in its own language's shared headings where that book has
-            // them, else its own
-            const sections = blue.standard_headings ? (await this.section_headings.fetch(
-                doc_language({bibles: [bible]}, resources)))?.get_sections(passage.book) : []
+            // them, else its own. Hidden headings aren't spliced in at all, since their cuts would
+            // break paragraphs that the shared breakdown starts a section within
+            const sections = blue.standard_headings && blue.show_headings
+                ? (await this.section_headings.fetch(doc_language({bibles: [bible]}, resources)))
+                    ?.get_sections(passage.book)
+                : []
+            const own = () => instance.get_passage_from_ref(ref, {attribute: false})
             bibles.push({
-                content: sections?.length
-                    ? passage_with_section_headings(instance, ref, sections)
-                    : instance.get_passage_from_ref(ref, {attribute: false}),
+                content: sections?.length ? passage_with_section_headings(instance, ref, sections)
+                    : blue.show_headings ? own() : without_own_headings(own()),
                 dir: dir === doc_dir ? null : dir,
             })
         }

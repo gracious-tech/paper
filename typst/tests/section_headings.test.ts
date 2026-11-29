@@ -4,7 +4,8 @@
 import {describe, it, expect, afterEach, vi} from 'vitest'
 import {PassageReference} from '@gracious.tech/fetch-client'
 
-import {SectionHeadingsSource, passage_with_section_headings} from '../src/section_headings.js'
+import {SectionHeadingsSource, passage_with_section_headings, without_own_headings}
+    from '../src/section_headings.js'
 
 import type {BibleBookTypst} from '@gracious.tech/fetch-client'
 import type {SectionHeading} from '../src/section_headings.js'
@@ -103,6 +104,28 @@ describe('passage_with_section_headings', () => {
         const instance = {get_passage: (sc:number, sv:number) => sv === 12 ? '' : `#vn(${sv})x`}
         expect(passage_with_section_headings(instance as unknown as BibleBookTypst,
             ref(1, 1, 1, 20), SECTIONS)).toBe('== The Mission\n#vn(1)x\n== Disciples & \\[Healing\\]\n#vn(16)x')
+    })
+})
+
+
+describe('without_own_headings', () => {
+
+    it('leaves a paragraph break where a chapter\'s opening heading was', () => {
+        // The BSB's Revelation 2:29-3:1, where only the heading ended chapter 2's last paragraph
+        expect(without_own_headings(
+            '#lf[#vn(29)churches.]\n#ch(3)\n== To the Church in Sardis\n#vn(1)To the angel'))
+            .toBe('#lf[#vn(29)churches.]\n#ch(3)\n\n#vn(1)To the angel')
+    })
+
+    it('leaves a paragraph break where a mid-chapter heading was', () => {
+        expect(without_own_headings('#lf[evening.]\n== The Second Day\n#lf[#vn(6)And God'))
+            .toBe('#lf[evening.]\n\n#lf[#vn(6)And God')
+    })
+
+    it('drops major headings and reference ranges, keeping a psalm\'s own title', () => {
+        expect(without_own_headings(
+            '#ch(1)\n= BOOK I\n#d[Psalms 1–41]\n== Own\n#sr[(Mark 1)]\n#d[#vn(1)Of David.]\n'))
+            .toBe('#ch(1)\n\n\n\n#d[#vn(1)Of David.]\n')
     })
 })
 
