@@ -704,7 +704,7 @@
   "view.privacy.usage_purpose": "Wir verwenden diese Daten ausschließlich, um den Dienst zu überwachen und zu verbessern – zur Untersuchung von Problemen wie Missbrauch und für statistische Auswertungen, etwa wie oft und in welchen Regionen der Dienst genutzt wird.",
   "view.privacy.usage_title": "Grundlegende Nutzungsdaten",
   "view.simple.god_hidden": "Bilder von Gott wurden ausgeblendet",
-  "view.simple.god_shown": "Bilder von Gott erscheinen ab jetzt in Entwürfen, die Sie neu erstellen. Dieser Entwurf wurde ohne sie erstellt. Erstellen Sie ihn neu, um sie zu sehen.",
+  "view.simple.god_shown": "Bilder von Gott erscheinen ab jetzt in Entwürfen, die Sie neu erstellen. Wenn dieser Entwurf ohne sie erstellt wurde, erstellen Sie ihn neu, um sie zu sehen.",
   "view.simple.service_notice": "Voreingestellter Druckdienst: {service} ({binding})",
   "view.simple.show_god": "Einblenden",
   "view.version.copy_as_design": "Als neuen Entwurf kopieren",

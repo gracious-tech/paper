@@ -704,7 +704,7 @@
   "view.privacy.usage_purpose": "이 데이터는 서비스를 모니터링하고 개선하는 용도로만 사용합니다. 예를 들어 악용 같은 문제를 조사하거나, 서비스가 얼마나 자주, 어느 지역에서 사용되는지 통계적으로 분석합니다.",
   "view.privacy.usage_title": "기본 사용 데이터",
   "view.simple.god_hidden": "하나님의 그림을 숨겼습니다",
-  "view.simple.god_shown": "이제부터 만드는 디자인에는 하나님의 그림이 표시됩니다. 이 디자인은 그림 없이 만들어졌으므로 그림을 보려면 디자인을 다시 만드세요.",
+  "view.simple.god_shown": "이제부터 만드는 디자인에는 하나님의 그림이 표시됩니다. 이 디자인이 그림 없이 만들어졌다면 다시 만들어야 그림이 표시됩니다.",
   "view.simple.service_notice": "기본 인쇄 업체: {service} ({binding})",
   "view.simple.show_god": "표시",
   "view.version.copy_as_design": "새 디자인으로 복사",

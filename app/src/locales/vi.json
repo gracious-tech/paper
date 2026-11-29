@@ -704,7 +704,7 @@
   "view.privacy.usage_purpose": "Chúng tôi chỉ dùng dữ liệu này để giám sát và cải thiện dịch vụ — điều tra các vấn đề như lạm dụng, và phân tích thống kê như tần suất sử dụng dịch vụ và ở những khu vực nào.",
   "view.privacy.usage_title": "Dữ liệu sử dụng cơ bản",
   "view.simple.god_hidden": "Đã ẩn hình ảnh Đức Chúa Trời",
-  "view.simple.god_shown": "Hình ảnh Đức Chúa Trời sẽ xuất hiện trong các thiết kế bạn tạo từ giờ trở đi. Thiết kế này được tạo mà không có chúng, vì vậy hãy tạo lại để xem.",
+  "view.simple.god_shown": "Hình ảnh Đức Chúa Trời sẽ xuất hiện trong các thiết kế bạn tạo từ giờ trở đi. Nếu thiết kế này được tạo mà không có chúng, hãy tạo lại để xem.",
   "view.simple.service_notice": "Dịch vụ in mặc định là {service} ({binding})",
   "view.simple.show_god": "Hiện",
   "view.version.copy_as_design": "Sao chép thành thiết kế mới",

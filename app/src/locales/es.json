@@ -704,7 +704,7 @@
   "view.privacy.usage_purpose": "Usamos estos datos solo para supervisar y mejorar el servicio: investigar problemas como el abuso y hacer análisis estadísticos, como la frecuencia con que se usa el servicio y en qué regiones.",
   "view.privacy.usage_title": "Datos básicos de uso",
   "view.simple.god_hidden": "Se han ocultado las imágenes de Dios",
-  "view.simple.god_shown": "Las imágenes de Dios aparecerán en los diseños que crees a partir de ahora. Este diseño se creó sin ellas, así que vuelve a crearlo para verlas.",
+  "view.simple.god_shown": "Las imágenes de Dios aparecerán en los diseños que crees a partir de ahora. Si este diseño se creó sin ellas, vuelve a crearlo para verlas.",
   "view.simple.service_notice": "El servicio de impresión predeterminado es {service} ({binding})",
   "view.simple.show_god": "Mostrarlas",
   "view.version.copy_as_design": "Copiar como diseño nuevo",

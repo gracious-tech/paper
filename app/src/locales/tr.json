@@ -704,7 +704,7 @@
   "view.privacy.usage_purpose": "Bu verileri yalnızca hizmeti izlemek ve iyileştirmek için kullanırız — kötüye kullanım gibi sorunları araştırmak ve hizmetin ne sıklıkla ve hangi bölgelerde kullanıldığı gibi istatistiksel analizler yapmak için.",
   "view.privacy.usage_title": "Temel kullanım verileri",
   "view.simple.god_hidden": "Tanrı’nın resimleri gizlendi",
-  "view.simple.god_shown": "Bundan sonra oluşturacağınız tasarımlarda Tanrı’nın resimleri görünecek. Bu tasarım onlar olmadan oluşturuldu; görmek için yeniden oluşturun.",
+  "view.simple.god_shown": "Bundan sonra oluşturacağınız tasarımlarda Tanrı’nın resimleri görünecek. Bu tasarım onlar olmadan oluşturulduysa, görmek için yeniden oluşturun.",
   "view.simple.service_notice": "Varsayılan baskı hizmeti: {service} ({binding})",
   "view.simple.show_god": "Göster",
   "view.version.copy_as_design": "Yeni tasarım olarak kopyala",

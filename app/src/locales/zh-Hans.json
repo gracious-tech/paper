@@ -704,7 +704,7 @@
   "view.privacy.usage_purpose": "我们仅将这些数据用于监控和改进服务，例如调查滥用等问题，以及进行统计分析（如服务的使用频率和使用地区）。",
   "view.privacy.usage_title": "基本使用数据",
   "view.simple.god_hidden": "已隐藏神的图像",
-  "view.simple.god_shown": "从现在起，您新建的设计中将显示神的图像。此设计是在没有这些图像的情况下创建的，请重新创建以查看它们。",
+  "view.simple.god_shown": "从现在起，您新建的设计中将显示神的图像。如果此设计是在没有这些图像的情况下创建的，请重新创建以查看它们。",
   "view.simple.service_notice": "默认印刷服务为 {service}（{binding}）",
   "view.simple.show_god": "显示",
   "view.version.copy_as_design": "复制为新设计",

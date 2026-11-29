@@ -704,7 +704,7 @@
   "view.privacy.usage_purpose": "このデータは、サービスの監視と改善のためにのみ使用します。たとえば、不正利用などの問題の調査や、サービスの利用頻度や利用地域などの統計分析です。",
   "view.privacy.usage_title": "基本的な利用データ",
   "view.simple.god_hidden": "神の絵を非表示にしました",
-  "view.simple.god_shown": "これから作成するデザインには神の絵が表示されます。このデザインは神の絵なしで作成されたため、表示するにはもう一度作成してください。",
+  "view.simple.god_shown": "これから作成するデザインには神の絵が表示されます。このデザインが神の絵なしで作成された場合は、もう一度作成すると表示されます。",
   "view.simple.service_notice": "既定の印刷サービスは{service}（{binding}）です",
   "view.simple.show_god": "表示する",
   "view.version.copy_as_design": "新しいデザインとしてコピー",
