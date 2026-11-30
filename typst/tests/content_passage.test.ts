@@ -878,6 +878,51 @@ describe('max_chapter_in_content', () => {
 })
 
 
+describe('psalm breaks', () => {
+
+    // Psalms 2-3 as fetch.bible gives them, chapter 3 opening on a heading
+    const content = '#q(1)[#vn(12)Blessed are all.]\n#ch(3)\n== Deliver Me\n#q(1)[#vn(1)O LORD.]'
+    const psalms = (overrides:Partial<TypstPassage> = {}) =>
+        make_passage({book: 'psa', bibles: [{content}], ...overrides})
+
+    it('sets each psalm a line apart that no shown heading already sets apart', () => {
+        expect(call(psalms({show_headings: false}))).toContain('#ch_break()\n#ch(3)')
+        expect(call(psalms({show_headings: true}))).not.toContain('#ch_break()')
+        // Inline styles too, whose marker then only tracks the chapter
+        expect(call(psalms({show_headings: false}), undefined, undefined, undefined, undefined,
+            undefined, 'inline')).toContain('#ch_break()\n#ch_quiet(3)')
+        // A psalm with no heading of its own
+        expect(call(psalms({bibles: [{content: content.replace('== Deliver Me\n', '')}]})))
+            .toContain('#ch_break()\n#ch(3)')
+    })
+
+    it('leaves other books, styles with space of their own, and the passage\'s start alone', () => {
+        expect(call(psalms({show_headings: false, book: 'gen'}))).not.toContain('#ch_break()')
+        for (const style of ['divider', 'heading'] as const) {
+            expect(call(psalms({show_headings: false}), undefined, undefined, undefined,
+                undefined, undefined, style)).not.toContain('#ch_break()')
+        }
+        // Drawn as a divider in two columns
+        expect(call(psalms({show_headings: false, columns: 2}), undefined, undefined, undefined,
+            undefined, undefined, 'float')).not.toContain('#ch_break()')
+        expect(call(psalms({show_headings: false, bibles: [{content: '#ch(3)\n#vn(1)O LORD.'}]}),
+            undefined, undefined, undefined, undefined, undefined, 'none', true, '', 1, true))
+            .not.toContain('#ch_break()')
+    })
+
+    it('breaks both translations of a side-by-side row, or the whole row it opens', () => {
+        const grid = call(psalms({show_headings: false, multi_layout: 'columns',
+            bibles: [{content}, {content}]}))
+        expect(grid.match(/#ch_break\(\)\n#ch\(3\)/g)).toHaveLength(2)
+        // Two whole chapters, so the second opens a row of its own
+        const two = '#ch(2)\n#q(1)[#vn(1)Why?]\n#ch(3)\n#q(1)[#vn(1)O LORD.]'
+        const rows = call(psalms({show_headings: false, multi_layout: 'columns', multi_align:
+            'chapter', bibles: [{content: two}, {content: two}]}))
+        expect(rows).toMatch(/#ch_break\(\)\n#grid\(/)
+    })
+})
+
+
 describe('inline_chapter_numbers', () => {
 
     it('moves the number onto verse 1, flush when it opens a paragraph after prose', () => {

@@ -431,7 +431,9 @@ function gen_passage_inner(
     // (see quiet_leading_chapter_marker); the grid path does the same per translation
     const own = passage.show_headings ? passage.bibles[0]!.content
         : major_range_as_mr(passage.bibles[0]!.content)
-    const content = use_grid ? null : chapter_first ? own : quiet_leading_chapter_marker(own)
+    const opened = chapter_first ? own : quiet_leading_chapter_marker(own)
+    const content = use_grid ? null : breaks_psalms(passage, chapter_style)
+        ? psalm_breaks(opened, passage.show_headings) : opened
 
     // The "heading-tight" flag, set here only when the passage actually opens with a heading, so
     // that heading drops its leading space and sits where the first line of text would (see
@@ -747,6 +749,7 @@ function gen_multi_bible_grids(
         : passage.show_headings ? bible.content : major_range_as_mr(bible.content)
     const rows = build_aligned_rows(own(passage.bibles[0]), own(passage.bibles[1]),
         passage.multi_align)
+    const psalms = breaks_psalms(passage, chapter_style)
 
     // A row that opens with a heading gets the heading's top margin at the row level, since the
     // heading's own leading v() is suppressed at a cell top (see gen_heading_rules) — on the
@@ -769,6 +772,14 @@ function gen_multi_bible_grids(
         if (i === 0 && !chapter_first) {
             a = quiet_leading_chapter_marker(a)
             b = quiet_leading_chapter_marker(b)
+        }
+        // A psalm opening partway down a cell gets its empty line there, in both translations so
+        // they stay level; one opening the row gets it before the whole row instead (below), as
+        // at the top of a cell it would be dropped
+        const psalm_row = psalms && /^\s*#ch\(\d+\)/.test(a)
+        if (psalms) {
+            a = psalm_breaks(a, passage.show_headings)
+            b = psalm_breaks(b, passage.show_headings)
         }
 
         // Tested on the original markup — quiet_chapter_markers below rewrites the #ch calls.
@@ -822,7 +833,8 @@ function gen_multi_bible_grids(
         // divider adrift from the chapter it opens (the same imbalance #ch_tight fixes for the
         // single-column path, where the divider and heading likewise meet)
         const lead = i > 0 && !full_divider && (a_heading || b_heading) ? row_lead : ''
-        return `${full_divider}${lead}#grid(
+        const psalm_break = i > 0 && !lead && psalm_row ? '#ch_break()\n' : ''
+        return `${full_divider}${lead}${psalm_break}#grid(
     columns: (1fr, 1fr),
     column-gutter: ${gutter},
     align: top,
@@ -895,6 +907,29 @@ export function inline_chapter_numbers(markup:string, headings_hidden = false):s
         const flush = indented ? ', flush: true' : ''
         const verse_mark = verse === '1' ? '' : `#vn(${verse})`
         return `#ch_quiet(${chapter})${between}#ch_inline(${chapter}${flush})${verse_mark}`
+    })
+}
+
+
+// Whether a passage's chapters get an empty line before them (see psalm_breaks): in Psalms, whose
+// chapters are separate works, under the chapter styles that put no space of their own above a
+// chapter (the divider and heading styles have theirs, and two-column passages draw the float
+// style as a divider; see gen_passage_inner)
+function breaks_psalms(passage:TypstPassage, chapter_style:ChapterStyle):boolean {
+    return passage.book === 'psa' && (is_inline_style(chapter_style) || chapter_style === 'none'
+        || chapter_style === 'float' && passage_columns(passage) === 1)
+}
+
+
+// An empty line (#ch_break, see preamble.ts) before each drawn chapter marker that a shown heading
+// doesn't follow, whose own space above would already set it apart, nor the passage's own start,
+// where nothing precedes it. Each psalm is a work of its own, so it shouldn't run on from the last
+// as a chapter of a narrative can
+function psalm_breaks(markup:string, headings_shown:boolean):string {
+    return markup.replace(/#ch\(\d+\)/g, (marker, offset:number) => {
+        const after = markup.slice(offset + marker.length)
+        return !markup.slice(0, offset).trim() || headings_shown && /^\s*\n\s*={1,6}\s/.test(after)
+            ? marker : `#ch_break()\n${marker}`
     })
 }
 

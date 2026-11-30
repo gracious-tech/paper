@@ -19,6 +19,11 @@ describe('gen_preamble', () => {
         expect(result).toContain('title: "The \\"Good\\" Book"')
     })
 
+    it('defines the psalm break as an empty line merging with paragraph spacing', () => {
+        const result = gen_preamble(make_request())
+        expect(result).toMatch(/#let ch_break\(\) = v\(2 \* [\d.]+pt, weak: true\)/)
+    })
+
     it('sets list headers and footers as paragraphs of their own', () => {
         // Consecutive ones are separated by only a line break in fetch.bible's markup
         const result = gen_preamble(make_request())

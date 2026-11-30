@@ -864,6 +864,11 @@ ${gen_pad_start(typography)}
 )
 // Stanza break (USFM \b) — a deliberate blank line between poetry stanzas
 #let b(..rest) = v(1em)
+// Chapter break (the generator's, not USFM's) — an empty line before a chapter that is a work of
+// its own, each psalm (see psalm_breaks in content_passage.ts). Weak, so it merges with the
+// paragraph spacing it stands in for (hence twice the leading: that spacing plus the empty line)
+// and is dropped at the top of a page or column
+#let ch_break() = v(2 * ${leading}, weak: true)
 // Non-leveled wrapped paragraphs
 #let qc(c, ..rest) = align(center, c)
 #let qr(c, ..rest) = align(end, c)

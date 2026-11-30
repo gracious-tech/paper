@@ -1116,6 +1116,10 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   paragraph-type functions (`#d`, `#lf`, `#lh`) wrap their content in `par()`, and a heading
   dropped from the markup leaves a blank line. Rename rather than delete where something must go
   (`major_range_as_mr()`).
+- **Each psalm is set a line apart**, headings or not, since each is a work of its own rather
+  than a chapter of one: `psalm_breaks()` puts `#ch_break()` (an empty line) before each psalm's
+  chapter marker unless a shown heading follows it or the chapter style has space of its own
+  above (divider, heading, title page).
 - **Section headings are fetch.bible's shared set, in the book's language**
   (`typst/src/section_headings.ts`): one breakdown (the BSB's, the same ranges as the
   collection's `sections.json`) headed per language, from `sections/headings/index.json` and
