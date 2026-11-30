@@ -880,34 +880,63 @@ const BLOCK_LINE = /^\s*(={1,6}\s|#(q|qm|li|lim|qc|qr)\()/
 const HEADING_LINE = /^[ \t]*(={1,6}\s.*|#[ms]r\[.*)$/gm
 
 
-// For the inline chapter styles: move each drawn chapter marker's number onto the chapter's
-// first verse, past any headings or a psalm's title, as #ch_inline (see preamble.ts). The marker
-// becomes the state-only #ch_quiet, and verse 1's own number is dropped since the chapter's takes
-// its place; a chapter opening on a later verse keeps that verse's number after it. Markers
-// already quieted (a passage's own opening chapter, unless chapter_first) are left alone, so
-// that verse keeps its ordinary number.
+// For the inline chapter styles: move each drawn chapter marker's number onto the start of the
+// chapter's text, past any headings, as #ch_inline (see preamble.ts): onto a psalm's title where
+// it has one of its own (one that verse 1 doesn't open), else onto the first verse, whose own
+// number is then dropped when it's verse 1 since the chapter's takes its place (a chapter opening
+// on a later verse keeps that verse's number after it). The marker becomes the state-only
+// #ch_quiet. Markers already quieted (a passage's own opening chapter, unless chapter_first) are
+// left alone, so that verse keeps its ordinary number.
 //
-// The number is drawn flush at the margin wherever its verse opens a paragraph that Typst would
-// indent, i.e. a prose paragraph straight after another one. Under a heading, at the top of a
-// passage or grid cell, or inside a poetry line nothing is indented, so nothing is cancelled.
-// With headings_hidden, a heading counts as the paragraph break it leaves (see gen_heading_rules)
+// The number is drawn flush at the margin wherever it opens a paragraph that Typst would indent,
+// i.e. a prose paragraph straight after another one. Under a heading, at the top of a passage or
+// grid cell, after a block such as a poetry line, or inside one, nothing is indented, so nothing is
+// cancelled. With headings_hidden, a heading counts as the paragraph break it leaves (see
+// gen_heading_rules)
 export function inline_chapter_numbers(markup:string, headings_hidden = false):string {
     return markup.replace(/#ch\((\d+)\)([\s\S]*?)#vn\((\d+)\)/g,
             (_whole, chapter:string, between:string, verse:string, offset:number) => {
         const before = markup.slice(0, offset).trimEnd()
-        const last_line = before.slice(before.lastIndexOf('\n') + 1)
-        // The verse opens a paragraph of its own when only whitespace, a blank line included
-        // (either side of the marker), comes between the previous content and it, or when it
-        // starts a list header/footer, which is a paragraph whatever precedes it (see preamble.ts)
+        // What precedes the chapter, past the empty line set before a psalm (see psalm_breaks),
+        // which is only spacing
+        const prior = before.replace(/#ch_break\(\)$/, '').trimEnd()
+        const last_line = prior.slice(prior.lastIndexOf('\n') + 1)
+        const title = own_title_end(between)
+        // Where the number goes: the start of the title, else the verse
+        const lead = title === null ? between : between.slice(0, title)
+        // It opens a paragraph of its own when only whitespace, a blank line included (either
+        // side of the marker), comes before it, or when it starts a list header/footer or a
+        // psalm's title, each a paragraph whatever precedes it (see preamble.ts)
         const gap = markup.slice(before.length, offset)
-            + (headings_hidden ? between.replace(HEADING_LINE, '') : between)
-        const opens_par = /^#l[fh]\[$/.test(gap.trim())
+            + (headings_hidden ? lead.replace(HEADING_LINE, '') : lead)
+        const opens_par = /^#(l[fh]|d)\[$/.test(gap.trim())
             || !gap.trim() && /\n\s*\n/.test(gap)
-        const indented = before !== '' && opens_par && !BLOCK_LINE.test(last_line)
-        const flush = indented ? ', flush: true' : ''
+        const indented = prior !== '' && opens_par && !BLOCK_LINE.test(last_line)
+        const mark = `#ch_inline(${chapter}${indented ? ', flush: true' : ''})`
+        if (title !== null) {
+            return `#ch_quiet(${chapter})${lead}${mark}${between.slice(title)}#vn(${verse})`
+        }
         const verse_mark = verse === '1' ? '' : `#vn(${verse})`
-        return `#ch_quiet(${chapter})${between}#ch_inline(${chapter}${flush})${verse_mark}`
+        return `#ch_quiet(${chapter})${between}${mark}${verse_mark}`
     })
+}
+
+
+// Where a psalm's title of its own opens, in the markup between a chapter marker and its first
+// verse marker: just inside its `#d[`, or null where there's none. The range a major heading
+// carries as a descriptive line (the BSB's "= BOOK I" then "#d[Psalms 1–41]") isn't a title, and
+// nor is one that verse 1 opens (the BSB's `#d[#vn(1)A Psalm of David…]`), which the verse's own
+// placement already covers
+function own_title_end(between:string):number|null {
+    for (const match of between.matchAll(/#d\[/g)) {
+        const end = match.index + match[0].length
+        const above = between.slice(0, match.index).trimEnd()
+        const line_above = above.slice(above.lastIndexOf('\n') + 1)
+        if (!/^=[^=]/.test(line_above) && between.slice(end).trim()) {
+            return end
+        }
+    }
+    return null
 }
 
 

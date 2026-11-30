@@ -970,6 +970,28 @@ describe('inline_chapter_numbers', () => {
             .toContain('#lf[#ch_inline(2, flush: true)Start.]')
     })
 
+    it('goes on a psalm\'s own title, verse 1 keeping its number', () => {
+        // The WEB's Psalm 3, whose title has no verse of its own
+        expect(inline_chapter_numbers('#q(1)[#vn(12)him.]\n#ch(3)\n#d[A Psalm by David.]\n'
+            + '#q(1)[#vn(1)Yahweh!]')).toBe('#q(1)[#vn(12)him.]\n#ch_quiet(3)\n'
+            + '#d[#ch_inline(3)A Psalm by David.]\n#q(1)[#vn(1)Yahweh!]')
+        // A title verse 1 opens (the BSB's) takes the verse's place as before
+        expect(inline_chapter_numbers('#q(1)[#vn(12)Him.]\n#ch(3)\n#d[#vn(1)A Psalm of David.]'))
+            .toBe('#q(1)[#vn(12)Him.]\n#ch_quiet(3)\n#d[#ch_inline(3)A Psalm of David.]')
+        // A major heading's range isn't a title
+        expect(inline_chapter_numbers('#ch(1)\n= BOOK I\n#d[Psalms 1–41]\n#q(1)[#vn(1)Blessed]'))
+            .toBe('#ch_quiet(1)\n= BOOK I\n#d[Psalms 1–41]\n#q(1)[#ch_inline(1)Blessed]')
+    })
+
+    it('is flush on a title after prose, but not after poetry or across a psalm break', () => {
+        expect(inline_chapter_numbers('End.\n#ch(3)\n#d[A Psalm.]\n#vn(1)Start.'))
+            .toContain('#d[#ch_inline(3, flush: true)A Psalm.]')
+        expect(inline_chapter_numbers('#q(1)[#vn(9)Line]\n#ch_break()\n#ch(3)\n#d[A Psalm.]\n'
+            + '#q(1)[#vn(1)Start]')).toContain('#d[#ch_inline(3)A Psalm.]')
+        expect(inline_chapter_numbers('End.\n\n#ch_break()\n#ch(3)\n#vn(1)Start.'))
+            .toContain('#ch_inline(3, flush: true)Start.')
+    })
+
     it('keeps the number of a later opening verse, and leaves quieted markers alone', () => {
         expect(inline_chapter_numbers('#ch(2)#vn(3)Start.')).toBe('#ch_quiet(2)#ch_inline(2)#vn(3)Start.')
         expect(inline_chapter_numbers('#ch_quiet(1)#vn(1)Start. #vn(2)More.'))
