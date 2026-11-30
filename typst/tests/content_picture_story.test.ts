@@ -340,9 +340,9 @@ describe('body fitting', () => {
         expect(gen(make_story({slides}))).not.toContain('state(')
     })
 
-    it('measures the first line\'s ascenders and last line\'s descenders, not just baselines', () => {
+    it('sizes each line by its own biggest text, so an enlarged quote gets room', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
-        expect(out).toContain('inset: (top: size * ascender, bottom: size * descender)')
+        expect(out).toContain('show par: set text(top-edge: "ascender", bottom-edge: "descender")')
     })
 
     it('targets a bigger fill fraction in a cramped grid cell than a half page', () => {
@@ -385,7 +385,9 @@ describe('body fitting', () => {
 
     it('applies the document line height as a multiple of the fitted size', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
-        expect(out).toContain('leading: 1.5em')
+        // Less the font's own line extent, which the line edges add back
+        expect(out).toContain('let leading = 1.5em - (edge(')
+        expect(out).toContain('set par(leading: leading, spacing: leading)')
     })
 
     it('fits a body-only slide too, never below the normal size, flowing when too long', () => {

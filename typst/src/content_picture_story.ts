@@ -158,20 +158,21 @@ ${body}
     // the large sizes this fit targets that overhang is big enough for the outer clip: true box
     // to visibly slice a character in half. This gutter keeps lines clear of that edge; it's
     // recalculated per candidate size since the overhang scales with it.
-    // The preamble zeroes every line's own height (top-edge/bottom-edge: 0pt), so a paragraph's
-    // block runs only from its first baseline to its last: the first line's ascenders and the last
-    // line's descenders hang outside it, unmeasured, and would be clipped when the text nearly
-    // fills its box. Insetting the block by the font's ascender and descender puts that ink
-    // inside it, so measuring and centring see what's actually drawn
+    // Unlike the preamble's zero-height lines (one grid for verse text), each line here is as tall
+    // as the font's ascender and descender at its own biggest text, with leading reduced by the
+    // same so a paragraph of one size keeps the line_height pitch. A paragraph's leading resolves
+    // at its starting size, so with zeroed edges a quote enlarged mid-paragraph got only the
+    // narration's pitch and its lines nearly touched. The edges also keep the first line's
+    // ascenders and the last line's descenders inside the block, so measuring and centring see
+    // what's drawn. Leading may go negative for a line_height under the font's own extent
     let edge(top, bottom) = measure(text(size: 100pt, top-edge: top, bottom-edge: bottom)[x])
         .height / 100pt
-    let ascender = edge("ascender", "baseline")
-    let descender = edge("baseline", "descender")
+    let leading = ${leading} - (edge("ascender", "baseline") + edge("baseline", "descender")) * 1em
     // The text at a size, its emphasis enlarged by emph (an em length, see pb-emphasis-size)
-    let render(size, emph) = block(width: avail_w - size * ${FIT_GUTTER_EM},
-            inset: (top: size * ascender, bottom: size * descender), {
+    let render(size, emph) = block(width: avail_w - size * ${FIT_GUTTER_EM}, {
         set text(size: size)
-        set par(leading: ${leading}, spacing: ${leading})
+        show par: set text(top-edge: "ascender", bottom-edge: "descender")
+        set par(leading: leading, spacing: leading)
         body_content(emph)
         if body2_content != none {
             v(${gap2})
