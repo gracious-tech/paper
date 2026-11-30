@@ -225,6 +225,7 @@ export const TYPE_PRESETS:{id:NewDesignType, image:string, diff:Partial<Blueprin
         notes: 'eng_tyndale',
     }},
     {id: 'illustrated', image: 'illustrated', diff: {
+        hyphenate: false,
         passage_title: 'heading',
         // Headed by our shared breakdown, which the collection's sections are drawn from, so each
         // pictured passage opens on its section's heading (and an unpictured section merged into

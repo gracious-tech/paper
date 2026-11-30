@@ -468,6 +468,15 @@ describe('build_new_blueprint', () => {
             size_id: 'digest'})).toBe('borderless')
     })
 
+    it('hyphenates only the text types', async () => {
+        const hyphenate = async (overrides:Partial<NewDesignDraft>) =>
+            (await build_new_blueprint(draft(overrides))).hyphenate
+        expect(await hyphenate({type: 'regular', books: ['rom']})).toBe(true)
+        expect(await hyphenate({type: 'picture_story', stories: ['mrk_1:1-8']})).toBe(false)
+        expect(await hyphenate({type: 'illustrated', books: ['mrk'],
+            illustration_style: 'wildbible'})).toBe(false)
+    })
+
     it('heads a text type\'s passages with title pages only when printed professionally',
             async () => {
         const passage_title = async (overrides:Partial<NewDesignDraft>) =>
