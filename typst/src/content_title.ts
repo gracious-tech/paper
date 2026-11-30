@@ -1,6 +1,6 @@
 
 import {escape_typst_str} from 'typst-utils'
-import {border_typst_call} from 'bookcover-core'
+import {border_reach, border_typst_call} from 'bookcover-core'
 import {BORDERS_TYPST} from 'bookcover-core/borders-typst'
 
 import {escape_typst, escape_svg_for_typst, parse_unit, to_mm} from './helpers.js'
@@ -18,6 +18,10 @@ export const BORDERS_TYPST_BYTES = new TextEncoder().encode(BORDERS_TYPST)
 
 // The nearest a title page's frame comes to the trim, so trimming that drifts can't reach it
 const FRAME_MIN_MM = 6
+
+// Space kept between a title page's text and its frame's reach, as a fraction of the frame's
+// shorter side
+const FRAME_TEXT_GAP = 0.05
 
 
 // How far a title page's frame sits out from its margin box on each side, in mm (negative is in
@@ -40,6 +44,25 @@ export function frame_insets(page:PageConfig)
         inside: out(inside, gutter),
         outside: out(mm(page.margin_right)),
     }
+}
+
+
+// The widest a title page's text column can be and stay clear of its frame, in mm: inside the
+// frame's measured reach (bookcover-core's border_reach) plus a gap, on both sides. The column is
+// centred on the margin box, so it's the side whose frame comes in furthest that limits it, and
+// which side is the inside isn't known until laid out, so both are taken as the nearer one
+export function frame_text_width(page:PageConfig, frame:BorderId):number {
+    const mm = (length:string) => {
+        const {num, unit} = parse_unit(length)
+        return to_mm(num, unit)
+    }
+    const out = frame_insets(page)
+    const content_w = mm(page.width) - mm(page.margin_left) - mm(page.margin_right)
+    const content_h = mm(page.height) - mm(page.margin_top) - mm(page.margin_bottom)
+    const area_short = Math.min(content_w + Number(out.inside) + Number(out.outside),
+        content_h + Number(out.top) + Number(out.bottom))
+    const clear = border_reach(frame).x * area_short + area_short * FRAME_TEXT_GAP
+    return Math.max(0, content_w + 2 * Math.min(Number(out.inside), Number(out.outside)) - 2 * clear)
 }
 
 
@@ -88,12 +111,13 @@ export function gen_title(
 
     // Cap the text column at 2/3 of the trim width (and never wider than the live content area)
     // — a title page wants a more generous margin than the body text, so long titles wrap early
-    // rather than running the full measure
+    // rather than running the full measure. A frame narrows it further (see frame_text_width)
     const page_w_mm = to_mm(page_w.num, page_w.unit)
     const margin_l = parse_unit(page.margin_left)
     const margin_r = parse_unit(page.margin_right)
     const content_w_mm = page_w_mm - to_mm(margin_l.num, margin_l.unit) - to_mm(margin_r.num, margin_r.unit)
-    const text_w = `${Math.min(content_w_mm, page_w_mm * 2 / 3).toFixed(2)}mm`
+    const max_w_mm = frame ? frame_text_width(page, frame) : Infinity
+    const text_w = `${Math.min(content_w_mm, page_w_mm * 2 / 3, max_w_mm).toFixed(2)}mm`
 
     // Leading for the title/subtitle — fixed, deliberately independent of the user's body
     // line-height so a wrapped title always spaces the same regardless of design settings.

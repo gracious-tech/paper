@@ -1,7 +1,8 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {gen_title, frame_insets, BORDERS_TYPST_FILE} from '../src/content_title.js'
+import {gen_title, frame_insets, frame_text_width, BORDERS_TYPST_FILE}
+    from '../src/content_title.js'
 import type {BorderId} from 'bookcover-core'
 import {TEST_PAGE, make_title} from './fixtures.js'
 
@@ -106,6 +107,19 @@ describe('gen_title', () => {
         // the text box
         expect(frame_insets({...TEST_PAGE, margin_left: '1in', gutter: '1in'}).inside)
             .toBe('-6.00')
+    })
+
+    it('narrows the text column to clear a frame that reaches far in', () => {
+        // A5 with 15mm margins: the frame's area is 133×195mm, panels reach 12.8% of 133mm in
+        // and the gap is 5% more, so the column is 133mm less 2×23.67mm
+        expect(frame_text_width(TEST_PAGE, 'panels')).toBeCloseTo(85.65, 1)
+        const panels = gen_title(make_title(), TEST_PAGE, DEFAULTS.font, 'panels',
+            DEFAULTS.color_text, DEFAULTS.color_frame, DEFAULTS.text_size, DEFAULTS.icon_size)
+        expect(panels).toContain('#block(width: 85.65mm)[')
+        // A thin line leaves the usual 2/3-of-the-trim column
+        const line = gen_title(make_title(), TEST_PAGE, DEFAULTS.font, 'line',
+            DEFAULTS.color_text, DEFAULTS.color_frame, DEFAULTS.text_size, DEFAULTS.icon_size)
+        expect(line).toContain('#block(width: 98.67mm)[')
     })
 
     it('draws no frame when there is none', () => {

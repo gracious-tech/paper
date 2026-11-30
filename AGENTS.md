@@ -1039,7 +1039,10 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   into the page's margins, never nearer the trim than 6mm, and on the inside halfway into what's
   left past the binding gutter (`frame_insets()`; `PageConfig.gutter` says how much of the inside
   margin that is). Which side is the inside is only known once laid out, so it reads
-  `pb-inside-left()` from the preamble, as borderless images read `pb-edge-left()`. The picker
+  `pb-inside-left()` from the preamble, as borderless images read `pb-edge-left()`. The title
+  column narrows to clear the frame's measured reach (bookcover-core's `border_reach()`) plus a
+  gap, on the tighter of the two sides (`frame_text_width()`), so deep frames like panels wrap
+  long titles inside them. The picker
   shows bookcover's corner thumbnails (`bookcover-core/border-thumbnails`) as masks in that
   colour. Frames are added or changed in the bookcover repo and reach here with a version bump;
   a changed frame changes how existing designs regenerate
