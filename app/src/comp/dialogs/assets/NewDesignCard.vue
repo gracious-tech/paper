@@ -37,8 +37,11 @@ const emit = defineEmits<{(e:'select'):void}>()
 
 <style lang='sss' scoped>
 
+// A column so the text area can fill whatever height the grid row stretches the card to
 .v-card
     cursor: pointer
+    display: flex
+    flex-direction: column
 
     &.square
         border-radius: 0
@@ -63,7 +66,9 @@ const emit = defineEmits<{(e:'select'):void}>()
         background-color: rgba(var(--v-theme-primary), 0.08)
         animation: pending_pulse 1.6s ease-in-out infinite
 
+    // Grows so its tint reaches the bottom when a neighbour's longer text makes the row taller
     .text
+        flex-grow: 1
         padding: 8px 12px 10px 12px
 
         &.blue
