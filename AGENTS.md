@@ -1274,9 +1274,8 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   picture), it enlarges its emphasis less (to 1.15x), and only then goes smaller. There's no minimum size setting and nothing shared between slides: items
   compile as separate documents (`assemble.ts`), and one shared size held most slides to the
   fullest one's, leaving them half-empty. A second translation either scales with the slide's
-  fit and takes emphasis (`story_text2: 'equal'`, which docs from before schema 3 are pinned
-  to) or, as a `'reference'` (the default), is plain at its own
-  size (`font_size` × `font_size2`, at least 7pt) with a gap of its size above it, alike on every
+  fit and takes emphasis (`story_text2: 'equal'`) or, as a `'reference'` (the default), is plain
+  at its own size (`font_size` × `font_size2`, at least 7pt) with a gap of its size above it, alike on every
   slide, the first translation fitted in the room left. That's the one place a story honours the
   main font size; only a slide whose own text has to go smaller takes the reference down with it.
   Unlike verse text's zero-height lines (see the preamble), a slide's lines are as tall as the

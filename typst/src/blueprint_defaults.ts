@@ -99,7 +99,7 @@ export function blueprint_defaults():Omit<Blueprint, 'bibles'>{
         story_emphasis_color: '#4862ad',
         story_layout: 'single',
         story_alternate: false,
-        story_text2: 'equal',
+        story_text2: 'reference',
 
         // Title pages
         titlepage_frame: 'subtle',
