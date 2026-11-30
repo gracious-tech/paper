@@ -298,12 +298,12 @@ describe('gen_preamble', () => {
             const result = gen_preamble(make_request({
                 features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: 'inline'},
             }))
-            expect(result).toContain('#let ch(n, ..rest) = state("running-chapter", 0).update(n)')
+            expect(result).toContain('#let ch(n, ..rest) = ch_update(n, ..rest)')
             expect(result).toContain('#let ch_inline(n, flush: false) =')
             // Cancels exactly the paragraph's first-line indent
             expect(result).toContain('h(-1.5em)')
             expect(result).toContain('first-line-indent: (amount: 1.5em')
-            expect(result).toContain('#let ch_tight(n, ..rest) = ch(n)')
+            expect(result).toContain('#let ch_tight(n, ..rest) = ch(n, ..rest)')
         })
 
         it('generates inline box style: the inline layout, the number in a solid box', () => {
@@ -311,7 +311,7 @@ describe('gen_preamble', () => {
                 features: {...TEST_FEATURES, show_chapters: true,
                     show_chapters_style: 'inline_box'},
             }))
-            expect(result).toContain('#let ch(n, ..rest) = state("running-chapter", 0).update(n)')
+            expect(result).toContain('#let ch(n, ..rest) = ch_update(n, ..rest)')
             expect(result).toContain('#let ch_inline(n, flush: false) =')
             expect(result).toContain('radius: 0.12em, fill: text.fill')
             expect(result).toContain('fill: white')
@@ -322,8 +322,8 @@ describe('gen_preamble', () => {
             const result = gen_preamble(make_request({
                 features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: 'titlepage'},
             }))
-            expect(result).toContain('#let ch(n, ..rest) = state("running-chapter", 0).update(n)')
-            expect(result).toContain('#let ch_tight(n, ..rest) = ch(n)')
+            expect(result).toContain('#let ch(n, ..rest) = ch_update(n, ..rest)')
+            expect(result).toContain('#let ch_tight(n, ..rest) = ch(n, ..rest)')
             expect(result).not.toContain('ch_divider')
         })
 
@@ -343,7 +343,7 @@ describe('gen_preamble', () => {
                 const result = gen_preamble(make_request({
                     features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: style},
                 }))
-                expect(result).toContain('#let ch_quiet(n, ..rest) = state("running-chapter", 0).update(n)')
+                expect(result).toContain('#let ch_quiet(n, ..rest) = ch_update(n, ..rest)')
             }
         })
 
@@ -361,17 +361,17 @@ describe('gen_preamble', () => {
             const heading = gen_preamble(make_request({
                 features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: 'heading'},
             }))
-            expect(heading).toContain('#let ch_tight(n, ..rest) = {\n    ch(n)\n'
+            expect(heading).toContain('#let ch_tight(n, ..rest) = {\n    ch(n, ..rest)\n'
                 + '    state("ch-heading-open", false).update(true)')
-            expect(heading).not.toContain('#let ch_tight(n, ..rest) = ch(n)')
+            expect(heading).not.toContain('#let ch_tight(n, ..rest) = ch(n, ..rest)')
             // The float style's numeral stays level with the heading's capitals, while its plain
             // marker rises to the text's (see the float style's own test)
             expect(gen_preamble(make_request({
                 features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: 'float'},
-            }))).toContain('#let ch_tight(n, ..rest) = ch_float(n)')
+            }))).toContain('#let ch_tight(n, ..rest) = ch_float(n, ..rest)')
             expect(gen_preamble(make_request({
                 features: {...TEST_FEATURES, show_chapters: false},
-            }))).toContain('#let ch_tight(n, ..rest) = ch(n)')
+            }))).toContain('#let ch_tight(n, ..rest) = ch(n, ..rest)')
         })
 
         it('generates float chapter style', () => {
@@ -388,8 +388,8 @@ describe('gen_preamble', () => {
             // Opening straight into text, whose lines have no height above their baseline, the
             // numeral rises by the text's cap height to stand level with its capitals; before a
             // heading (#ch_tight) it doesn't, the heading keeping its capitals' height
-            expect(result).toContain('#let ch(n, ..rest) = ch_float(n, into_text: true)')
-            expect(result).toContain('#let ch_tight(n, ..rest) = ch_float(n)\n')
+            expect(result).toContain('#let ch(n, ..rest) = ch_float(n, into_text: true, ..rest)')
+            expect(result).toContain('#let ch_tight(n, ..rest) = ch_float(n, ..rest)\n')
             expect(result).toContain('top-edge: "cap-height", bottom-edge: "baseline", "H"')
             expect(result).toContain('dy: -rise')
             // The zero-height block sticks to the text it opens, so a break right after it can't
@@ -397,7 +397,7 @@ describe('gen_preamble', () => {
             expect(result).toContain('block(width: 100%, below: 0pt, height: 0pt, sticky: true,')
             // Hangs in whichever margin the line starts from, unless a side is pinned (see
             // gen_multi_bible_grids)
-            expect(result).toContain('#let ch_float(n, side: auto, into_text: false) = {')
+            expect(result).toContain('#let ch_float(n, side: auto, into_text: false, ..rest) = {')
             expect(result).toContain('if side == auto { text.dir == rtl } else { side == right }')
             expect(result).toContain('place(top + left, dx: -offset, dy: -rise, num)')
             expect(result).toContain('place(top + right, dx: offset, dy: -rise, num)')
@@ -470,7 +470,7 @@ describe('gen_preamble', () => {
             const result = gen_preamble(make_request({
                 features: {...TEST_FEATURES, show_chapters: false},
             }))
-            expect(result).toContain('#let ch(n, ..rest) = state("running-chapter", 0).update(n)')
+            expect(result).toContain('#let ch(n, ..rest) = ch_update(n, ..rest)')
         })
     })
 
@@ -602,6 +602,45 @@ describe('gen_preamble', () => {
                 'if rounded { box(width: w, height: h, pb-rounded(img)) } else { img }')
             expect(preamble).not.toContain('fit: "cover"')
         })
+    })
+})
+
+
+describe('running heading chapter', () => {
+
+    // A page's header is laid out before its body, and a state update inside a grid row spanning
+    // pages counts from the row's start, so the chapter is read off marks by the page they're on
+    it('reads the chapter off the pages\' chapter marks, defined ahead of the page setup', () => {
+        const result = gen_preamble(make_request({running_headings: true}))
+        const defined = result.indexOf('#let pb-running-chapter(recto, seed, second: false) = {')
+        expect(defined).toBeGreaterThan(-1)
+        expect(defined).toBeLessThan(result.indexOf('#set page('))
+        expect(result).toContain('query(<pb-chapter>).rev()')
+        expect(result).toContain('str(pb-running-chapter(recto, 0))')
+    })
+
+    it('leaves the reader out of a document without a running heading', () => {
+        const result = gen_preamble(make_request({running_headings: false}))
+        expect(result).not.toContain('pb-running-chapter')
+    })
+
+    it('marks chapter starts, the second translation\'s as its own, and chapter ends', () => {
+        const result = gen_preamble(make_request({running_headings: true}))
+        expect(result).toContain('#let ch_update(n, secondary: false, ..rest) = if secondary '
+            + '[#metadata((chapter: n, kind: "second"))<pb-chapter>] '
+            + 'else [#metadata((chapter: n, kind: "start"))<pb-chapter>]')
+        // A bare mark: a box would count as a character in line breaking and move text
+        expect(result).toContain('#let ch_early(n) = [#metadata((chapter: n, kind: "ahead"))<pb-chapter>]')
+    })
+
+    it('passes every chapter style\'s extra arguments on to the mark', () => {
+        for (const style of ['divider', 'pill', 'inline', 'inline_box', 'float', 'heading',
+                'titlepage'] as const) {
+            const result = gen_preamble(make_request({running_headings: true,
+                features: {...TEST_FEATURES, show_chapters: true, show_chapters_style: style}}))
+            expect(result, style).not.toMatch(/ch_update\(n\)/)
+            expect(result, style).toContain('ch_update(n, ..rest)')
+        }
     })
 })
 

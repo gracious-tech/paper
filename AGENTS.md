@@ -1116,6 +1116,22 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   paragraph-type functions (`#d`, `#lf`, `#lh`) wrap their content in `par()`, and a heading
   dropped from the markup leaves a blank line. Rename rather than delete where something must go
   (`major_range_as_mr()`).
+- **The running heading reads its chapter off marks, by the page they're on, never off a state**
+  (`CHAPTER_MARKS` in `preamble.ts`): a verso shows the chapter of the first verse starting on
+  it and a recto the last chapter starting on it, as printed Bibles do, whether it's in the
+  header or the footer. Three Typst behaviours shape it:
+  - a page's header is laid out before its body, so a chapter opening a page is only known from
+    `#ch_early`, a mark the generator puts before the previous chapter's last verse number
+    (`mark_chapter_ends()`);
+  - a state update, or any tag, inside a grid row spanning pages counts as at the row's start to
+    `state.at()` and `before()`, though its `location().page()` is right, so a bilingual layout's
+    rows would turn the heading pages early;
+  - a tag ending a paragraph is carried over to whatever follows it (onto the next page), a `box`
+    holding one is a character to the line breaker that moves text, and one between a verse
+    number and its text shifts glyphs by a pixel. Right before a verse number changes nothing.
+
+  A bilingual layout's second translation marks its chapters as `secondary`, read only by a
+  facing layout's recto, as the rows follow the primary's verses.
 - **Each psalm is set a line apart**, headings or not, since each is a work of its own rather
   than a chapter of one: `psalm_breaks()` puts `#ch_break()` (an empty line) before each psalm's
   chapter marker unless a shown heading follows it or the chapter style has space of its own

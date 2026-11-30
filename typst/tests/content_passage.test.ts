@@ -1,8 +1,8 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {gen_passage, inline_chapter_numbers, passage_columns, max_chapter_in_content}
-    from '../src/content_passage.js'
+import {gen_passage, inline_chapter_numbers, mark_chapter_ends, passage_columns,
+    max_chapter_in_content} from '../src/content_passage.js'
 import {CHAPTER_HEADING_LEVEL, SECTION_HEADING_LEVELS} from '../src/helpers.js'
 import {gen_locale_args} from '../src/lang.js'
 import {make_passage, make_title, TEST_PAGE, TEST_PAGE_BLEED} from './fixtures.js'
@@ -25,11 +25,11 @@ function call(
     passage:TypstPassage, font_text2 = FONT_TEXT2, font_headings2 = FONT_HEADINGS2,
     font_fallbacks = FONT_FALLBACKS, font_size2 = FONT_SIZE2, line_height = LINE_HEIGHT,
     chapter_style:ChapterStyle = 'none', poetry_outdent = true, locale2 = '',
-    line_height2 = LINE_HEIGHT2, chapter_first = false,
+    line_height2 = LINE_HEIGHT2, chapter_first = false, chapter_ends = false,
 ):string {
     return gen_passage(passage, TEST_PAGE, 'padded', FONT_SIZE, font_text2, font_headings2,
         font_size2, font_fallbacks, locale2, line_height, line_height2, chapter_style,
-        chapter_first, poetry_outdent)
+        chapter_first, poetry_outdent, chapter_ends)
 }
 
 
@@ -489,8 +489,9 @@ describe('gen_passage', () => {
             expect(result).not.toContain('#ch(1)')
             expect(result).toContain('#ch_quiet(1)')
             expect(result).toContain('#ch(2)')
-            expect(result).toContain('#ch_quiet(2)')
-            expect(result.indexOf('#ch(2)')).toBeLessThan(result.indexOf('#ch_quiet(2)'))
+            expect(result).toContain('#ch_quiet(2, secondary: true)')
+            expect(result.indexOf('#ch(2)'))
+                .toBeLessThan(result.indexOf('#ch_quiet(2, secondary: true)'))
             expect(result).not.toContain('#ch_divider(')
         })
 
@@ -512,7 +513,8 @@ describe('gen_passage', () => {
             // Float keeps the primary's numeral and quiets the second's, chapter 1 included
             const float = bilingual_chapters('float', true)
             expect(float).toContain('#ch(1, opening: true)')
-            expect(float.indexOf('#ch(1, opening: true)')).toBeLessThan(float.indexOf('#ch_quiet(1)'))
+            expect(float.indexOf('#ch(1, opening: true)'))
+                .toBeLessThan(float.indexOf('#ch_quiet(1, secondary: true)'))
             const heading = bilingual_chapters('heading', true)
             expect(heading).not.toContain('#ch_quiet(')
         })
@@ -590,9 +592,9 @@ describe('gen_passage', () => {
             })
             const result = call(passage, undefined, undefined, undefined, undefined, undefined,
                 'float')
-            const binding = '#let ch(n, ..rest) = ch_float(n, side: left, into_text: true)'
+            const binding = '#let ch(n, ..rest) = ch_float(n, side: left, into_text: true, ..rest)'
             expect(result).toContain(binding)
-            expect(result).toContain('#let ch_tight(n, ..rest) = ch_float(n, side: left)')
+            expect(result).toContain('#let ch_tight(n, ..rest) = ch_float(n, side: left, ..rest)')
             expect(result.indexOf(binding)).toBeLessThan(result.indexOf('Bible 1 content'))
             // Only for that style: other chapter styles keep their own #ch
             expect(call(passage)).not.toContain('ch_float')
@@ -913,7 +915,7 @@ describe('psalm breaks', () => {
     it('breaks both translations of a side-by-side row, or the whole row it opens', () => {
         const grid = call(psalms({show_headings: false, multi_layout: 'columns',
             bibles: [{content}, {content}]}))
-        expect(grid.match(/#ch_break\(\)\n#ch\(3\)/g)).toHaveLength(2)
+        expect(grid.match(/#ch_break\(\)\n#ch\(3[,)]/g)).toHaveLength(2)
         // Two whole chapters, so the second opens a row of its own
         const two = '#ch(2)\n#q(1)[#vn(1)Why?]\n#ch(3)\n#q(1)[#vn(1)O LORD.]'
         const rows = call(psalms({show_headings: false, multi_layout: 'columns', multi_align:
@@ -996,5 +998,74 @@ describe('inline_chapter_numbers', () => {
         expect(inline_chapter_numbers('#ch(2)#vn(3)Start.')).toBe('#ch_quiet(2)#ch_inline(2)#vn(3)Start.')
         expect(inline_chapter_numbers('#ch_quiet(1)#vn(1)Start. #vn(2)More.'))
             .toBe('#ch_quiet(1)#vn(1)Start. #vn(2)More.')
+    })
+})
+
+
+describe('mark_chapter_ends', () => {
+
+    // One chunk of markup, marked
+    const mark = (markup:string) => mark_chapter_ends([markup])[0]
+
+    it('marks the start of each chapter\'s last verse, not the book\'s opening', () => {
+        expect(mark('#ch(1)\n#vn(1)One. #vn(2)Two.\n\n#ch(2)\n#vn(1)Three.'))
+            .toBe('#ch(1)\n#vn(1)One. #ch_early(2)#vn(2)Two.\n\n#ch(2)\n#vn(1)Three.')
+    })
+
+    // Right before the verse number, inside whatever paragraph or line holds it, as that's a
+    // boundary the text already has
+    it('stays inside the line of poetry or paragraph the verse opens', () => {
+        expect(mark('#q(1)[#vn(5)Praise,]\n#q(2)[O Lord.]\n#ch(2)\n#q(1)[#vn(1)Why?]'))
+            .toBe('#q(1)[#ch_early(2)#vn(5)Praise,]\n#q(2)[O Lord.]\n#ch(2)\n#q(1)[#vn(1)Why?]')
+        expect(mark('#lf[#vn(29)He who has an ear.]\n#ch(3)\n#vn(1)To Sardis.'))
+            .toBe('#lf[#ch_early(3)#vn(29)He who has an ear.]\n#ch(3)\n#vn(1)To Sardis.')
+    })
+
+    it('passes over verse markers in notes', () => {
+        expect(mark('#vn(9)Text.#footnote[See #vn(3) there]\n\n#ch(2)\n#vn(1)On.'))
+            .toBe('#ch_early(2)#vn(9)Text.#footnote[See #vn(3) there]\n\n#ch(2)\n#vn(1)On.')
+        expect(mark('#vn(9)A.#studynote[\\[#vn(3)\\]]\n\n#ch(2)\n#vn(1)On.'))
+            .toBe('#ch_early(2)#vn(9)A.#studynote[\\[#vn(3)\\]]\n\n#ch(2)\n#vn(1)On.')
+    })
+
+    it('leaves a chapter without a verse marker of its own unmarked', () => {
+        expect(mark('#ch(1)\n= Title\n#ch(2)\n#vn(1)On.')).toBe('#ch(1)\n= Title\n#ch(2)\n#vn(1)On.')
+        expect(mark('No verse.\n\n#ch(2)\n#vn(1)On.')).toBe('No verse.\n\n#ch(2)\n#vn(1)On.')
+    })
+
+    // A bilingual layout's rows: the verse can be a row before its chapter's end
+    it('marks a verse in an earlier chunk than the chapter it ends', () => {
+        expect(mark_chapter_ends(['#vn(1)A. #vn(2)B.', '\n\n#ch(2)\n#vn(1)C.']))
+            .toEqual(['#vn(1)A. #ch_early(2)#vn(2)B.', '\n\n#ch(2)\n#vn(1)C.'])
+    })
+
+    it('marks every chapter end in a passage for a running heading, and only then', () => {
+        const passage = make_passage({bibles: [{content: '#ch(1)\n#vn(1)One.\n\n#ch(2)\n#vn(1)Two.'}]})
+        const marked = call(passage, undefined, undefined, undefined, undefined, undefined,
+            'divider', true, '', LINE_HEIGHT2, true, true)
+        expect(marked).toContain('#ch_early(2)#vn(1)One.')
+        // The rewrites after it still find their chapter markers
+        expect(marked).toContain('#ch(1, opening: true)')
+        expect(call(passage, undefined, undefined, undefined, undefined, undefined, 'divider',
+            true, '', LINE_HEIGHT2, true, false)).not.toContain('#ch_early')
+        // Left in place of verse 1's number by the inline styles, all the same
+        const inline = call(passage, undefined, undefined, undefined, undefined, undefined,
+            'inline', true, '', LINE_HEIGHT2, true, true)
+        expect(inline).toContain('#ch_early(2)#ch_inline(1)One.')
+    })
+
+    // The rows follow the primary translation's verses, so only its chapters mark the heading's
+    it('marks the primary translation of a side-by-side row only, the other as secondary', () => {
+        const content = (name:string) => `#ch(1)\n\n#vn(1)${name} one.\n\n#ch(2)\n\n#vn(1)${name} two.`
+        const result = call(make_passage({
+            bibles: [{content: content('A')}, {content: content('B')}],
+            multi_layout: 'columns', multi_align: 'verse',
+        }), undefined, undefined, undefined, undefined, undefined, 'heading', true, '',
+            LINE_HEIGHT2, false, true)
+        expect(result).toContain('#ch_early(2)#vn(1)A one.')
+        expect(result).not.toContain('#ch_early(2)#vn(1)B one.')
+        expect(result).toContain('#ch(2)\n')
+        expect(result).toContain('#ch(2, secondary: true)')
+        expect(result).toContain('#ch_quiet(1, secondary: true)')
     })
 })

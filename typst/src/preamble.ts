@@ -47,27 +47,69 @@ export const INERT_RUNNING_SEED:RunningSeed =
 
 // The running-head states, each with the compile's seed as its initial value. Every read and
 // write of these keys is built from here, so a key can never end up with two different initial
-// values in one document
+// values in one document. The chapter isn't one of them, as it's read off the pages' chapter
+// marks instead (see CHAPTER_MARKS)
 export function gen_running_states(seed:RunningSeed)
-        :{active:string, numbered:string, book:string, chapter:string, side:string} {
+        :{active:string, numbered:string, book:string, side:string} {
     return {
         active: `state("running-active", ${seed.active})`,
         numbered: `state("running-numbered", ${seed.numbered})`,
         book: `state("running-book", "${escape_typst_str(seed.book)}")`,
-        chapter: `state("running-chapter", ${seed.chapter})`,
         side: `state("running-side", ${seed.side ? `"${seed.side}"` : 'none'})`,
     }
 }
 
 
-// The running heading's text: the book and chapter the page is currently in, read from the
-// state generate.ts's per-item loop keeps updated. A fixed `book` name replaces the book state,
-// for the facing layout's second-translation pages (one passage, so one book throughout)
-export function gen_furniture_heading(seed:RunningSeed, book?:string):string {
+// A chapter mark (see CHAPTER_MARKS) as markup: where chapter `chapter` starts ('start', or
+// 'second' in a bilingual layout's second translation), where the last verse before it starts
+// ('ahead', see mark_chapter_ends in content_passage.ts), or where a content item opens on it
+// ('item')
+export function gen_chapter_mark(chapter:string, kind:'start'|'second'|'ahead'|'item'):string {
+    return `[#metadata((chapter: ${chapter}, kind: "${kind}"))<pb-chapter>]`
+}
+
+
+// The running heading's text: the book, and the chapter of the first verse starting on the page
+// on a verso or the last chapter starting on it on a recto (see CHAPTER_MARKS). `recto` is a
+// Typst boolean expression. A fixed `book` name replaces the book state, for the facing layout's
+// second-translation pages (one passage, so one book throughout), and `second` says such a
+// recto's chapters are the second translation's
+export function gen_furniture_heading(seed:RunningSeed, recto:string, book?:string, second = false)
+        :string {
     const states = gen_running_states(seed)
     const name = book === undefined ? `${states.book}.at(here())` : `"${escape_typst_str(book)}"`
-    return `${name} + " " + str(${states.chapter}.at(here()))`
+    const args = `${recto}, ${seed.chapter}${second ? ', second: true' : ''}`
+    return `${name} + " " + str(pb-running-chapter(${args}))`
 }
+
+
+// The running heading's chapter, as printed Bibles have it: on a verso the chapter of the first
+// verse starting on the page, on a recto the last chapter starting on it, so an open spread shows
+// its range like a dictionary's guide words, and either says the same in the header as in the
+// footer. Read off the chapter marks (gen_chapter_mark) by the page they're on, the last that
+// counts winning: on a verso every mark on a page before (a chapter's start, or the start of the
+// verse before it, which makes the next verse the next chapter's) and an item opening on this
+// one, and on a recto the starts on it and before; `seed`, the compile's opening chapter, until
+// there's one. A bilingual layout's rows follow the primary translation's verses, so its marks
+// are the ones that count, but for a facing layout's recto that is the second's (`second`), as
+// that's the translation set there. By page rather than by state, as a page's header is laid out before its body, and
+// a state update in a grid row spanning pages counts from the row's start (a bilingual layout's
+// rows), where the page a mark is on is always its own. The marks come in the order they're
+// written, which is the order they're set in, so the search runs back from the last. Defined
+// ahead of the page setup, as the header and footer close over it there
+const CHAPTER_MARKS = `#let pb-running-chapter(recto, seed, second: false) = {
+    let page = here().page()
+    let start = if second { "second" } else { "start" }
+    for mark in query(<pb-chapter>).rev() {
+        let at = mark.location().page()
+        let kind = mark.value.kind
+        if (if recto { (kind == start or kind == "item") and at <= page }
+                else { kind != "second" and at < page or kind == "item" and at == page }) {
+            return mark.value.chapter
+        }
+    }
+    seed
+}`
 
 
 // Rules a furniture row sets for itself, whatever the document-wide settings say: each cell is
@@ -196,7 +238,8 @@ export function gen_physical_row(
 // standard running-head layout) shown in whichever page slot (header/footer) the blueprint
 // chose. Returns 'none' when neither feature is on. The returned expression must be evaluated
 // inside a #context block by the caller — it reads state set up in generate.ts's per-item loop
-// (running-active/running-book/running-chapter/running-side) via state(...).at(here())
+// (running-active/running-book/running-side) via state(...).at(here()), and the chapter marks
+// (see CHAPTER_MARKS)
 function gen_page_furniture_row(request:TypstRequest, seed:RunningSeed):string {
     if (!request.running_pages && !request.running_headings) {
         return 'none'
@@ -209,8 +252,8 @@ function gen_page_furniture_row(request:TypstRequest, seed:RunningSeed):string {
     // stories' pages (see running_seed in generate.ts)
     const number = gen_furniture_cell(request.running_pages, 'counter(page).display()',
         states.numbered)
-    const heading = gen_furniture_cell(request.running_headings, gen_furniture_heading(seed),
-        states.active)
+    const heading = gen_furniture_cell(request.running_headings,
+        gen_furniture_heading(seed, 'recto'), states.active)
     const {outer, center} = gen_furniture_slots(request, number, heading)
 
     // Whether any item in this document opens with an inline title, which suppresses header
@@ -360,9 +403,9 @@ function gen_ch_divider(leading:string, spacing:number, look:DividerLook):string
 // it opens. Raising the "heading-tight" flag makes the heading drop that space and sit one line
 // slot below the divider — exactly where the chapter's first line of text would have sat if there
 // were no heading (see gen_heading_rules)
-function gen_ch_divider_binding(name:string, chapter_state:string):string {
+function gen_ch_divider_binding(name:string):string {
     return `#let ${name}(n, opening: false, ..rest) = {
-    ${chapter_state}.update(n)
+    ch_update(n, ..rest)
     ch_divider(n, opening: opening)
 }
 #let ${name}_tight(n, ..rest) = {
@@ -520,7 +563,6 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
     // Page number + running heading, combined into whichever slot (header/footer) the
     // blueprint chose — see gen_page_furniture_row
     const seed = overrides.seed ?? INERT_RUNNING_SEED
-    const running = gen_running_states(seed)
     const furniture_row = gen_page_furniture_row(request, seed)
 
     const header = overrides.header
@@ -536,21 +578,30 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
             ? `context ${furniture_row}`
             : 'none')
 
-    // Chapter marker (#ch) — style depends on the chosen option. Every branch updates
-    // running-chapter unconditionally (regardless of whether the style visually shows
-    // anything), so the running heading keeps tracking chapters even when chapter numbers
-    // are hidden entirely. The 'titlepage' style draws nothing in the text either, as each
-    // chapter opens on a title page of its own (see chapter_parts.ts)
-    let chapter:string
+    // Chapter marker (#ch) — style depends on the chosen option. Every branch marks the chapter
+    // (ch_update) unconditionally, regardless of whether the style visually shows anything, so
+    // the running heading keeps tracking chapters even when chapter numbers are hidden entirely.
+    // The 'titlepage' style draws nothing in the text either, as each chapter opens on a title
+    // page of its own (see chapter_parts.ts). #ch_early marks where the previous chapter's last
+    // verse starts, after which the next verse to start is the next chapter's (see
+    // mark_chapter_ends in content_passage.ts). Each is a bare mark (see CHAPTER_MARKS): a box,
+    // which would hold it anywhere on its line, is a character to the line breaker and moves
+    // text. Every marker passes its extra arguments on to ch_update, so a bilingual layout's
+    // second translation can mark its chapters as its own (`secondary`, see
+    // secondary_chapter_markers in content_passage.ts)
+    let chapter = `#let ch_update(n, secondary: false, ..rest) = if secondary ${
+        gen_chapter_mark('n', 'second')} else ${gen_chapter_mark('n', 'start')}
+#let ch_early(n) = ${gen_chapter_mark('n', 'ahead')}
+`
     if (!features.show_chapters || features.show_chapters_style === 'titlepage') {
-        chapter = `#let ch(n, ..rest) = ${running.chapter}.update(n)`
+        chapter += '#let ch(n, ..rest) = ch_update(n, ..rest)'
     } else if (is_divider_style(features.show_chapters_style)) {
         const look = features.show_chapters_style === 'pill' ? 'pill' : 'rules'
-        chapter = `${gen_ch_divider(leading, typography.spacing, look)}`
-            + `\n${gen_ch_divider_binding('ch', running.chapter)}`
+        chapter += `${gen_ch_divider(leading, typography.spacing, look)}`
+            + `\n${gen_ch_divider_binding('ch')}`
     } else if (is_inline_style(features.show_chapters_style)) {
         // The number opens the chapter's first verse, after any headings, in place of verse 1's
-        // own number. #ch only advances the running chapter: the generator moves the drawing
+        // own number. #ch only marks the chapter: the generator moves the drawing
         // onto that verse as #ch_inline (see inline_chapter_numbers in content_passage.ts), so
         // no verse has to check at compile time whether a chapter just opened.
         //
@@ -578,7 +629,7 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
     box(width: w, height: 0pt, place(top + left, dy: -0.35em - s / 2, box(width: w, height: s,
         radius: 0.12em, fill: text.fill, align(center + horizon, num))))
 }#h(0.35em)`
-        chapter = `#let ch(n, ..rest) = ${running.chapter}.update(n)
+        chapter += `#let ch(n, ..rest) = ch_update(n, ..rest)
 #let ch_inline(n, flush: false) = [#if flush { h(-1.5em) }${mark}]`
     } else if (features.show_chapters_style === 'float') {
         // Large numeral placed in the margin at the start of the line (the left margin, or the
@@ -620,8 +671,8 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
         // `side` pins it to a physical side instead, for a bilingual column whose start side is
         // the column gutter (see gen_multi_bible_grids in content_passage.ts)
         const num_size = parseFloat(float_chapter_size(request).toFixed(2))
-        chapter = `#let ch_float(n, side: auto, into_text: false) = {
-    ${running.chapter}.update(n)
+        chapter += `#let ch_float(n, side: auto, into_text: false, ..rest) = {
+    ch_update(n, ..rest)
     context {
         let num = text(size: ${num_size}em, weight: "bold",
             top-edge: "bounds", bottom-edge: "bounds", str(n))
@@ -638,22 +689,22 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
     }
     state("ch-float-open", false).update(true)
 }
-#let ch(n, ..rest) = ch_float(n, into_text: true)
-#let ch_tight(n, ..rest) = ch_float(n)`
+#let ch(n, ..rest) = ch_float(n, into_text: true, ..rest)
+#let ch_tight(n, ..rest) = ch_float(n, ..rest)`
         // A two-column passage has no margin on the left of its text to hang a numeral in — only
         // the inter-column gutter, a few mm against a numeral several times wider, so the second
         // column's numeral would overprint the first column's text. Such passages re-bind #ch to
         // this divider pair instead, which needs no horizontal room of its own (see
         // gen_passage_inner in content_passage.ts)
         chapter += `\n${gen_ch_divider(leading, typography.spacing, 'rules')}`
-            + `\n${gen_ch_divider_binding('ch_columns', running.chapter)}`
+            + `\n${gen_ch_divider_binding('ch_columns')}`
     } else {
         // 'heading' — Chapter N as a heading (font comes from the document-wide heading
         // show rule below, same as any other heading). It gets its own heading level so that
         // turning section headings off doesn't take chapter headings with it — the passage's
         // rules style this level and hide only the content's own levels (see gen_heading_rules)
-        chapter = `#let ch(n, ..rest) = {
-    ${running.chapter}.update(n)
+        chapter += `#let ch(n, ..rest) = {
+    ch_update(n, ..rest)
     heading(level: ${CHAPTER_HEADING_LEVEL}, ${chapter_label_expr(request.features.chapter_label)})
 }`
         // A chapter heading leaves its own gap below, so a section heading straight after it
@@ -663,17 +714,17 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
         // line of text would, so it isn't flattened like the divider style's (see
         // gen_heading_rules in content_passage.ts)
         chapter += `\n#let ch_tight(n, ..rest) = {
-    ch(n)
+    ch(n, ..rest)
     state("ch-heading-open", false).update(true)
 }`
     }
 
-    // Quiet chapter marker — advances the running-chapter state without drawing anything. The
+    // Quiet chapter marker — marks the chapter without drawing anything. The
     // bilingual columns layout swaps the in-cell #ch for this so the marker isn't drawn once per
     // translation: the divider style draws a single divider at full grid width and the margin
     // number style keeps only the primary translation's numeral (see gen_multi_bible_grids in
     // content_passage.ts)
-    chapter += `\n#let ch_quiet(n, ..rest) = ${running.chapter}.update(n)`
+    chapter += `\n#let ch_quiet(n, ..rest) = ch_update(n, ..rest)`
 
     // Chapter marker for a chapter that opens straight into a section heading — the generator
     // swaps #ch for it wherever the markup has one directly followed by a heading (see
@@ -685,7 +736,7 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
         && (is_divider_style(features.show_chapters_style)
             || features.show_chapters_style === 'heading' || features.show_chapters_style === 'float')
     if (!own_tight) {
-        chapter += '\n#let ch_tight(n, ..rest) = ch(n)'
+        chapter += '\n#let ch_tight(n, ..rest) = ch(n, ..rest)'
     }
 
     // Verse marker (#vn) — superscript bold number glued to the next word with a narrow
@@ -734,6 +785,7 @@ export function gen_preamble(request:TypstRequest, overrides:PreambleOverrides =
 
 // Document setup
 #set document(title: "${escape_typst_str(request.title)}")
+${request.running_headings ? CHAPTER_MARKS : ''}
 #set page(
     width: ${overrides.width ?? bled_width(page)},
     height: ${bled_height(page)},

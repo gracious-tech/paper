@@ -293,7 +293,8 @@ describe('running-head state', () => {
         }))
         expect(result).toContain('state("running-active", true)')
         expect(result).toContain('state("running-book", "Exodus")')
-        expect(result).toContain('state("running-chapter", 3)')
+        // The chapter is read off the pages' chapter marks, falling back to the seed until one
+        expect(result).toContain('#[#metadata((chapter: 3, kind: "item"))<pb-chapter>]')
     })
 
     it('seeds a half-blank passage with its fixed physical side', () => {
@@ -304,10 +305,11 @@ describe('running-head state', () => {
     })
 
     it('leaves the states inert when the compile opens on a title page', () => {
-        const result = generate_typst(make_request({content: [make_title(), make_passage()]}))
+        const result = generate_typst(make_request({running_headings: true,
+            content: [make_title(), make_passage()]}))
         expect(result).toContain('state("running-active", false)')
-        expect(result).toContain('state("running-chapter", 0)')
-        expect(result).not.toContain('state("running-chapter", 1)')
+        expect(result).toContain('str(pb-running-chapter(recto, 0))')
+        expect(result).not.toContain('str(pb-running-chapter(recto, 1))')
     })
 
     it('resets the states at each further item', () => {
@@ -370,7 +372,7 @@ describe('generate_typst_facing', () => {
             ...facing_request().features, show_chapters: true, show_chapters_style: 'divider'}}),
             {...facing_passage(), bibles: [{content: '#ch(2)\n\n#vn(1)NIV content'},
                 {content: '#ch(2)\n\n#vn(1)ESV content'}]})
-        expect(divider.match(/#ch\(2, opening: true\)/g)).toHaveLength(2)
+        expect(divider.match(/#ch\(2, (secondary: true, )?opening: true\)/g)).toHaveLength(2)
         expect(divider).not.toContain('#ch_divider(2)')
     })
 
@@ -465,7 +467,38 @@ describe('generate_typst_facing', () => {
             {...facing_request(), running_headings: true},
             {...facing_passage(), book_name: 'Exodus', start_chapter: 3})
         expect(result).toContain('state("running-book", "Exodus").at(here())')
-        expect(result).toContain('str(state("running-chapter", 3).at(here()))')
+        expect(result).toContain('str(pb-running-chapter(false, 3))')
+        expect(result).toContain('#[#metadata((chapter: 3, kind: "item"))<pb-chapter>]')
+    })
+
+    // Both halves show the same verses, so the spread runs from the left half's first chapter to
+    // the right half's last, the right half reading the chapters of the translation set there
+    it('heads the left half with the spread\'s first chapter and the right with its last', () => {
+        const result = generate_typst_facing(
+            {...facing_request(), running_headings: true}, facing_passage())
+        const left = result.indexOf('str(pb-running-chapter(false, 1))')
+        const right = result.indexOf('str(pb-running-chapter(true, 1, second: true))')
+        expect(left).toBeGreaterThan(-1)
+        expect(right).toBeGreaterThan(left)
+        // In RTL the primary translation is set on the right half, so it's the primary's there
+        const rtl = generate_typst_facing(make_request({running_headings: true,
+            typography: {...TEST_TYPOGRAPHY, dir: 'rtl'}}), facing_passage())
+        expect(rtl).toContain('str(pb-running-chapter(true, 1))')
+        expect(rtl).not.toContain('second: true))')
+    })
+
+    it('marks chapter ends in the primary translation, for a running heading only', () => {
+        const passage = facing_passage()
+        const bibles = passage.bibles.map(bible =>
+            ({...bible, content: '#ch(1)\n#vn(1)One.\n\n#ch(2)\n#vn(1)Two.'}))
+        const result = generate_typst_facing(
+            {...facing_request(), running_headings: true}, {...passage, bibles})
+        expect(result.match(/#ch_early\(2\)#vn\(1\)One\./g)).toHaveLength(1)
+        // The second translation's chapters are marked as its own
+        expect(result).toContain('#ch(2, secondary: true)')
+        const off = generate_typst_facing(
+            {...facing_request(), running_headings: false}, {...passage, bibles})
+        expect(off).not.toContain('#ch_early')
     })
 
     it('heads the second translation\'s half with its own book name', () => {
@@ -473,7 +506,7 @@ describe('generate_typst_facing', () => {
             {...facing_request(), running_headings: true},
             {...facing_passage(), book_name: 'Genesis', book_name2: 'Génesis'})
         const verso = result.indexOf('state("running-book", "Genesis").at(here())')
-        const recto = result.indexOf('"Génesis" + " " + str(state("running-chapter"')
+        const recto = result.indexOf('"Génesis" + " " + str(pb-running-chapter(true, 1, second: true))')
         expect(verso).toBeGreaterThan(-1)
         expect(recto).toBeGreaterThan(verso)
     })

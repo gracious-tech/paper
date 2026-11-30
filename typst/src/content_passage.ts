@@ -235,13 +235,15 @@ function gen_passage_title(passage:TypstPassage, page:PageConfig):string {
 // used when a second translation is actually rendered side-by-side (grid layout with 2 bibles)
 // — see gen_multi_bible_grids. locale2 is the extra `text()` args giving that translation its
 // own language/direction ('' = inherit; see gen_locale_args). chapter_first is whether the
-// chapter the passage opens on gets its marker (see quiet_leading_chapter_marker)
+// chapter the passage opens on gets its marker (see quiet_leading_chapter_marker), and
+// chapter_ends whether each chapter's end is marked for a running heading (see
+// mark_chapter_ends)
 export function gen_passage(
     passage:TypstPassage, page:PageConfig, image_style:ImageStyle,
     font_size:string, font_text2:string, font_headings2:string, font_size2:string,
     font_fallbacks2:string[], locale2:string, line_height:number, line_height2:number,
     chapter_style:ChapterStyle, chapter_first:boolean,
-    poetry_outdent:boolean,
+    poetry_outdent:boolean, chapter_ends:boolean,
 ):string {
     const parts:string[] = []
 
@@ -280,7 +282,7 @@ export function gen_passage(
     // Build the scoped block with passage-specific function definitions and show rules
     const inner = gen_passage_inner(passage, use_grid, font_size, font_text2, font_headings2,
         font_size2, font_fallbacks2, locale2, line_height, line_height2, passage.column_gap,
-        chapter_style, chapter_first, poetry_outdent)
+        chapter_style, chapter_first, poetry_outdent, chapter_ends)
 
     // Wrap in a scoped block so settings don't leak to other content
     parts.push(`#[
@@ -301,6 +303,7 @@ export function gen_passage_facing(
     font_size:string, font_text2:string, font_headings2:string, font_size2:string,
     font_fallbacks2:string[], locale2:string, line_height:number, line_height2:number,
     gutter:string, chapter_style:ChapterStyle, chapter_first:boolean, poetry_outdent:boolean,
+    chapter_ends:boolean,
 ):string {
     const parts:string[] = []
 
@@ -344,7 +347,7 @@ export function gen_passage_facing(
     const grid_style = is_inline_style(chapter_style) ? chapter_style : 'none'
     const inner = gen_passage_inner(passage, true, font_size, font_text2, font_headings2,
         font_size2, font_fallbacks2, locale2, line_height, line_height2, gutter,
-        grid_style, chapter_first, poetry_outdent)
+        grid_style, chapter_first, poetry_outdent, chapter_ends)
     parts.push(`#[
 ${inner}
 ]`)
@@ -381,6 +384,7 @@ function gen_passage_inner(
     font_fallbacks2:string[], locale2:string, line_height:number, line_height2:number,
     gutter:string,
     chapter_style:ChapterStyle, chapter_first:boolean, poetry_outdent:boolean,
+    chapter_ends:boolean,
 ):string {
     const lines:string[] = []
 
@@ -429,8 +433,9 @@ function gen_passage_inner(
     // Unless chapter_first, a passage that opens exactly on a chapter boundary has its own
     // opening chapter marker quieted, leaving the passage reference to announce that chapter
     // (see quiet_leading_chapter_marker); the grid path does the same per translation
-    const own = passage.show_headings ? passage.bibles[0]!.content
-        : major_range_as_mr(passage.bibles[0]!.content)
+    const fetched = chapter_ends ? mark_chapter_ends([passage.bibles[0]!.content])[0]!
+        : passage.bibles[0]!.content
+    const own = passage.show_headings ? fetched : major_range_as_mr(fetched)
     const opened = chapter_first ? own : quiet_leading_chapter_marker(own)
     const content = use_grid ? null : breaks_psalms(passage, chapter_style)
         ? psalm_breaks(opened, passage.show_headings) : opened
@@ -453,7 +458,7 @@ function gen_passage_inner(
         lines.push(gen_multi_bible_grids(
             passage, gutter, font_text2, font_headings2, font_size2, font_fallbacks2, locale2,
             line_height, line_height2,
-            chapter_style, chapter_first))
+            chapter_style, chapter_first, chapter_ends))
     } else {
         // A bilingual book's passage that only one translation has (the other lacks the book)
         // still reads that translation's own way when the document runs the other (see
@@ -692,7 +697,7 @@ function gen_multi_bible_grids(
     passage:TypstPassage, gutter:string,
     font_text2:string, font_headings2:string, font_size2:string, font_fallbacks2:string[],
     locale2:string, line_height:number, line_height2:number, chapter_style:ChapterStyle,
-    chapter_first:boolean,
+    chapter_first:boolean, chapter_ends:boolean,
 ):string {
     const fonts2 = [font_text2, ...font_fallbacks2].map(f => `"${escape_typst_str(f)}"`).join(', ')
 
@@ -740,15 +745,18 @@ function gen_multi_bible_grids(
     // the numeral at the start of the lines, since each half's both sides are real margins
     if (dir1 && chapter_style === 'float') {
         const side = dir1 === 'rtl' ? 'left' : 'right'
-        primary_dir_rule += `#let ch(n, ..rest) = ch_float(n, side: ${side}, into_text: true)
-#let ch_tight(n, ..rest) = ch_float(n, side: ${side})
+        primary_dir_rule += `#let ch(n, ..rest) = ch_float(n, side: ${side}, into_text: true, ..rest)
+#let ch_tight(n, ..rest) = ch_float(n, side: ${side}, ..rest)
 `
     }
 
     const own = (bible:BiblePassageData|undefined) => !bible ? ''
         : passage.show_headings ? bible.content : major_range_as_mr(bible.content)
-    const rows = build_aligned_rows(own(passage.bibles[0]), own(passage.bibles[1]),
+    // Chapter ends are marked across the rows, once they're cut: marked before, one in front of a
+    // verse marker would end the row before that verse's (see mark_chapter_ends)
+    const aligned = build_aligned_rows(own(passage.bibles[0]), own(passage.bibles[1]),
         passage.multi_align)
+    const rows = chapter_ends ? mark_row_chapter_ends(aligned) : aligned
     const psalms = breaks_psalms(passage, chapter_style)
 
     // A row that opens with a heading gets the heading's top margin at the row level, since the
@@ -827,6 +835,7 @@ function gen_multi_bible_grids(
             cell_a = mark_opening_chapter_marker(cell_a)
             cell_b = mark_opening_chapter_marker(cell_b)
         }
+        cell_b = secondary_chapter_markers(cell_b)
 
         // The row-level heading margin is skipped when a full-width divider opens the row: the
         // divider's own bottom margin is already the gap, and stacking the two would leave the
@@ -864,8 +873,18 @@ function tighten_chapter_before_heading(markup:string):string {
 }
 
 
-// Swap every chapter marker in a chunk of pre-rendered markup for the state-only #ch_quiet
-// (see preamble.ts) — it advances the running chapter without drawing anything, used where the
+// Flag every chapter marker in a bilingual layout's second translation as such, so it draws what
+// it would but marks its chapter as the second translation's (see ch_update and CHAPTER_MARKS in
+// preamble.ts): the rows follow the primary's verses, while the other's chapter can open a row
+// early and would otherwise set the page's chapter before any of it is there. Run once the
+// cell's other rewrites are done, as they match the markers' plain forms
+function secondary_chapter_markers(markup:string):string {
+    return markup.replace(/#ch(_quiet|_tight)?\((\d+)/g, '#ch$1($2, secondary: true')
+}
+
+
+// Swap every chapter marker in a chunk of pre-rendered markup for the mark-only #ch_quiet
+// (see preamble.ts) — it marks the chapter without drawing anything, used where the
 // bilingual columns layout draws the marker itself rather than once per translation cell
 function quiet_chapter_markers(markup:string):string {
     return markup.replace(CH_MARKER, '#ch_quiet($1)')
@@ -884,7 +903,7 @@ const HEADING_LINE = /^[ \t]*(={1,6}\s.*|#[ms]r\[.*)$/gm
 // chapter's text, past any headings, as #ch_inline (see preamble.ts): onto a psalm's title where
 // it has one of its own (one that verse 1 doesn't open), else onto the first verse, whose own
 // number is then dropped when it's verse 1 since the chapter's takes its place (a chapter opening
-// on a later verse keeps that verse's number after it). The marker becomes the state-only
+// on a later verse keeps that verse's number after it). The marker becomes the mark-only
 // #ch_quiet. Markers already quieted (a passage's own opening chapter, unless chapter_first) are
 // left alone, so that verse keeps its ordinary number.
 //
@@ -975,8 +994,8 @@ function major_range_as_mr(markup:string):string {
 // A passage that begins exactly on a chapter boundary (e.g. "1 Cor 6") opens with a #ch(n)
 // marker that would draw the chapter number — as a divider, margin numeral or "Chapter N"
 // heading depending on the document style — right where the passage's own reference/title
-// already announces it. Swap just that opening marker for the state-only #ch_quiet so the
-// running-chapter state still advances while nothing is drawn; any later #ch(n) in a
+// already announces it. Swap just that opening marker for the mark-only #ch_quiet so the
+// chapter is still marked while nothing is drawn; any later #ch(n) in a
 // multi-chapter passage renders normally. A passage starting mid-chapter has no leading marker
 // at all (the USX->Typst converter only emits one at a chapter's opening verse), so this is a
 // no-op there.
@@ -992,4 +1011,92 @@ function quiet_leading_chapter_marker(markup:string):string {
 // whose pattern doesn't expect arguments after the number; a quieted marker is left alone
 function mark_opening_chapter_marker(markup:string):string {
     return markup.replace(/^(\s*)#ch(_tight)?\((\d+)\)/, '$1#ch$2($3, opening: true)')
+}
+
+
+// Calls whose content is a note on the text rather than the text itself
+const NOTE_CALLS = new Set(['footnote', 'studynote'])
+
+
+// Put a #ch_early(n) before the last verse marker of the chapter before each chapter marker
+// #ch(n): a chapter mark (see CHAPTER_MARKS in preamble.ts) where that verse starts, after which
+// the next verse to start is chapter n's. A page then heads itself with the chapter of the first
+// verse starting on it, as printed Bibles do, even when that verse opens the page, where the
+// chapter's own marker comes too late (a page's header is laid out before its body). Right
+// before the verse number, a boundary the text already has (the number is set apart in bold),
+// so a bare mark there changes nothing about how the text is shaped or broken into lines, unlike
+// anything at the chapter's last word or between the number and its verse. A chapter with no
+// verse marker of its own (outside a note) goes unmarked, leaving its own marker to mark it, as
+// it always has. Takes a translation's markup as fetched, before the passage's own rewrites of
+// the chapter markers, in consecutive chunks (a bilingual layout's rows), since that verse can
+// be a chunk before its chapter's end
+export function mark_chapter_ends(chunks:string[]):string[] {
+    // Where each #ch_early goes, per chunk
+    const marks = chunks.map(():[number, string][] => [])
+    let last_verse:[number, number]|null = null
+    chunks.forEach((chunk, c) => {
+        const notes = note_ranges(chunk)
+        // The first note not yet passed, as markers come in order
+        let note = 0
+        for (const match of chunk.matchAll(/#(vn|ch)\((\d+)\)/g)) {
+            while (note < notes.length && notes[note]![1] < match.index) {
+                note += 1
+            }
+            if (match[1] === 'ch') {
+                if (last_verse) {
+                    marks[last_verse[0]]!.push([last_verse[1], match[2]!])
+                }
+                last_verse = null
+            } else if (!(note < notes.length && notes[note]![0] < match.index)) {
+                last_verse = [c, match.index]
+            }
+        }
+    })
+    return chunks.map((chunk, c) => {
+        const parts:string[] = []
+        let done = 0
+        for (const [at, chapter] of marks[c]!) {
+            parts.push(chunk.slice(done, at), `#ch_early(${chapter})`)
+            done = at
+        }
+        parts.push(chunk.slice(done))
+        return parts.join('')
+    })
+}
+
+
+// mark_chapter_ends for a bilingual layout's rows, down the primary translation's column only:
+// the rows follow its verses, while the other's can fall a row early (see cut_at_verses), and
+// whichever marker came first would set the page's chapter
+function mark_row_chapter_ends(rows:[string, string][]):[string, string][] {
+    const first = mark_chapter_ends(rows.map(row => row[0]))
+    return rows.map((row, i) => [first[i]!, row[1]])
+}
+
+
+// The offsets of each note's brackets in markup (see NOTE_CALLS), in order, the outermost only
+// where one holds another. Escaped brackets (`\[`) are text, and unbalanced ones go unmatched
+function note_ranges(markup:string):[number, number][] {
+    const ranges:[number, number][] = []
+    const stack:number[] = []
+    for (let i = 0; i < markup.length; i++) {
+        const char = markup[i]
+        if (char === '\\') {
+            i += 1
+        } else if (char === '[') {
+            stack.push(i)
+        } else if (char === ']') {
+            const open = stack.pop()
+            const name = open === undefined ? null
+                : /#([a-z_]+)$/.exec(markup.slice(Math.max(0, open - 20), open))?.[1]
+            if (open !== undefined && name && NOTE_CALLS.has(name)) {
+                // A note closing around ones already found replaces them
+                while (ranges.length && ranges[ranges.length - 1]![0] > open) {
+                    ranges.pop()
+                }
+                ranges.push([open, i])
+            }
+        }
+    }
+    return ranges
 }

@@ -1,9 +1,9 @@
 
 import {escape_typst_str} from 'typst-utils'
 
-import {gen_preamble, gen_furniture_cell, gen_furniture_slots, gen_furniture_heading,
-    gen_running_states, gen_title_page_gate, gen_physical_row, INERT_RUNNING_SEED,
-    FURNITURE_RULES} from './preamble.js'
+import {gen_preamble, gen_chapter_mark, gen_furniture_cell, gen_furniture_slots,
+    gen_furniture_heading, gen_running_states, gen_title_page_gate, gen_physical_row,
+    INERT_RUNNING_SEED, FURNITURE_RULES} from './preamble.js'
 import {gen_passage, gen_passage_facing, passage_columns, text_chapter_style}
     from './content_passage.js'
 import {gen_title} from './content_title.js'
@@ -160,10 +160,10 @@ function running_seed(item:TypstContentItem|undefined):RunningSeed {
 
 
 // Reset the running-heading state (read by preamble.ts's page-furniture row) at the start of
-// each content item, so a compile holding several items switches over at each one — further
-// updated by #ch(n) calls as content progresses through a passage, see preamble.ts. `states`
-// carries the compile's seeded state accessors, so every access to a key shares one initial
-// value (see gen_running_states)
+// each content item, so a compile holding several items switches over at each one, and mark the
+// chapter a passage opens on, which the #ch(n) calls through it then mark on from (see
+// CHAPTER_MARKS in preamble.ts). `states` carries the compile's seeded state accessors, so every
+// access to a key shares one initial value (see gen_running_states)
 function gen_running_state_reset(
     item:TypstContentItem, states:ReturnType<typeof gen_running_states>,
 ):string {
@@ -176,7 +176,7 @@ function gen_running_state_reset(
     return `#${states.active}.update(true)
 ${numbered}
 #${states.book}.update("${escape_typst_str(seed.book)}")
-#${states.chapter}.update(${seed.chapter})
+#${gen_chapter_mark(String(seed.chapter), 'item')}
 #${states.side}.update(${side})`
 }
 
@@ -310,11 +310,11 @@ export function generate_typst_facing(
     // Seed the running-heading state for this passage — facing documents don't go through
     // generate_typst's per-item loop, so this mirrors gen_running_state_reset manually. A
     // facing passage can itself span multiple chapters, so #ch(n) calls within its content
-    // (via gen_passage_facing below) keep advancing the chapter from here, same as any other
+    // (via gen_passage_facing below) keep marking the chapter from here, same as any other
     // passage. running-side isn't relevant here — facing pages don't interact with half_blank
     parts.push(`#${states.active}.update(true)
 #${states.book}.update("${escape_typst_str(passage.book_name)}")
-#${states.chapter}.update(${passage.start_chapter})`)
+#${gen_chapter_mark(String(passage.start_chapter), 'item')}`)
     parts.push(gen_passage_facing(passage, page, request.image_style,
         typography.font_size, typography.font_text2,
         typography.font_headings2, typography.font_size2, typography.font_fallbacks2,
@@ -322,7 +322,8 @@ export function generate_typst_facing(
         typography.line_height2,
         gutter,
         text_chapter_style(request.features),
-        request.features.show_chapters_first || passage.continues, typography.poetry_outdent))
+        request.features.show_chapters_first || passage.continues, typography.poetry_outdent,
+        request.running_headings))
     return parts.join('\n\n')
 }
 
@@ -356,21 +357,25 @@ function gen_facing_furniture(
     }
 
     // Each half computes its own page number and heading. Ungated (unlike the general case) — a
-    // facing compile is a single passage end to end, so every one of its pages is a passage page
-    const heading = (book?:string) =>
-        gen_furniture_cell(request.running_headings, gen_furniture_heading(seed, book), null)
+    // facing compile is a single passage end to end, so every one of its pages is a passage page.
+    // The halves show the same verses, so the spread's range is the left half's first chapter
+    // to the right half's last: the left half carries the lower page number, read first. Each
+    // half's book is the translation it shows, as is a recto's chapter (see CHAPTER_MARKS); a
+    // verso's is always the primary's, as only its last verses are marked (see
+    // mark_row_chapter_ends in content_passage.ts)
+    const heading = (recto:boolean, second:boolean) => gen_furniture_cell(
+        request.running_headings, gen_furniture_heading(seed, String(recto),
+            second ? book_name2 ?? undefined : undefined, recto && second), null)
     const number = (expr:string) =>
         gen_furniture_cell(request.running_pages, `str(${expr})`, null)
 
     // The content grid runs in text direction, so an RTL document puts the primary translation
     // on the right half and the second on the left
     const dir = request.typography.dir
-    const heading1 = heading()
-    const heading2 = heading(book_name2 ?? undefined)
     const left = gen_furniture_slots(request, number(`${start_page} + 2 * (n - 1)`),
-        dir === 'rtl' ? heading2 : heading1)
+        heading(false, dir === 'rtl'))
     const right = gen_furniture_slots(request, number(`${start_page} + 2 * n - 1`),
-        dir === 'rtl' ? heading1 : heading2)
+        heading(true, dir !== 'rtl'))
 
     // A facing document renders exactly one passage, so its own title (if any) is what decides
     // whether the double page it opens on drops header furniture — see gen_title_page_gate
@@ -428,7 +433,7 @@ function gen_content_item(item:TypstContentItem, request:TypstRequest):string {
                 request.typography.line_height, request.typography.line_height2,
                 text_chapter_style(request.features),
                 request.features.show_chapters_first || item.continues,
-                request.typography.poetry_outdent)
+                request.typography.poetry_outdent, request.running_headings)
         case 'title':
             return gen_title(item, request.page, request.titlepage.font,
                 request.titlepage.frame, request.titlepage.color_text,
