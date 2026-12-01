@@ -757,8 +757,9 @@ export async function build_new_blueprint(draft:NewDesignDraft, pages:number|nul
         // own, with the style's picture for it. Each book opens on a title page under its name in
         // the first translation, its chapters marked by badges, except a lone book of several
         // chapters, which the cover names, so its chapters open on title pages instead
+        // Each book's title is stored in its translation's words, which only load with it
         const [sections, credits] = await Promise.all([fetch_collection_sections(),
-            fetch_image_credits()])
+            fetch_image_credits(), ensure_bible_books_loaded(blueprint.bibles[0])])
         const style = draft.illustration_style ?? ''
         const books = canonical_books(draft.books)
         const chapter_pages = books.length === 1 && (last_verse[books[0] ?? '']?.length ?? 0) > 1

@@ -842,3 +842,50 @@ describe('BibleContent.fetch_book_txt', () => {
             'https://assets.test/bibles/eng_a/typst/gen.json')
     })
 })
+
+
+describe('BibleContent.resolve book names', () => {
+
+    // A fake collection that, like fetch-client's, names books in English until the translation's
+    // extras have been fetched, and then in its own language
+    const make_collection = (extras_fail:boolean) => {
+        const local:Record<string, string> = {}
+        const name = (book:string) => local[book] ?? 'Genesis'
+        return {
+            get_resources: () => ({spa_a: make_resource({id: 'spa_a', language: 'spa'})}),
+            get_books: () => ({gen: {name: name('gen'), available: true}}),
+            fetch_translation_extras: vi.fn(() => extras_fail
+                ? Promise.reject(new Error('offline'))
+                : Promise.resolve().then(() => {
+                    local['gen'] = 'Génesis'
+                })),
+            fetch_book: () => Promise.resolve({get_passage_from_ref: () => '#ch(1)\n#vn(1)Texto.'}),
+            reference_to_string: (ref:{book:string}) => name(ref.book),
+        } as unknown as BibleCollection
+    }
+
+    const blue = () => make_blueprint({bibles: ['spa_a'], passage_title: 'titlepage', content: [{
+        type: 'passage', id: 'p1', book: 'gen', start_chapter: null, start_verse: null,
+        end_chapter: null, end_verse: null, title: null, title_subtitle: '', title_icon: null,
+        image: null}]})
+
+    beforeEach(() => {
+        vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', {status: 404}))))
+    })
+
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('names books in the translation\'s own language from a cold start', async () => {
+        const collection = make_collection(false)
+        const request = await new BibleContent({collection}).resolve(blue())
+        expect(collection.fetch_translation_extras).toHaveBeenCalledWith('spa_a')
+        expect(request.content[0]).toMatchObject({type: 'title', title: 'Génesis'})
+    })
+
+    it('keeps English names when the translation\'s own can\'t be fetched', async () => {
+        const request = await new BibleContent({collection: make_collection(true)}).resolve(blue())
+        expect(request.content[0]).toMatchObject({type: 'title', title: 'Genesis'})
+    })
+})

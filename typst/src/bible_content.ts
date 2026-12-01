@@ -448,6 +448,19 @@ export class BibleContent {
         const progress = on_progress ?? this.on_progress
         progress?.({stage: 'start'})
 
+        // Each translation's own book names, which titles, running heads and the contents name
+        // books by. The app loads them as a translation is picked, but a server compile or
+        // preview starts cold and would otherwise name every book in English. Cached by the
+        // collection's requester, so only the first compile of a translation fetches. Best-effort:
+        // one that can't be fetched keeps English names rather than failing the document
+        await Promise.all(blue.bibles.filter(bible => bible).map(async bible => {
+            try {
+                await this.collection.fetch_translation_extras(bible)
+            } catch {
+                // English names it is
+            }
+        }))
+
         // License metadata for the copyright statement (computed once, shared by custom pages)
         const resources = this.collection.get_resources({object: true})
 
