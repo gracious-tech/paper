@@ -168,13 +168,16 @@ ${body}
     // at its starting size, so with zeroed edges a quote enlarged mid-paragraph got only the
     // narration's pitch and its lines nearly touched. The edges also keep the first line's
     // ascenders and the last line's descenders inside the block, so measuring and centring see
-    // what's drawn. Leading may go negative for a line_height under the font's own extent
+    // what's drawn. Leading may go negative for a line_height under the font's own extent. The
+    // edges are set on the text too, not only by the par rule (which must override the preamble's
+    // zeroed par edges): text with no paragraph break isn't a paragraph to Typst, so the rule
+    // alone missed it and its lines, zero-height under the reduced leading, overlapped
     let edge(top, bottom) = measure(text(size: 100pt, top-edge: top, bottom-edge: bottom)[x])
         .height / 100pt
     let leading = ${leading} - (edge("ascender", "baseline") + edge("baseline", "descender")) * 1em
     // The text at a size, its emphasis enlarged by emph (an em length, see pb-emphasis-size)
     let render(size, emph) = block(width: avail_w - size * ${FIT_GUTTER_EM}, {
-        set text(size: size)
+        set text(size: size, top-edge: "ascender", bottom-edge: "descender")
         show par: set text(top-edge: "ascender", bottom-edge: "descender")
         set par(leading: leading, spacing: leading)
         body_content(emph)

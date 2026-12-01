@@ -204,7 +204,13 @@ export function emphasize_sentences(
         // Keep leading whitespace (incl. paragraph breaks) outside any wrapper
         const lead = sentence.match(/^\s*/)![0]
         const core = sentence.slice(lead.length)
-        // The sentence's terminator, ignoring trailing quotes/brackets
+        // Trailing whitespace alone (e.g. a closing paragraph break) stays bare: wrapped, it would
+        // no longer end the paragraph
+        if (!core) {
+            return escape_typst(lead)
+        }
+        // The sentence's terminator, ignoring trailing quotes/brackets. Empty for a fragment of
+        // closers alone, which every includes() below would match
         let end = core.length
         while (end > 0 && TRAILING_CLOSERS.includes(core[end - 1]!)) {
             end--
@@ -212,8 +218,8 @@ export function emphasize_sentences(
         const terminator = core[end - 1] ?? ''
         const escaped = escape_typst(core)
         const size = 'size: pb-emphasis-size'
-        const args = QUESTION_MARKS.includes(terminator) ? [size, 'style: "italic"']
-            : EXCLAMATION_MARKS.includes(terminator) ? [size, 'weight: "bold"']
+        const args = terminator && QUESTION_MARKS.includes(terminator) ? [size, 'style: "italic"']
+            : terminator && EXCLAMATION_MARKS.includes(terminator) ? [size, 'weight: "bold"']
             : in_quote ? [size]
             : []
         if (args.length && color) {

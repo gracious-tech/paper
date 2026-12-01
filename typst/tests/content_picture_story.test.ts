@@ -343,6 +343,9 @@ describe('body fitting', () => {
     it('sizes each line by its own biggest text, so an enlarged quote gets room', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}))
         expect(out).toContain('show par: set text(top-edge: "ascender", bottom-edge: "descender")')
+        // On the text too: text with no paragraph break isn't a par, so the rule alone misses it
+        expect(out).toContain(
+            'set text(size: size, top-edge: "ascender", bottom-edge: "descender")')
     })
 
     it('targets a bigger fill fraction in a cramped grid cell than a half page', () => {

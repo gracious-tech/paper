@@ -233,6 +233,11 @@ describe('emphasize_sentences', () => {
             '#text(size: pb-emphasis-size, weight: "bold")[Why?!]; #text(size: pb-emphasis-size, weight: "bold")[Who?!];')
     })
 
+    // Trailing whitespace stays bare, so a closing paragraph break still ends the paragraph
+    it('leaves a closing paragraph break unwrapped', () => {
+        expect(emphasize_sentences('He left.\n\n', null)).toBe('He left.\n\n')
+    })
+
     // Narration either side of a quote stays unemphasized, the quote alone is wrapped
     it('splits narration off before a quote opens and after it closes', () => {
         expect(emphasize_sentences('He said “Go now.” and went', null)).toBe(
