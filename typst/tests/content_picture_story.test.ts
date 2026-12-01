@@ -221,7 +221,7 @@ describe('grid layout', () => {
 
     it('insets the text away from the image it sits beside', () => {
         const out = gen(make_story({slides: [image_slide('a.jpg', 'Body')]}), 'grid')
-        expect(out).toContain('inset: (left: 15mm)')
+        expect(out).toContain('inset: (left: 16pt)')
     })
 
     it('spans the full row width with a text-only slide, fit to the row', () => {
@@ -351,6 +351,14 @@ describe('body fitting', () => {
         expect(single).toContain('let low_fit = fit_within(avail_h * 0.5)')
         // Both rise to the same limit
         expect(grid).toContain('let target_h = avail_h * (0.8 + 0.05 * fuller)')
+    })
+
+    it('fills less of a borderless grid row, whose rows touch', () => {
+        const slides = [image_slide('a.jpg', 'Body'), make_slide({image: null, body: 'Only'})]
+        const out = gen(make_story({slides}), 'grid', false, 'borderless')
+        expect(out).toContain('let low_fit = fit_within(avail_h * 0.7)')
+        expect(out).toContain('let target_h = avail_h * (0.7 + 0.05 * fuller)')
+        expect(out).not.toContain('avail_h * 0.8')
     })
 
     it('stacks a second translation below the first and scales it by the size ratio', () => {

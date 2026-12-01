@@ -79,6 +79,11 @@ export function beside_text_size(page:PageConfig, image_style:ImageStyle, shape:
 // rows touch
 const GRID_ROW_GAP = 8
 
+// The gap (pt) between a grid row's image and the text beside it: a little wider than between
+// rows so the text reads clear of the picture, but far narrower than the page's margin, which
+// squeezed the text's already narrow column
+export const GRID_TEXT_GAP = GRID_ROW_GAP * 2
+
 
 // The height of one row of the picture-story grid
 export function grid_row_height(page:PageConfig):number {

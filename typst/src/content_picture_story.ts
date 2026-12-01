@@ -2,7 +2,7 @@
 import {escape_typst_str} from 'typst-utils'
 
 import {gen_box_image, gen_fitted_image, parse_unit} from './helpers.js'
-import {GRID_ROWS, beside_text_size, content_size, grid_image_height, grid_image_size,
+import {GRID_ROWS, GRID_TEXT_GAP, beside_text_size, content_size, grid_image_height, grid_image_size,
     grid_row_height, length_pt, typst_pt} from './image_layout.js'
 import {bled_height, bled_margins, bled_width, plus_bleed_y} from './page_bleed.js'
 
@@ -34,6 +34,10 @@ import type {ImageStyle, PageConfig, TypstPictureStory, TypstPictureStorySlide} 
 const FIT_HARD_RATIO = 0.85
 const FIT_TARGET_SINGLE:FitTarget = [0.5, FIT_HARD_RATIO]
 const FIT_TARGET_GRID:FitTarget = [0.8, FIT_HARD_RATIO]
+// A borderless grid's rows touch, with no gap to hold the next row's picture off the text, so its
+// text fills less of its row: about 16pt clear above and below on a default page, as at its side
+// (see GRID_TEXT_GAP)
+const FIT_TARGET_GRID_BORDERLESS:FitTarget = [0.7, 0.75]
 const FIT_ROOMY = 22
 const FIT_MAX_HEIGHT_RATIO = 1 / 6
 const FIT_MIN_SIZE_RATIO = 0.35
@@ -377,6 +381,7 @@ function gen_grid_row(
     const content_w = typst_pt(content_size(page).width)
     const cell_h = typst_pt(row_h)
     const dy = typst_pt(row_h * row)
+    const target = image_style === 'borderless' ? FIT_TARGET_GRID_BORDERLESS : FIT_TARGET_GRID
 
     // No image: the body (if any) spans the full row width, centred and fit-sized to the row's
     // area; blank row otherwise
@@ -385,8 +390,7 @@ function gen_grid_row(
             return ''
         }
         const fit = gen_fit_body(
-            slide.body, slide.body2, line_height, font_size, text2, content_w, cell_h,
-            FIT_TARGET_GRID)
+            slide.body, slide.body2, line_height, font_size, text2, content_w, cell_h, target)
         return gen_grid_text_place('0pt', dy, content_w, cell_h, '0pt', fit)
     }
 
@@ -410,25 +414,23 @@ function gen_grid_row(
     const image_place = gen_grid_cell_image(
         filename, image_style, image_dx, image_dy, image_w, typst_pt(size.height))
     const fit = gen_fit_body(
-        slide.body, slide.body2, line_height, font_size, text2, room.width, room.height,
-        FIT_TARGET_GRID)
+        slide.body, slide.body2, line_height, font_size, text2, room.width, room.height, target)
     const text_place = gen_grid_text_place(text_dx, dy, text_cell_w, cell_h, text_inset, fit)
     return `${image_place}\n${text_place}`
 }
 
 
 // The room a grid slide's text gets beside its image: what the image's cell (see
-// grid_image_size) leaves of the row, less an inset by the page's margin on the edge
-// touching the image, so the text isn't flush against it and reads with the same breathing room
-// as the page's own margins. Also the image's size, the text's cell width and that inset
+// grid_image_size) leaves of the row, less an inset of GRID_TEXT_GAP on the edge touching the
+// image, so the text isn't flush against it. Also the image's size, the text's cell width and
+// that inset
 function grid_room(page:PageConfig, image_style:ImageStyle, shape:number, image_left:boolean)
         :{room:TextRoom, size:Size, text_cell_w:string, text_inset:string} {
     const size = grid_image_size(page, image_style, shape)
     const text_cell_w = typst_pt(content_size(page).width - size.width)
-    const inset_side = image_left ? page.margin_left : page.margin_right
-    const room = {width: `(${text_cell_w}) - (${inset_side})`,
-        height: typst_pt(grid_row_height(page))}
-    const text_inset = image_left ? `(left: ${inset_side})` : `(right: ${inset_side})`
+    const gap = typst_pt(GRID_TEXT_GAP)
+    const room = {width: `(${text_cell_w}) - ${gap}`, height: typst_pt(grid_row_height(page))}
+    const text_inset = image_left ? `(left: ${gap})` : `(right: ${gap})`
     return {room, size, text_cell_w, text_inset}
 }
 

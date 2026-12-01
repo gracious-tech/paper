@@ -1262,13 +1262,15 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   `pb-image()`: cropped to fill their box when cropping, else shown whole and centred in it. In
   the four-per-page grid a borderless image stays within the margins (bled off, the cells reaching
   a page edge were cut unevenly against those that don't), square-cornered with its rows touching;
-  every other style leaves a small gap between rows (`GRID_ROW_GAP`).
+  every other style leaves a small gap between rows (`GRID_ROW_GAP`). A row's text sits a fixed
+  `GRID_TEXT_GAP` from its image, not the page's margin, which squeezed its narrow column.
   Painted/torn images are cropped to their space first
   (`framed_image_crops()`, from the same geometry, see the framing gotcha) and flattened onto
   white, so Typst always shows them whole
 - **A picture-story slide's text fills its own box, at a step of a fixed size ladder.** Each
   slide's text is fitted to its box in Typst (emphasis at its enlarged size, never overflowing;
-  half the box for text that's big there, rising to 85% for fuller text, `FIT_TARGET_*`),
+  half the box for text that's big there, rising to 85% for fuller text, `FIT_TARGET_*`; a
+  borderless grid's rows touch, so its text fills 70-75% to stay clear of the next row's picture),
   then set at the highest step at or under that fit of a ratio-1.25 scale up from 14pt (14, 17.5,
   22, 27pt, …, `FIT_LADDER`), capped at a share of the box's height. Bigger pages reach higher
   steps, and a book shows only a handful of sizes. A slide too full for the ladder is set at its
