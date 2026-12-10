@@ -49,6 +49,18 @@ describe('inject_study_notes', () => {
         )
     })
 
+    it('trims a trailing paragraph break from a note body', () => {
+        // A parbreak inside a footnote collapses the spacing of every entry on the page
+        const content = '#ch(1)\n#vn(1)Verse one.'
+        const notes = make_notes({
+            verses: {'1': {'1': 'Verse note\n\n'}},
+            ranges: [{start_chapter: 1, start_verse: 1, end_chapter: 1, end_verse: 3,
+                contents: 'Range note\n\n'}],
+        })
+        expect(inject_study_notes(content, notes, ref)).toBe('#ch(1)\n#vn(1)Verse one.'
+            + '#studynote[#strong[1:1-3] Range note];#studynote[#strong[1:1] Verse note];')
+    })
+
     it('labels a same-chapter range note as "chapter:verse-verse"', () => {
         const content = '#ch(1)\n#vn(1)Verse one.\n\n#vn(2)Verse two.\n\n#vn(3)Verse three.'
         const notes = make_notes({

@@ -27,8 +27,11 @@ export function inject_study_notes(
     // label) to insert there. Range notes are queued first so they always precede a
     // specific-verse note at the same key
     const insertions = new Map<string, string[]>()
-    const queue = (chapter:number, verse:number, body:string) => {
+    const queue = (chapter:number, verse:number, labelled:string) => {
         const key = `${chapter}:${verse}`
+        // Some fetched bodies end in a blank line, and a paragraph break left inside a footnote
+        // collapses the line spacing of every entry on its page until they print over each other
+        const body = labelled.trim()
         const existing = insertions.get(key)
         if (existing) {
             existing.push(body)
