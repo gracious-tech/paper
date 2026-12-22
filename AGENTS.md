@@ -1029,7 +1029,10 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   (`cover_bound_in()`), without the bleed or the multiple of 4: plain pages are padded to even
   (`TypstRequest.cover_bound`) and wrapped the same way, and a booklet's wraparound cover goes on
   top of its imposed sheets as one extra sheet, outside then blank inside (`bind_cover_sheet()`),
-  so it adds 2 PDF pages rather than 4 (`bound_cover_pages()`). A version like this has no `cover.pdf`
+  so it adds 2 PDF pages rather than 4 (`bound_cover_pages()`). A home print's cover is drawn as a
+  Form XObject rather than copied in (`wrap_in_forms()`), since Linux's libcupsfilters 2.2 moves a
+  page to fit the paper but not its patterns, which printed gradients and textures shifted or
+  turned ([#550](https://github.com/OpenPrinting/libcupsfilters/issues/550)). A version like this has no `cover.pdf`
   (`cover_bound_in()`, `has_cover_file()`), though one published before covers were bound in
   still has its own, which its non-null `cover_status` gives away, so anything about a
   published version asks `version_cover_bound_in()` instead. A cover failure fails the version

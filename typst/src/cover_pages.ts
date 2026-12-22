@@ -6,9 +6,7 @@
 // cover isn't nice to read anyway. A fold-at-home booklet's cover is instead one wraparound sheet
 // laid on top of its imposed sheets (see bind_cover_sheet).
 
-import {PDFDocument} from 'pdf-lib'
-
-import type {PDFPage} from 'pdf-lib'
+import {PDFDocument, PDFPage} from 'pdf-lib'
 
 
 // How far a page's TrimBox sits inside its MediaBox on each side, in pt
@@ -66,6 +64,26 @@ function check_size(page:PDFPage, width:number, height:number):void {
 }
 
 
+// Make a page for each cover page that draws it as one Form XObject, for home prints. libcupsfilters
+// 2.2 (Linux printing, OpenPrinting/libcupsfilters#550) fits a page to the paper by transforming its
+// content but leaves its patterns where they were, so a cover's gradient and texture printed shifted
+// or turned. A form's patterns belong to the form, so they move with it
+async function wrap_in_forms(doc:PDFDocument, pages:PDFPage[]):Promise<PDFPage[]> {
+    // Boxed by each MediaBox explicitly, as pdf-lib otherwise assumes it starts at the origin
+    const boxes = pages.map(page => {
+        const {x, y, width, height} = page.getMediaBox()
+        return {left: x, bottom: y, right: x + width, top: y + height}
+    })
+    const forms = await doc.embedPages(pages, boxes)
+    return forms.map(form => {
+        const page = PDFPage.create(doc)
+        page.setSize(form.width, form.height)
+        page.drawPage(form, {x: 0, y: 0})
+        return page
+    })
+}
+
+
 // Wrap an interior PDF in its cover: bookcover's split cover PDF (front page, then back) goes
 // first and last, each followed or preceded by a blank inside. The interior must already be
 // padded to whole sheets (see pad_multiple), so the back lands on the last sheet's back. Every
@@ -73,7 +91,8 @@ function check_size(page:PDFPage, width:number, height:number):void {
 // (home printing has none), so a mismatch throws (see check_size). The cover pages are copied whole
 // (bookcover boxes each face out of one wraparound, so their MediaBox needn't start at the
 // origin) and given the interior's trim insets, so every page tells a print workflow where it's
-// cut. Metadata is left as the interior's
+// cut. Home prints' are drawn as forms instead (see wrap_in_forms). Metadata is left as the
+// interior's
 export async function bind_cover_pages(interior:Uint8Array, cover:Uint8Array):Promise<Uint8Array> {
     const doc = await PDFDocument.load(interior, {updateMetadata: false})
     const cover_doc = await PDFDocument.load(cover)
@@ -87,7 +106,11 @@ export async function bind_cover_pages(interior:Uint8Array, cover:Uint8Array):Pr
     const {width, height} = first.getSize()
     const insets = trim_insets(first)
 
-    const [front, back] = await doc.copyPages(cover_doc, [0, 1]) as [PDFPage, PDFPage]
+    // Only home printing has no bleed, as a service that binds the cover in always bleeds
+    const is_home_print = Object.values(insets).every(inset => inset === 0)
+    const [front, back] = (is_home_print
+        ? await wrap_in_forms(doc, cover_doc.getPages())
+        : await doc.copyPages(cover_doc, [0, 1])) as [PDFPage, PDFPage]
     for (const page of [front, back]) {
         check_size(page, width, height)
         set_trim(page, insets)
@@ -119,7 +142,7 @@ export async function bind_cover_sheet(interior:Uint8Array, cover:Uint8Array)
     const sheet_back = doc.getPage(1)
     const {width, height} = sheet_front.getSize()
 
-    const [outside] = await doc.copyPages(cover_doc, [0]) as [PDFPage]
+    const [outside] = await wrap_in_forms(doc, cover_doc.getPages()) as [PDFPage]
     check_size(outside, width, height)
     outside.setRotation(sheet_front.getRotation())
 

@@ -1,11 +1,12 @@
 import {describe, it, expect} from 'vitest'
-import {PDFDocument, degrees} from 'pdf-lib'
+import {PDFArray, PDFDict, PDFDocument, PDFName, PDFStream, degrees} from 'pdf-lib'
 
 import {bind_cover, bind_cover_pages, bind_cover_sheet} from '../src/cover_pages.js'
 import {cover_bound_in, bound_cover_pages, cover_in_interior, version_cover_bound_in,
     version_bound_cover_pages} from '../src/index.js'
 import {make_blueprint} from './fixtures.js'
 
+import type {PDFPage} from 'pdf-lib'
 import type {CoverConfig} from '../src/types.js'
 
 
@@ -140,6 +141,68 @@ describe('bind_cover_sheet', () => {
         const pages = await PDFDocument.load(
             await bind_cover(await make_interior(4), await make_cover(), false))
         expect(pages.getPageCount()).toBe(8)
+    })
+})
+
+
+// Give every page of a cover a pattern, as a gradient or texture does
+async function add_patterns(cover:Uint8Array):Promise<Uint8Array> {
+    const doc = await PDFDocument.load(cover)
+    for (const page of doc.getPages()) {
+        page.node.normalizedEntries().Resources.set(PDFName.of('Pattern'),
+            doc.context.obj({P0: {Type: 'Pattern', PatternType: 2}}))
+    }
+    return doc.save()
+}
+
+
+// Whether a page holds patterns itself, and the box of each form it draws that holds some
+function find_patterns(page:PDFPage):{on_page:boolean, form_boxes:number[][]} {
+    const resources = page.node.Resources() as PDFDict
+    const forms = resources.lookupMaybe(PDFName.of('XObject'), PDFDict)
+    const form_boxes = (forms?.keys() ?? [])
+        .map(key => (forms as PDFDict).lookup(key, PDFStream).dict)
+        .filter(form => form.lookup(PDFName.of('Resources'), PDFDict).has(PDFName.of('Pattern')))
+        .map(form => form.lookup(PDFName.of('BBox'), PDFArray).asRectangle())
+        .map(({x, y, width, height}) => [x, y, width, height])
+    return {on_page: resources.has(PDFName.of('Pattern')), form_boxes}
+}
+
+
+// Print software that fits a page to the paper can leave the page's own patterns behind (see
+// wrap_in_forms), so a home print's gradient or texture must sit in a form instead
+describe('patterns in a home print\'s cover', () => {
+
+    it('sit in a form boxed to each face of a plain book\'s', async () => {
+        const interior = await PDFDocument.create()
+        interior.addPage([WIDTH, HEIGHT])
+        interior.addPage([WIDTH, HEIGHT])
+        const bound = await PDFDocument.load(await bind_cover_pages(
+            await interior.save(), await add_patterns(await make_cover())))
+        expect(bound.getPageCount()).toBe(6)
+        // The front is boxed out of the right of the wraparound, away from the origin
+        expect(find_patterns(bound.getPage(0))).toEqual(
+            {on_page: false, form_boxes: [[WIDTH - BLEED * 2, 0, WIDTH, HEIGHT]]})
+        expect(find_patterns(bound.getPage(5))).toEqual(
+            {on_page: false, form_boxes: [[0, 0, WIDTH, HEIGHT]]})
+        for (const page of bound.getPages()) {
+            expect(page.getMediaBox()).toEqual({x: 0, y: 0, width: WIDTH, height: HEIGHT})
+        }
+    })
+
+    it('sit in a form on a booklet\'s', async () => {
+        const bound = await PDFDocument.load(await bind_cover_sheet(
+            await make_booklet(2), await add_patterns(await make_wraparound())))
+        expect(find_patterns(bound.getPage(0))).toEqual(
+            {on_page: false, form_boxes: [[0, 0, WIDTH * 2, HEIGHT]]})
+    })
+
+    it('are left as they are for a printing service', async () => {
+        const bound = await PDFDocument.load(await bind_cover_pages(
+            await make_interior(4), await add_patterns(await make_cover())))
+        for (const index of [0, 7]) {
+            expect(find_patterns(bound.getPage(index))).toEqual({on_page: true, form_boxes: []})
+        }
     })
 })
 

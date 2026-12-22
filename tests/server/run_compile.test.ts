@@ -79,11 +79,12 @@ const real_retention = (await vi.importActual<typeof import('../../server/src/re
 const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
 
 
-// A real PDF with the given number of pages, as a renderer would return one
+// A real PDF with the given number of pages, as a renderer would return one: each with something
+// drawn on it, since pdf-lib can't embed a page without any content
 async function pdf_bytes(pages:number):Promise<Uint8Array>{
     const doc = await PDFDocument.create()
     for (let i = 0; i < pages; i++){
-        doc.addPage()
+        doc.addPage().drawLine({start: {x: 0, y: 0}, end: {x: 1, y: 1}})
     }
     return await doc.save()
 }
