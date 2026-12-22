@@ -64,7 +64,7 @@ import {cover_form_for_render, get_cover_title, get_cover_title_from_form,
     is_known_builtin_background, cover_typst_substitutions} from 'paper-bible-typst'
 
 import type {EmbedFormState} from 'bookcover-core'
-import type {BgCollection, InitMessage, HostMessage, WidgetMessage} from 'bookcover-web'
+import type {BgCollection, BgImageLarge, InitMessage, HostMessage, WidgetMessage} from 'bookcover-web'
 import type {CoverBgSuggestion} from '@/services/asset_suggestions'
 import type {CoverBgImage, CoverConfig} from '@/services/types'
 
@@ -76,12 +76,6 @@ const {t, locale} = useI18n()
 // iframe is cross-origin, so its errors never reach this window's own listeners). `message`
 // carries the stack too; `build` is the widget's own commit, from the bookcover repo
 type WidgetErrorMessage = Extract<WidgetMessage, {type:'error'}>
-
-// What a message that carries an image can say of its largest copy (bookcover-web's BgImageLarge).
-// TODO Drop once the installed bookcover-web's own message types have it
-interface WithLargeCopy {
-    bg_image_large?:{url:string, longest_side?:number}
-}
 
 // Longest relayed widget error kept (the server caps whole reports at 16k anyway)
 const MAX_WIDGET_ERROR_CHARS = 8000
@@ -180,7 +174,7 @@ const post_init = async (frame_window:Window):Promise<void> => {
     // collection image the user leaves alone stays a reference (and keeps its credit). A
     // collection image goes as its smaller copy, since the editor only previews it
     let bg_image:File|null = null
-    let bg_image_large:WithLargeCopy['bg_image_large']
+    let bg_image_large:BgImageLarge|undefined
     let bg_image_builtin:string|null = null
     known_bgs = new Map()
     if (cover?.bg_image?.kind === 'builtin'){
@@ -202,7 +196,7 @@ const post_init = async (frame_window:Window):Promise<void> => {
     const suggestions = cover_bg_suggestions.value
     sent_bg_suggestions = new Map(suggestions.map(item => [item.path, item]))
 
-    const message:InitMessage & WithLargeCopy = {
+    const message:InitMessage = {
         type: 'init',
         // JSON round-trip so no Vue reactive proxies reach structured clone
         preset: JSON.parse(JSON.stringify(preset)) as Partial<EmbedFormState>,
@@ -326,7 +320,7 @@ const handle_bg_collection = async (collection_id:unknown, image_id:unknown):Pro
         return
     }
     let bg_image:File|null = null
-    let bg_image_large:WithLargeCopy['bg_image_large']
+    let bg_image_large:BgImageLarge|undefined
     const choice = collection_image_ids(collection_id, image_id)
     if (choice){
         try {
@@ -344,7 +338,7 @@ const handle_bg_collection = async (collection_id:unknown, image_id:unknown):Pro
             report_error('silent', error, {context: {stage: 'cover_bg_collection'}})
         }
     }
-    const message:HostMessage & WithLargeCopy = {type: 'bg_collection_resolved', collection_id,
+    const message:HostMessage = {type: 'bg_collection_resolved', collection_id,
         image_id, bg_image, ...(bg_image_large ? {bg_image_large} : {})}
     frame_window.postMessage(message, COVER_EDITOR_ORIGIN)
 }
