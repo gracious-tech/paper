@@ -412,7 +412,7 @@ export type ProgressFn = (event:ProgressEvent) => void
 // bucket's backgrounds/<id>, immutable and publicly hosted — never uploaded or snapshotted by
 // this app), a real user upload (Storage path + content hash), or an image from the image
 // collection by its url (publicly hosted for good like a builtin, so never snapshotted either):
-// `url` is the full-size copy final renders use, `preview_url` a smaller one for previews, and
+// `url` is the largest copy, which final renders use, `preview_url` a smaller one for previews, and
 // `credit` the collection's, for the copyright statement
 export type CoverBgImage =
     {kind:'builtin', id:string} |
@@ -688,9 +688,12 @@ export interface ContentImageRef {
     url:string|null
     path:string|null
     hash:string|null
-    // A smaller copy of the same image for previews and thumbnails, where `url` is the best one
-    // available for a final build (an image collection's full.jpg, see with_preview_images)
+    // A smaller copy of the same image for previews and thumbnails, where `url` is one good enough
+    // for a final build (an image collection's full.jpg, see with_preview_images)
     preview_url?:string
+    // A larger copy than `url`, which a final build takes when the image fills a page (an image
+    // collection's 4k.jpg, see with_large_images). Too big to use for every image of a book
+    large_url?:string
     // Set for an image from a collection (and kept on its masked copies), absent otherwise
     credit?:ImageCredit
 }

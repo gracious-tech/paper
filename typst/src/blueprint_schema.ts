@@ -66,6 +66,7 @@ const content_image_ref_schema = z.object({
     path: z.string().nullable().catch(null),
     hash: z.string().nullable().catch(null),
     preview_url: z.string().min(1).optional().catch(undefined),
+    large_url: z.string().min(1).optional().catch(undefined),
     credit: image_credit_schema.optional().catch(undefined),
 }) satisfies z.ZodType<ContentImageRef>
 const content_passage_image_schema = content_image_ref_schema.extend({

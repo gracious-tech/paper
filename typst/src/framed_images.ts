@@ -41,7 +41,7 @@ export type FrameImageFn = (bytes:Uint8Array, style:FrameStyle, variant:number,
 
 // Whether a picture-story slide will have text beside its image (sync: gen_picture_story_item in
 // bible_content.ts, though a translation lacking the book can still leave a passage slide empty)
-function slide_has_body(slide:PictureStorySlide):boolean {
+export function slide_has_body(slide:PictureStorySlide):boolean {
     if (slide.mode === 'passage') {
         return !!slide.book
     }

@@ -1071,9 +1071,13 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   `BOOK_BG_VECTOR`). Until there's a picture (no story or picture style chosen yet) each is
   drawn as the regular style it stands in for (`PICTURE_PRESET_STAND_IN`).
   Choosing a different type clears the draft's cover, since it's offered other styles. Other
-  designs' photo style fills the spread with a stock photo. `url` is the image's
-  `full.jpg` and `preview_url` its `decent.jpg`, which previews
-  and the wizard cards load instead
+  designs' photo style fills the spread with a stock photo. `url` is the image's largest copy,
+  since it can fill the whole front: its `4k.jpg` if the collection has them (`has_4k` in its
+  manifest), else its `full.jpg`. `preview_url` is its `decent.jpg`, which previews (the server's
+  too) and the wizard cards load instead. Like a builtin it's public for good, so versions keep it
+  as a reference; the editor sends it to the widget as bytes and keeps the reference when the same
+  bytes come back, while any change becomes an upload. The server fetches it under the passage-image url rule
+  (`is_fetchable_image_url`, checked in `check_assets()`)
 - **A picture story's cover title is its first story's heading laid out in lines**: big lines
   for its distinctive words, small ones for lead-ins and joins ("~The | Greatest | ~in the
   Kingdom"), chosen story by story and stored in `app/src/services/story_titles/<lang>.json`
@@ -1286,17 +1290,16 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   Unlike verse text's zero-height lines (see the preamble), a slide's lines are as tall as the
   font's ascender and descender at their biggest text, leading reduced to match: a paragraph's
   leading resolves at its starting size, so a quote enlarged after plain narration was cramped
-- **Collection images are built from their best copy and previewed from a smaller one.** Story
-  slides and pasted collection URLs store `url` = the image's `full.jpg` (the book's size isn't
-  known when it's picked, so nothing is capped) and `preview_url` = its `decent.jpg`. Every
-  preview path (the live preview and page estimate in `compile_preview_window()`, server previews
-  in `run_preview`) runs the content through
-  `with_preview_images()` first; a build never does, so only it fetches the full copies. A
-  painted/torn image is framed from whichever copy that path uses. The server checks `preview_url`
-  against the image url rule too, since its previews fetch it Like a builtin it's public for good, so versions keep it as a reference; the
-  editor sends it to the widget as bytes and keeps the reference when the same bytes come back,
-  while any change becomes an upload. The server fetches it under the passage-image url rule
-  (`is_fetchable_image_url`, checked in `check_assets()`)
+- **Collection images are built from one copy and previewed from a smaller one.** Story
+  slides and pasted collection URLs store `url` = the image's `full.jpg`, `preview_url` = its
+  `decent.jpg` and, if the collection has them, `large_url` = its `4k.jpg`. A build takes the large
+  copy only for an image with a page to itself (`with_large_images()`, applied in `resolve()`: a
+  slide without text, one slide per page), since the full one is sharp enough beside text and 4K
+  throughout would bloat the book. Every preview path (the live preview and page estimate in
+  `compile_preview_window()`, server previews in `run_preview`) runs the content through
+  `with_preview_images()` first; a build never does, so only it fetches the larger copies. A
+  painted/torn image is framed from whichever copy that path uses. The server checks every copy's
+  url against the image url rule, since it may fetch any of them
 - **Uploaded bg bytes round-trip unmodified**, and `handle_finished()` in
   `DialogCoverEditor.vue` depends on it: it hashes the returned File to tell an untouched
   background from a new one, so a re-encode on the widget's side would mint a fresh Storage

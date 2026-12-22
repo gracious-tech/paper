@@ -167,14 +167,20 @@ describe('check_assets', () => {
         // Refused even in dev, which allows plain http for the Storage emulator
         for (const url of ['file:///etc/passwd', 'ftp://example.com/x.jpg', 'not a url', 7]){
             expect(check_assets(with_bg({kind: 'url', url}), [], PREFIX)).toBe('bad_image_url')
+            // So is its preview copy, which server previews fetch
+            expect(check_assets(with_bg({kind: 'url', url: 'https://example.com/x.jpg',
+                preview_url: url}), [], PREFIX)).toBe('bad_image_url')
         }
     })
 
-    it('refuses a preview copy no server should fetch, since server previews use it', () => {
-        const blueprint = {cover: null, content: [passage_with_image('p1',
-            {source: 'url', url: 'https://example.com/full.jpg',
-                preview_url: 'file:///etc/passwd', path: null, hash: null})]}
-        expect(check_assets(blueprint as unknown as Blueprint, [], PREFIX)).toBe('bad_image_url')
+    it('refuses a preview or large copy no server should fetch, since it may use either', () => {
+        for (const copy of ['preview_url', 'large_url']){
+            const blueprint = {cover: null, content: [passage_with_image('p1',
+                {source: 'url', url: 'https://example.com/full.jpg',
+                    [copy]: 'file:///etc/passwd', path: null, hash: null})]}
+            expect(check_assets(blueprint as unknown as Blueprint, [], PREFIX))
+                .toBe('bad_image_url')
+        }
     })
 
     it('refuses a passage image no server should fetch', () => {

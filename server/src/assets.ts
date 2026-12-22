@@ -64,12 +64,12 @@ export function collect_image_urls(blueprint:Blueprint):string[]{
     // Every url a compile of this blueprint would fetch (see image_cache.ts)
     const urls:string[] = []
     each_image(blueprint, image => {
-        if (typeof image.url === 'string' && image.url){
-            urls.push(image.url)
-        }
-        // A server preview fetches the smaller copy instead (see with_preview_images)
-        if (typeof image.preview_url === 'string' && image.preview_url){
-            urls.push(image.preview_url)
+        // A server preview fetches the smaller copy instead, and an image filling a page is built
+        // from the larger one (see image_copies.ts)
+        for (const url of [image.url, image.preview_url, image.large_url]){
+            if (typeof url === 'string' && url){
+                urls.push(url)
+            }
         }
     })
     return urls

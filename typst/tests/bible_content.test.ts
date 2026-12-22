@@ -636,6 +636,22 @@ describe('BibleContent.resolve', () => {
         expect(request.assets['passage_img_p1.png']).toEqual(PNG)
     })
 
+    it('embeds the large copy of an image with a page to itself, framed or not', async () => {
+        const slide = make_slide('sl1', null, 'https://img.invalid/shape_19x10.png')
+        slide.image!.large_url = 'https://img.invalid/shape_38x20.png'
+        slide.doc = {type: 'doc', content: []}
+        const large = new Uint8Array(png_header(38, 20))
+        for (const image_style of ['borderless', 'torn'] as const) {
+            const content = make_content()
+            const frame_image = vi.fn(async (bytes:Uint8Array) => bytes)
+            content.frame_image = frame_image
+            const request = await content.resolve(make_blueprint({story_layout: 'single',
+                image_style, titlepage_frame: null, content: [make_story([slide])]}))
+            expect(Object.values(request.assets)).toEqual([large])
+            expect(frame_image).toHaveBeenCalledTimes(image_style === 'torn' ? 1 : 0)
+        }
+    })
+
     // The server's frame hook gets each painted/torn image's bytes, numbered in content order with
     // its crop, and its framed JPEG is what's embedded
     it('frames painted/torn images through the instance\'s frame hook', async () => {

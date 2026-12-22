@@ -126,9 +126,12 @@ async function render_cover_files<T>(blueprint:Blueprint, custom_fonts:CustomFon
                 : cover.bg_image.path.slice(cover.bg_image.path.lastIndexOf('.'))
             await writeFile(path.join(tmp_dir, `background${ext}`), bg_bytes)
         } else if (cover.bg_image?.kind === 'url'){
-            // A collection image, fetched size-capped like a passage image. Its url was checked
-            // by check_assets() before the compile was accepted
-            const {bytes, ext} = await fetch_image_bytes(cover.bg_image.url)
+            // A collection image, fetched size-capped like a passage image: its smaller copy for
+            // a preview (the only SVG renders). Both urls were checked by check_assets() before
+            // the compile was accepted
+            const {url, preview_url} = cover.bg_image
+            const {bytes, ext} = await fetch_image_bytes(
+                format === 'svg' ? preview_url || url : url)
             await writeFile(path.join(tmp_dir, `background.${ext}`), bytes)
         } else if (cover.bg_image?.kind === 'builtin'){
             // The id is client-controlled and about to become a filesystem path against the
@@ -283,9 +286,11 @@ export function check_assets(blueprint:Blueprint, fonts_meta:StoredFontMeta[],
                 return 'bad_cover_image'
             }
         } else if (rec['kind'] === 'url'){
-            // Fetched by the compile, so held to the same rule as passage images below
-            const url = rec['url']
-            if (typeof url !== 'string' || !is_fetchable_image_url(url, config.dev)){
+            // Fetched by the compile, or by a preview when it's the smaller copy (if any), so held
+            // to the same rule as passage images below
+            const urls = [rec['url'], ...(rec['preview_url'] ? [rec['preview_url']] : [])]
+            if (urls.some(url =>
+                    typeof url !== 'string' || !is_fetchable_image_url(url, config.dev))){
                 return 'bad_image_url'
             }
         } else {

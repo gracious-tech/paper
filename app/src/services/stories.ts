@@ -62,6 +62,15 @@ interface CollectionMeta {
     attribution:string
     // The id of the image that best represents the collection as a whole, if it names one
     image?:string
+    // Whether every image has a 4k.jpg
+    has_4k?:true
+}
+
+
+// A collection's credit, with whether its images have a 4k.jpg, which only matters while building
+// their urls and so is never stored with an image
+export interface CollectionCredit extends ImageCredit {
+    has_4k?:true
 }
 
 
@@ -205,11 +214,12 @@ export function license_display_name(meta:Omit<CollectionMeta, 'title'>):string 
 
 
 // Every image collection's credit, keyed by collection id, from the collection's manifest
-export async function fetch_image_credits():Promise<Record<string, ImageCredit>> {
+export async function fetch_image_credits():Promise<Record<string, CollectionCredit>> {
     const {orgs} = await fetch_manifest_file()
     return Object.fromEntries(Object.entries(orgs).map(([collection, meta]) => {
         return [collection, {collection, attribution: meta.attribution,
-            license: meta.license, license_name: license_display_name(meta)}]
+            license: meta.license, license_name: license_display_name(meta),
+            ...(meta.has_4k ? {has_4k: true} : {})}]
     }))
 }
 
@@ -264,14 +274,25 @@ export function illustration_styles(sections:CollectionSection[],
 }
 
 
-// A collection image as a cover background, credited. Final renders take the full-size copy,
-// previews the smaller one
+// The credit to store with an image, or nothing when its collection has none
+function stored_credit(credit:CollectionCredit|undefined):{credit?:ImageCredit} {
+    if (!credit){
+        return {}
+    }
+    const {has_4k: _, ...rest} = credit
+    return {credit: rest}
+}
+
+
+// A collection image as a cover background, credited. Final renders take the largest copy, since
+// a picture can fill the whole front, previews a smaller one
 export function collection_cover_image(collection:string, image_id:string,
-        credits:Record<string, ImageCredit>):CoverBgImage {
+        credits:Record<string, CollectionCredit>):CoverBgImage {
     const credit = credits[collection]
-    return {kind: 'url', url: collection_file_url(collection, image_id, 'full.jpg'),
+    return {kind: 'url',
+        url: collection_file_url(collection, image_id, credit?.has_4k ? '4k.jpg' : 'full.jpg'),
         preview_url: collection_file_url(collection, image_id, 'decent.jpg'),
-        ...(credit ? {credit} : {})}
+        ...stored_credit(credit)}
 }
 
 
@@ -292,7 +313,7 @@ export function story_thumb(story:Story, collection:string,
 // (`section_images`, from fetch_section_images for the same collection), credited, or null when
 // its section has none
 export function story_cover_image(story_id:string, collection:string,
-        section_images:Record<string, string>, credits:Record<string, ImageCredit>)
+        section_images:Record<string, string>, credits:Record<string, CollectionCredit>)
         :CoverBgImage|null {
     const image_id = section_images[story_id]
     return image_id ? collection_cover_image(collection, image_id, credits) : null
@@ -304,7 +325,7 @@ export function story_cover_image(story_id:string, collection:string,
 // if it illustrates none of them
 export function illustrated_cover_image(books:string[], style:string,
         sections:CollectionSection[], book_images:BookImages,
-        credits:Record<string, ImageCredit>):CoverBgImage|null {
+        credits:Record<string, CollectionCredit>):CoverBgImage|null {
     const first = sections
         .filter(section => books.includes(section.book) && section.chosen[style])
         .sort(section_canonical_cmp)[0]
@@ -374,7 +395,7 @@ export function design_collections(blueprint:Pick<Blueprint, 'content'|'cover'>)
 // `preferred` collections before the rest (in `credits`' order, which is the manifest's), with a
 // small copy to show it by. null when no collection pictures any part of it
 export function suggest_section_image(ref:SectionReference, sections:CollectionSection[],
-        preferred:string[], credits:Record<string, ImageCredit>):SuggestedImage|null {
+        preferred:string[], credits:Record<string, CollectionCredit>):SuggestedImage|null {
     const [start, end] = reference_bounds(ref)
     const overlapping = sections
         .filter(section => section.book === ref.book
@@ -680,22 +701,26 @@ export function story_reference_label(story:Story, bible=default_bible()):string
 
 
 // Build the fetchable URL for one of the image service's files of an image. Anything Typst reads
-// is JPEG, since it can't read avif (see typst/src/image_cache.ts): full.jpg (the best copy there
-// is) for anything printed, since the book's size is unknown here, and decent.jpg (1920px max) for
-// previews. thumb.avif (500px wide) is only for showing in the app
+// is JPEG, since it can't read avif (see typst/src/image_cache.ts): full.jpg (the original's size,
+// upscaled if that's small) for anything printed, 4k.jpg (3840px, only in collections with `has_4k`)
+// for a picture that may fill a cover or page, and decent.jpg (1920px max) for previews. thumb.avif
+// (500px wide) is only for showing in the app
 function collection_file_url(collection:string, image_id:string,
-        file:'full.jpg'|'decent.jpg'|'thumb.avif'):string {
+        file:'4k.jpg'|'full.jpg'|'decent.jpg'|'thumb.avif'):string {
     return `${image_endpoint}${collection}/${image_id}/${file}`
 }
 
 
-// A collection image as a content item's image: the full-size copy for the book itself, the
-// smaller one for previews and thumbnails, credited for the copyright statement
-function collection_image_ref(collection:string, image_id:string, credit:ImageCredit|undefined)
-        :ContentPassageImage {
+// A collection image as a content item's image: the full-size copy for the book itself, the 4K one
+// (if any) for when it fills a page, and the smaller one for previews and thumbnails, credited for
+// the copyright statement
+function collection_image_ref(collection:string, image_id:string,
+        credit:CollectionCredit|undefined):ContentPassageImage {
     return {source: 'url', url: collection_file_url(collection, image_id, 'full.jpg'),
+        ...(credit?.has_4k
+            ? {large_url: collection_file_url(collection, image_id, '4k.jpg')} : {}),
         preview_url: collection_file_url(collection, image_id, 'decent.jpg'), path: null,
-        hash: null, original: null, ...(credit ? {credit} : {})}
+        hash: null, original: null, ...stored_credit(credit)}
 }
 
 
@@ -707,7 +732,7 @@ function collection_image_ref(collection:string, image_id:string, credit:ImageCr
 // head them (Blueprint.standard_headings). Empty for a book the collection doesn't cover.
 // `credits` (from fetch_image_credits) credits the pictures in the copyright statement
 export function illustrated_book_content(book:string, title:string, style:string,
-        sections:CollectionSection[], credits:Record<string, ImageCredit>,
+        sections:CollectionSection[], credits:Record<string, CollectionCredit>,
         title_page = true):(ContentTitle|ContentPassage)[] {
     const book_sections = sections
         .filter(section => section.book === book)
@@ -790,7 +815,7 @@ export function sentence_variant_split(first:string, second:string)
 // would be with the picture, though a second image with none doesn't split its verse (half a
 // verse alone on a page of text would read oddly)
 export function story_to_slides(story:Story, collection:string,
-        credits:Record<string, ImageCredit>, shown:ShownImage):PictureStorySlide[] {
+        credits:Record<string, CollectionCredit>, shown:ShownImage):PictureStorySlide[] {
     const slides = story_to_slides_whole(story, collection, credits[collection], shown)
     if (story.starts_mid_verse){
         slides[0]!.drop_first_sentence = true
@@ -800,7 +825,7 @@ export function story_to_slides(story:Story, collection:string,
 
 
 // story_to_slides' slides, each verse whole
-function story_to_slides_whole(story:Story, collection:string, credit:ImageCredit|undefined,
+function story_to_slides_whole(story:Story, collection:string, credit:CollectionCredit|undefined,
         shown:ShownImage):PictureStorySlide[] {
     const story_start = {chapter: story.start_chapter, verse: story.start_verse}
     const story_end = {chapter: story.end_chapter, verse: story.end_verse}

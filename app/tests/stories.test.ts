@@ -5,12 +5,13 @@
 import {describe, it, expect, afterEach, beforeEach, vi} from 'vitest'
 
 import {content, reset_content, set_books, set_translations} from './stubs/content'
-import {fetch_stories, fetch_image_credits, fetch_section_images, fetch_collection_image,
-    get_story_significance, image_endpoint, license_display_name, story_canonical_cmp,
-    story_cover_image, story_reference_label, story_subtitle, story_to_slides, illustration_styles,
-    illustrated_book_content, illustrated_cover_image, design_collections,
-    suggest_section_image, story_thumb, story_heading_range, match_story_heading, own_sections,
-    story_heading, story_in, story_list_headings, shown_choices} from '@/services/stories'
+import {collection_cover_image, fetch_stories, fetch_image_credits, fetch_section_images,
+    fetch_collection_image, get_story_significance, image_endpoint, license_display_name,
+    story_canonical_cmp, story_cover_image, story_reference_label, story_subtitle,
+    story_to_slides, illustration_styles, illustrated_book_content, illustrated_cover_image,
+    design_collections, suggest_section_image, story_thumb, story_heading_range,
+    match_story_heading, own_sections, story_heading, story_in, story_list_headings,
+    shown_choices} from '@/services/stories'
 import {reset_section_headings} from '@/services/section_headings'
 
 import type {SectionData} from '@gracious.tech/fetch-client'
@@ -533,16 +534,30 @@ describe('fetch_image_credits / fetch_collection_image', () => {
     it('builds each collection\'s credit from the manifest, and credits its images', async () => {
         const fetch = vi.fn(async () => manifest_response({
             sweetpub: {license: 'cc-by-sa', attribution: 'Sweet Publishing', title: 'x'},
+            wildbible: {license: 'custom-nc', license_name: 'Max7', attribution: 'Wild Bible',
+                title: 'x', has_4k: true},
         }))
         vi.stubGlobal('fetch', fetch)
         const credit = {collection: 'sweetpub', attribution: 'Sweet Publishing',
             license: 'cc-by-sa', license_name: 'CC BY-SA'}
-        expect(await fetch_image_credits()).toEqual({sweetpub: credit})
+        const wild_credit = {collection: 'wildbible', attribution: 'Wild Bible',
+            license: 'custom-nc', license_name: 'Max7'}
+        const credits = await fetch_image_credits()
+        expect(credits).toEqual({sweetpub: credit, wildbible: {...wild_credit, has_4k: true}})
         // The image comes as its full and preview copies, credited
         expect(await fetch_collection_image({collection: 'sweetpub', image_id: 'gen_1:1'}))
             .toEqual({source: 'url', url: `${image_endpoint}sweetpub/gen_1:1/full.jpg`,
                 preview_url: `${image_endpoint}sweetpub/gen_1:1/decent.jpg`, path: null,
                 hash: null, original: null, credit})
+        // With 4K copies, a cover uses one, and any other image has one for filling a page. Whether
+        // there are any isn't part of the credit stored with an image
+        const base = `${image_endpoint}wildbible/mrk_4:39`
+        expect(collection_cover_image('wildbible', 'mrk_4:39', credits)).toEqual({kind: 'url',
+            url: `${base}/4k.jpg`, preview_url: `${base}/decent.jpg`, credit: wild_credit})
+        expect(await fetch_collection_image({collection: 'wildbible', image_id: 'mrk_4:39'}))
+            .toEqual({source: 'url', url: `${base}/full.jpg`, large_url: `${base}/4k.jpg`,
+                preview_url: `${base}/decent.jpg`, path: null, hash: null, original: null,
+                credit: wild_credit})
         // A collection the manifest doesn't know has no credit
         expect(await fetch_collection_image({collection: 'other', image_id: 'x'})).toEqual({
             source: 'url', url: `${image_endpoint}other/x/full.jpg`,

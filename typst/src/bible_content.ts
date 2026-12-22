@@ -14,6 +14,7 @@ import {resolve_icon} from './icon_cache.js'
 import {prefetch_images, resolve_passage_image} from './image_cache.js'
 import {content_images, framed_image_crops, framed_image_variants, is_frame_style}
     from './framed_images.js'
+import {with_large_images} from './image_copies.js'
 import {is_border_id} from 'bookcover-core'
 import {BORDERS_TYPST_FILE, BORDERS_TYPST_BYTES} from './content_title.js'
 import {inject_study_notes} from './content_notes.js'
@@ -447,6 +448,9 @@ export class BibleContent {
     ):Promise<TypstRequest> {
         const progress = on_progress ?? this.on_progress
         progress?.({stage: 'start'})
+
+        // Before anything reads the images, as framing and downloads go by each image and its url
+        blue = with_large_images(blue)
 
         // Each translation's own book names, which titles, running heads and the contents name
         // books by. The app loads them as a translation is picked, but a server compile or
