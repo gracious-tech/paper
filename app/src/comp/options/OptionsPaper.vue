@@ -2,15 +2,16 @@
 <template lang='pug'>
 
 //- Printing service ("Print at home" + real services + a "Custom…" entry for manual
-//- bleed/spine), each with a line on who it suits, grouped by where the service prints
-v-select(v-model='blue.service_id' :items='service_items'
-        :label='$t("options.paper.printing_service")'
-        variant='underlined' density='compact' hide-details style='max-width: 320px'
-        class='mt-7' no-auto-scroll
-        :menu-props='{minWidth: 360, maxWidth: 420}')
-    template(#item='{internalItem: item, props: item_props}')
-        v-list-item(v-bind='item_props' class='service_item')
-            template(#subtitle) {{ item.raw.subtitle }}
+//- bleed/spine), chosen in a dialog with room to say what each makes and who it suits
+div.service(class='mt-7')
+    span(id='printing_service_label' class='text-medium-emphasis')
+        | {{ $t("options.paper.printing_service") }}
+    v-btn(@click='choosing_service = true' variant='outlined' block
+            aria-labelledby='printing_service_label printing_service_name' class='mt-2')
+        span(id='printing_service_name') {{ service_name }}
+        template(#append)
+            AppIcon(name='expand_more')
+DialogPrintingService(v-model='choosing_service')
 
 //- Home mode: a simple A4 / US Letter choice, plus the fold-at-home booklet option
 template(v-if='is_home')
@@ -100,21 +101,21 @@ template(v-else)
 
 <script lang='ts' setup>
 
-import {computed, watch} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 import {get_service, get_common_sizes} from 'printing-services'
 import type {ServicePublic, SizeId, BindingTypeId, InkTypeId} from 'printing-services'
 
+import DialogPrintingService from '@/comp/dialogs/DialogPrintingService.vue'
 import {blue, state, estimated_pages} from '@/services/state'
 import {format_dims} from '@/services/blueprints'
 import {binding_page_issue} from '@/services/binding_advice'
 import {use_page_estimate_while_mounted} from '@/services/page_estimate'
-import {service_select_items} from '@/services/printing_services'
 
 import type {MeasureUnit} from '@/services/types'
 
 
-const {t, locale} = useI18n()
+const {t} = useI18n()
 
 
 // The binding warning below reads the page-count estimate, so keep it current while this panel
@@ -151,8 +152,8 @@ const spine_model = computed({
 })
 
 
-// Service dropdown items: the service-less modes, then services grouped by where they print
-const service_items = computed(() => service_select_items(t, locale.value))
+// Whether the printing service chooser is open
+const choosing_service = ref(false)
 
 
 // Whether we're in home mode (simple A4 / US Letter choice for home printing)
@@ -168,6 +169,11 @@ const service = computed<ServicePublic|null>(() =>
     (is_home.value || is_custom.value)
         ? null
         : get_service(blue.service_id as Parameters<typeof get_service>[0]))
+
+
+// The chosen service's name, as the chooser gives it
+const service_name = computed(() => service.value?.name
+    ?? (is_home.value ? t("options.paper.service_home") : t("common.custom_menu")))
 
 
 // Available named sizes: the service's sizes, or the common list in the service-less modes
@@ -317,40 +323,6 @@ function reset_paper_if_invalid():void{
 }
 
 
-// When the service changes, reset all dependent selections to their first available option
-watch(() => blue.service_id, () => {
-    // The cover's white home-print border only suits a home printer (see OptionsCover)
-    if (!is_home.value && blue.cover?.form['home_print_margin']){
-        blue.cover.form['home_print_margin'] = false
-    }
-    if (is_home.value){
-        // Home printing: keep it to A4 / US Letter
-        if (blue.size_id !== 'a4' && blue.size_id !== 'us_letter'){
-            blue.size_id = 'a4'
-        }
-        return
-    }
-    if (is_custom.value){
-        // Custom service: default to the first common size and a plain paperback binding.
-        // Booklet is left as-is here since custom (self-managed printing) can still fold
-        const sizes = get_common_sizes({numbers: 'number'})
-        blue.size_id = sizes.length ? sizes[0]!.id : ''
-        blue.binding_type = 'paperback'
-        return
-    }
-    // Booklet (fold in half) doesn't apply to real print services
-    blue.booklet = false
-    const sizes = service.value!.get_sizes()
-    blue.size_id = sizes.length ? sizes[0]!.id : ''
-    const bindings = service.value!.get_binding_types()
-    blue.binding_type = bindings.length ? bindings[0]!.id : ''
-    const inks = service.value!.get_ink_types()
-    blue.ink_type = inks.length ? inks[0]!.id : ''
-    const papers = service.value!.get_paper_types()
-    blue.paper_type = papers.length ? papers[0]!.id : ''
-})
-
-
 // When the binding changes, ink and paper may become invalid
 watch(() => blue.binding_type, () => {
     reset_ink_if_invalid()
@@ -369,11 +341,13 @@ watch(() => blue.ink_type, () => {
 
 <style lang='sss' scoped>
 
-// Service descriptions are full sentences, so let them wrap — inside a select's list Vuetify
-// clamps a subtitle to a single line and ellipsises the rest away
-.service_item :deep(.v-list-item-subtitle)
-    white-space: normal
-    -webkit-line-clamp: unset
+// As wide as the dropdowns below it, with the name at its start like theirs
+.service
+    max-width: 320px
+
+    :deep(.v-btn__content)
+        flex-grow: 1
+        justify-content: start
 
 // The measurement row wraps at two fields per line, while still leaving room for the unit
 // toggle to trail the last field on its line (width/height/unit, or width/height then

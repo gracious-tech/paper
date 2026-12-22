@@ -63,6 +63,29 @@ export function country_namer(locale:string):(code:string) => string {
 }
 
 
+// Time zones of the countries we need to recognise, by country code. A new one is needed for each
+// country a printing service is limited to
+const COUNTRY_TIME_ZONES:Record<string, RegExp> = {
+    au: /^Australia\//,
+    // Named one by one, as "America/" covers two continents. Some browsers still report the older
+    // names ("America/Indianapolis", "US/Pacific")
+    us: new RegExp('^(US/.+|Pacific/Honolulu|America/('
+        + 'New_York|Detroit|Kentucky/.+|Louisville|Indiana/.+|Indianapolis|Fort_Wayne|Knox_IN|'
+        + 'Chicago|Menominee|North_Dakota/.+|Denver|Boise|Shiprock|Phoenix|Los_Angeles|'
+        + 'Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Atka))$'),
+}
+
+
+// The country the device's clock is set for, if it's one of those above, else null. Far better
+// than the browser's language for English speakers, whose is often US English wherever they live.
+// Still only a hint: people travel, and some private browsing modes always report UTC
+export function time_zone_country(
+        time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone):string|null{
+    return Object.keys(COUNTRY_TIME_ZONES)
+        .find(country => COUNTRY_TIME_ZONES[country]!.test(time_zone)) ?? null
+}
+
+
 // Pick the best supported locale for this browser, falling back to the source locale
 export function detect_locale(supported:readonly string[], fallback = 'en'):string {
     const candidates = [...supported, fallback]

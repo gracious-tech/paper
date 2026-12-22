@@ -2,7 +2,8 @@
 import {describe, it, expect} from 'vitest'
 
 import {cover_render_key, cover_config_schema, cover_form_for_render,
-    is_builtin_background, is_known_builtin_background, crop_cover_svg, cover_prints_split}
+    is_builtin_background, is_known_builtin_background, crop_cover_svg, cover_prints_split,
+    cover_bound_in}
     from '../src/index.js'
 import {make_blueprint} from './fixtures.js'
 
@@ -308,6 +309,14 @@ describe('cover_prints_split', () => {
             .toBe(true)
         expect(cover_prints_split(make_blueprint({service_id: 'vistaprint_au', booklet: false})))
             .toBe(true)
+    })
+
+    it('splits the cover of a service that wants its faces as separate pages', () => {
+        const blueprint = make_blueprint({service_id: 'cooper_family', booklet: false,
+            size_id: 'us_letter', binding_type: 'paperback_coil'})
+        expect(cover_prints_split(blueprint)).toBe(true)
+        // As a file of its own, not bound into the interior
+        expect(cover_bound_in({...blueprint, cover: make_cover(null)})).toBe(false)
     })
 
     it('splits a custom-service cover only when asked', () => {

@@ -8,8 +8,8 @@
 
 import {get_builtin_bg, resolve_dimensions} from 'bookcover-core'
 
-import {convert_unit, resolve_reading_trim, usable_length, usable_custom_trim, cover_in_interior}
-    from './trim.js'
+import {convert_unit, resolve_reading_trim, usable_length, usable_custom_trim, cover_in_interior,
+    cover_separate_pages} from './trim.js'
 
 import type {DimensionInputs} from 'bookcover-core'
 import type {Blueprint, CoverConfig} from './types.js'
@@ -109,12 +109,13 @@ export function cover_form_for_render(cover:CoverConfig, blueprint:Blueprint,
 // first) rather than one wraparound sheet (bookcover's pdf_pages option). Home printing that
 // isn't a booklet has nothing to wrap the cover around, so it always splits. A custom service
 // splits when the user asks for it, which also drops its spine (see cover_form_for_render). A
-// service that binds the cover into the interior takes its faces as pages (see bind_cover_pages)
+// service that binds the cover into the interior takes its faces as pages (see bind_cover_pages),
+// and some others want them as two pages in a cover file (see cover_separate_pages)
 export function cover_prints_split(blueprint:Blueprint):boolean{
     if (blueprint.service_id === 'home'){
         return !blueprint.booklet
     }
-    if (cover_in_interior(blueprint)){
+    if (cover_in_interior(blueprint) || cover_separate_pages(blueprint)){
         return true
     }
     return blueprint.service_id === 'custom' && blueprint.cover_split

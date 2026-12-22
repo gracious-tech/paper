@@ -7,7 +7,7 @@
 
 import {describe, it, expect, afterEach, vi} from 'vitest'
 
-import {best_locale, country_namer, detect_locale, intl_tag} from '@/services/locale'
+import {best_locale, country_namer, detect_locale, intl_tag, time_zone_country} from '@/services/locale'
 
 
 afterEach(() => {
@@ -155,5 +155,30 @@ describe('intl_tag', () => {
     it('falls back to the locale itself when the browser doesn\'t ask for that language', () => {
         set_browser_languages(['fr-FR'])
         expect(intl_tag('vi')).toBe('vi')
+    })
+})
+
+
+describe('time_zone_country', () => {
+
+    it('recognises every zone of a country, older names included', () => {
+        for (const zone of ['Australia/Sydney', 'Australia/Lord_Howe', 'Australia/ACT']){
+            expect(time_zone_country(zone), zone).toBe('au')
+        }
+        for (const zone of ['America/New_York', 'America/Indiana/Knox', 'America/Indianapolis',
+                'America/North_Dakota/Center', 'Pacific/Honolulu', 'US/Pacific']){
+            expect(time_zone_country(zone), zone).toBe('us')
+        }
+    })
+
+    it('does not take its neighbours for the United States', () => {
+        for (const zone of ['America/Toronto', 'America/Mexico_City', 'America/Sao_Paulo']){
+            expect(time_zone_country(zone), zone).toBe(null)
+        }
+    })
+
+    it('knows nothing of a zone that names no country', () => {
+        expect(time_zone_country('UTC')).toBe(null)
+        expect(time_zone_country('Etc/GMT+5')).toBe(null)
     })
 })

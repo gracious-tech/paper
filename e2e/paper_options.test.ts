@@ -1,5 +1,5 @@
 // The editor's paper options: the printing service decides which sizes, bindings, inks and
-// papers are offered, and switching it resets each to something that service actually makes.
+// papers are offered, and switching it changes each to something that service actually makes.
 // Each choice is checked where it lands, the design doc, which every compile reads from
 
 import {get_service} from 'printing-services'
@@ -24,8 +24,21 @@ async function open_editor(page:Page):Promise<string>{
     const uid = await boot(page)
     const design_id = await seed_own_design(uid, {simple_mode: false})
     await page.goto(`/designs/${design_id}`)
-    await expect(page.getByLabel('Printing service')).toBeVisible({timeout: 60_000})
+    await expect(page.getByRole('button', {name: /^Printing service/})).toBeVisible({timeout: 60_000})
     return design_id
+}
+
+
+// Pick a printing service in its chooser dialog, by the start of its name, and the country whose
+// tab it's under if it's limited to one
+async function choose_service(page:Page, name:string, country?:string):Promise<void>{
+    await page.getByRole('button', {name: /^Printing service/}).click()
+    const dialog = page.getByRole('dialog')
+    if (country){
+        await dialog.getByRole('tab', {name: country}).click()
+    }
+    await dialog.getByRole('button', {name: new RegExp(`^Select ${name}`)}).click()
+    await expect(dialog).toBeHidden()
 }
 
 
@@ -48,18 +61,19 @@ async function choose_last(page:Page, label:string):Promise<void>{
 }
 
 
-test('a print service resets the options to what it makes', async ({page}) => {
+test('a print service changes the options to what it makes', async ({page}) => {
     const design_id = await open_editor(page)
 
-    // Lulu: no folding, its own first size, and a binding, ink and paper it offers together
-    await choose(page, 'Printing service', /^Lulu/)
+    // Lulu: no folding, and the size an A4 sheet folds to. (Its binding depends on whether the
+    // page estimate has landed yet)
+    await choose_service(page, 'Lulu')
     await expect.poll(async () => {
         const blueprint = await stored(design_id)
-        return [blueprint['service_id'], blueprint['booklet'], blueprint['binding_type'],
+        return [blueprint['service_id'], blueprint['booklet'], blueprint['size_id'],
             blueprint['ink_type'], blueprint['paper_type']]
-    }).toEqual(['lulu', false, 'paperback', 'bw', 'cream'])
+    }).toEqual(['lulu', false, 'a5', 'bw', 'white'])
 
-    // Its other bindings are offered beside it
+    // Its bindings are a choice
     await choose(page, 'Binding', 'Paperback Coil Bound')
     await expect.poll(async () => (await stored(design_id))['binding_type'])
         .toBe('paperback_coil')
@@ -88,7 +102,7 @@ test('a service needing ink and paper for its cover asks for both', async ({page
     const kdp = get_service('kdp')
     const name_of = (items:{id:string, name:string}[], id:string) =>
         new RegExp(`^${items.find(item => item.id === id)!.name}$`)
-    await choose(page, 'Printing service', /^Kindle Direct Publishing/)
+    await choose_service(page, 'Kindle Direct Publishing')
     await expect.poll(async () => (await stored(design_id))['service_id']).toBe('kdp')
     await expect(page.getByLabel('Ink type', {exact: true})).toBeVisible()
 
@@ -108,19 +122,18 @@ test('a few sizes are buttons, and a custom service takes bleed and spine', asyn
     const design_id = await open_editor(page)
 
     // ctrlPrint has few enough sizes to show them all at once
-    await choose(page, 'Printing service', /^ctrlPrint/)
+    await choose_service(page, 'ctrlPrint', 'Australia')
     await expect.poll(async () => (await stored(design_id))['service_id']).toBe('ctrlprint')
     await page.getByRole('button', {name: 'Custom', exact: true}).click()
     await expect.poll(async () => (await stored(design_id))['size_id']).toBe('')
 
-    // Self-managed printing: a common size to start with, the cover's bleed and spine, and it
-    // can still be folded in half
-    await choose(page, 'Printing service', /^Custom/)
+    // Self-managed printing: still the custom size, with the cover's bleed and spine
+    await choose_service(page, 'Custom')
     await expect.poll(async () => {
         const blueprint = await stored(design_id)
         return [blueprint['service_id'], blueprint['binding_type']]
     }).toEqual(['custom', 'paperback'])
-    expect((await stored(design_id))['size_id']).not.toBe('')
+    expect((await stored(design_id))['size_id']).toBe('')
     await page.getByLabel('Bleed', {exact: true}).fill('5')
     await page.getByLabel('Spine width', {exact: true}).fill('12')
     await expect.poll(async () => {
@@ -129,7 +142,7 @@ test('a few sizes are buttons, and a custom service takes bleed and spine', asyn
     }).toEqual([5, 12])
 
     // Back home, the size is one a home printer takes
-    await choose(page, 'Printing service', /^Print at home/)
+    await choose_service(page, 'Print at home')
     await expect.poll(async () => {
         const blueprint = await stored(design_id)
         return [blueprint['service_id'], blueprint['size_id']]
@@ -141,7 +154,23 @@ test('a binding the document is too short for is warned about', async ({page}) =
     await open_editor(page)
     // Philemon is a few pages, far short of what a perfect-bound paperback needs. The warning
     // waits for the preview's page estimate, so it comes from a real compile
-    await choose(page, 'Printing service', /^Lulu/)
+    await choose_service(page, 'Lulu')
+    await choose(page, 'Binding', 'Paperback Perfect Bound')
     await expect(page.getByText(/Paperback Perfect Bound binding requires at least \d+ pages/))
         .toBeVisible({timeout: 120_000})
+})
+
+
+test('a service says what moving to it would change', async ({page}) => {
+    const design_id = await open_editor(page)
+    await page.getByRole('button', {name: /^Printing service/}).click()
+    await page.getByRole('dialog').getByRole('tab', {name: 'United States'}).click()
+    await expect(page.getByRole('dialog').getByText('Will change your page size to US Letter'))
+        .toBeVisible()
+    await page.getByRole('dialog').getByRole('button', {name: /^Select Cooper Family/}).click()
+    await expect.poll(async () => {
+        const blueprint = await stored(design_id)
+        return [blueprint['service_id'], blueprint['booklet'], blueprint['size_id'],
+            blueprint['binding_type']]
+    }).toEqual(['cooper_family', false, 'us_letter', 'paperback_coil'])
 })

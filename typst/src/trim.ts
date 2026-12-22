@@ -193,6 +193,17 @@ export function cover_in_interior(blue:Blueprint):boolean {
 }
 
 
+// Whether the chosen printing service wants the cover's front and back as two pages of their own
+// rather than as one wraparound sheet (printing-services' cover_separate_pages)
+export function cover_separate_pages(blue:Blueprint):boolean {
+    if (blue.service_id === 'home' || blue.service_id === 'custom' || blue.service_id === '') {
+        return false
+    }
+    const service = get_service(blue.service_id as Parameters<typeof get_service>[0])
+    return !!service?.raw.cover_separate_pages
+}
+
+
 // The binding gutter (extra inner-margin space that's swallowed by the spine) for the
 // blueprint's chosen printing service, size and binding, as calculated by printing-services —
 // returned in the blueprint's own margin unit. Returns 0 when there's no service to ask

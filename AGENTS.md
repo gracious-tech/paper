@@ -326,7 +326,12 @@ paper_bible/
                             #   the provisional switch and its settling, the crash marker
         binding_advice.ts  # auto_binding / binding_page_issue / page_reduction_suggestions —
                             #   advice over a blueprint, never mutating one
-        printing_services.ts  # Service picker items over printing-services
+        printing_services.ts  # The service chooser's list (DialogPrintingService) over
+                            #   printing-services, and service_switch(): what a design's size,
+                            #   binding, ink and paper become on moving to another service (the
+                            #   closest to what it had). A country's services sit behind a tab,
+                            #   opened by the device's time zone, so a service limited to a new
+                            #   country needs its zones in locale.ts (COUNTRY_TIME_ZONES)
         print_cost.ts      # Lulu cost estimates: Blueprint→POD package id, quote, country guess
         lulu_prices.ts     # Price/page-limit lookups over lulu_prices.json (generated)
         lulu_skus.ts       # Blueprint options <-> Lulu POD package ids (shared with tools/)

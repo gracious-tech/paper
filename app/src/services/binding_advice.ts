@@ -58,7 +58,7 @@ export function binding_page_issue(blueprint:Blueprint, pages:number):BindingPag
 // at the document's length wins (see auto_binding). A design with a blank half to write on
 // prefers coil (it lies flat under a pen), everything else perfect bound. Saddle stitch comes
 // last in both: it's only for documents too thin for any proper book binding
-function binding_preference(blueprint:Blueprint):BindingTypeId[]{
+export function binding_preference(blueprint:Blueprint):BindingTypeId[]{
     return blueprint.half_blank !== null
         ? ['paperback_coil', 'paperback', 'paperback_stitch']
         : ['paperback', 'paperback_stitch']

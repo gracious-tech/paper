@@ -27,6 +27,7 @@ import {content} from '@/services/content'
 import {custom_fonts} from '@/services/custom_fonts'
 import {default_cover_icon} from '@/services/icons'
 import {PICTURE_TEXT_AT_BOTTOM} from '@/services/picture_text'
+import {cover_prints_to_edge} from '@/services/printing_services'
 import {get_passages, default_title, picture_story_cover_font, followed_cover_fields,
     COVER_TITLE_SIZE} from '@/services/blueprints'
 
@@ -848,9 +849,10 @@ export function default_cover_preset(blueprint:Blueprint):Record<string, unknown
     form['blurb'] = {type: 'doc', content: [{type: 'paragraph', content: [
         {type: 'text', text: COPYRIGHT_MARKER}]}]}
 
-    // Home printers can't reach the paper edge, so default the white-margin matte on for
-    // home printing (the user can still turn it off in the cover widget)
-    form['home_print_margin'] = blueprint.service_id === 'home'
+    // Home printers and some services can't reach the paper edge, so default the white-margin
+    // matte on for those (the user can still turn it off in the cover widget)
+    const prints_to_edge = cover_prints_to_edge(blueprint.service_id)
+    form['home_print_margin'] = !prints_to_edge
 
     // Bookcover's own default (3% of trim height) sits the title too close to the top edge for
     // paper.bible's presets — seeded here as an explicit form value, same reasoning as
@@ -867,9 +869,9 @@ export function default_cover_preset(blueprint:Blueprint):Record<string, unknown
         form['margin_back'] = 3
     }
 
-    // Home printers can't reach the paper edge even with the white matte on, so widen the
-    // front/back panel margins too — takes precedence over the narrow-trim margin_back above
-    if (blueprint.service_id === 'home'){
+    // The white matte eats into the cover, so widen the front/back panel margins too — takes
+    // precedence over the narrow-trim margin_back above
+    if (!prints_to_edge){
         form['margin_front'] = 10
         form['margin_back'] = 7
     }
