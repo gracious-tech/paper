@@ -355,6 +355,45 @@ test('an uploaded background goes over as its bytes, and back without a new uplo
     })
 
 
+test('a collection background goes over as its smaller copy, and stays a reference to its largest',
+    async ({page}) => {
+        // Every collection image fetched, by the app or the widget
+        const fetched:string[] = []
+        page.on('request', request => {
+            if (/\/(decent|full|4k)\.jpg$/.test(request.url())){
+                fetched.push(request.url())
+            }
+        })
+        await keep_host_messages(page)
+        const uid = await boot(page)
+        const design_id = await seed_own_design(uid, {simple_mode: false})
+        const base = 'https://collection.images.freely.giving/wildbible/mrk_4:39'
+        const bg = {kind: 'url', url: `${base}/4k.jpg`, preview_url: `${base}/decent.jpg`,
+            credit: {collection: 'wildbible', attribution: 'Wild Bible', license: 'custom-nc',
+                license_name: 'Max7 non-commercial license'}}
+        await seed_cover(page, design_id, bg)
+
+        await open_widget(page, design_id)
+        const {received, post} = widget(page)
+        const large = {url: bg.url, longest_side: 3840}
+        const init = (await received()).filter(message => message['type'] === 'init').at(-1)!
+        expect([init['bg_image'], init['bg_image_large']])
+            .toEqual([{file_size: expect.any(Number)}, large])
+
+        // One clicked in the widget's Bible tab is answered the same way
+        await post({type: 'bg_collection_selected', collection_id: 'wildbible',
+            image_id: 'mrk_4:39'})
+        await expect.poll(async () => (await received()).find(message =>
+            message['type'] === 'bg_collection_resolved')).toMatchObject(
+            {bg_image: init['bg_image'], bg_image_large: large})
+
+        await finish_unchanged(page)
+        await page.waitForTimeout(2000)
+        expect(((await stored_cover(design_id)) as {bg_image:unknown}).bg_image).toEqual(bg)
+        expect(new Set(fetched)).toEqual(new Set([bg.preview_url]))
+    })
+
+
 test('backgrounds from other designs are offered, and only those are handed over',
     async ({page}) => {
         await keep_host_messages(page)

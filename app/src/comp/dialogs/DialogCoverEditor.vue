@@ -52,7 +52,8 @@ import {request_reconcile} from '@/services/design_assets'
 import {cover_bg_suggestions} from '@/services/asset_suggestions'
 import {report_error} from '@/services/errors'
 import {ensure_page_estimate} from '@/services/page_estimate'
-import {collection_cover_image, collection_image_id, fetch_image_credits} from '@/services/stories'
+import {collection_cover_image, collection_image_id, cover_image_large, fetch_image_credits}
+    from '@/services/stories'
 import {IMAGE_CHOOSER_URL, collection_image_ids, design_reference, image_chooser_config}
     from '@/services/image_chooser'
 import {ensure_server_estimate} from '@/services/server_preview'
@@ -75,6 +76,12 @@ const {t, locale} = useI18n()
 // iframe is cross-origin, so its errors never reach this window's own listeners). `message`
 // carries the stack too; `build` is the widget's own commit, from the bookcover repo
 type WidgetErrorMessage = Extract<WidgetMessage, {type:'error'}>
+
+// What a message that carries an image can say of its largest copy (bookcover-web's BgImageLarge).
+// TODO Drop once the installed bookcover-web's own message types have it
+interface WithLargeCopy {
+    bg_image_large?:{url:string, longest_side?:number}
+}
 
 // Longest relayed widget error kept (the server caps whole reports at 16k anyway)
 const MAX_WIDGET_ERROR_CHARS = 8000
@@ -170,18 +177,21 @@ const post_init = async (frame_window:Window):Promise<void> => {
     // Restore the stored background beside the pure-JSON preset: a builtin by its id alone
     // (the widget loads its own copy, so nothing is downloaded here), an upload or collection
     // image as a File whose hash is remembered for handle_finished's byte-identity check, so a
-    // collection image the user leaves alone stays a reference (and keeps its credit)
+    // collection image the user leaves alone stays a reference (and keeps its credit). A
+    // collection image goes as its smaller copy, since the editor only previews it
     let bg_image:File|null = null
+    let bg_image_large:WithLargeCopy['bg_image_large']
     let bg_image_builtin:string|null = null
     known_bgs = new Map()
     if (cover?.bg_image?.kind === 'builtin'){
         bg_image_builtin = cover.bg_image.id
     } else if (cover?.bg_image){
-        const image = await load_cover_bg(cover, 'final')
+        const image = await load_cover_bg(cover, 'preview')
         if (image){
             bg_image = new File([image.data as BlobPart], 'background', {type: image.type})
             known_bgs.set(cover.bg_image.kind === 'custom' ? cover.bg_image.hash
                 : await hash_bytes(image.data), cover.bg_image)
+            bg_image_large = cover_image_large(cover.bg_image) ?? undefined
         }
     }
 
@@ -192,11 +202,12 @@ const post_init = async (frame_window:Window):Promise<void> => {
     const suggestions = cover_bg_suggestions.value
     sent_bg_suggestions = new Map(suggestions.map(item => [item.path, item]))
 
-    const message:InitMessage = {
+    const message:InitMessage & WithLargeCopy = {
         type: 'init',
         // JSON round-trip so no Vue reactive proxies reach structured clone
         preset: JSON.parse(JSON.stringify(preset)) as Partial<EmbedFormState>,
         bg_image,
+        ...(bg_image_large ? {bg_image_large} : {}),
         bg_image_builtin,
         // The user's whole font library, so cover fonts match what the book can use
         custom_fonts: [...toRaw(custom_fonts)],
@@ -306,7 +317,8 @@ const collection_chooser_config = ():BgCollection => {
 // Hand the widget an image the user clicked in its "Bible" tab, remembering its bytes' hash
 // so that when the widget returns them they're stored as this credited collection image (see
 // known_bgs). The ids come from the chooser through the widget, so they're checked before any
-// URL is built from them. The full-size copy is sent, as the widget would export it in print.
+// URL is built from them. The smaller copy is sent, quick to load for trying one after another,
+// with where the largest is for the widget to judge its print resolution by.
 // Every request is answered, null when it failed (the widget then leaves the background alone)
 const handle_bg_collection = async (collection_id:unknown, image_id:unknown):Promise<void> => {
     const frame_window = frame.value?.contentWindow
@@ -314,23 +326,26 @@ const handle_bg_collection = async (collection_id:unknown, image_id:unknown):Pro
         return
     }
     let bg_image:File|null = null
+    let bg_image_large:WithLargeCopy['bg_image_large']
     const choice = collection_image_ids(collection_id, image_id)
     if (choice){
         try {
             const bg = collection_cover_image(choice.collection, choice.image_id,
                 await fetch_image_credits())
-            const image = await load_cover_bg({bg_image: bg} as CoverConfig, 'final')
+            const image = await load_cover_bg({bg_image: bg} as CoverConfig, 'preview')
             if (!image){
                 throw new Error('Collection image had no bytes')
             }
             known_bgs.set(await hash_bytes(image.data), bg)
             bg_image = new File([image.data as BlobPart], `${choice.image_id}.jpg`,
                 {type: image.type})
+            bg_image_large = cover_image_large(bg) ?? undefined
         } catch (error){
             report_error('silent', error, {context: {stage: 'cover_bg_collection'}})
         }
     }
-    const message:HostMessage = {type: 'bg_collection_resolved', collection_id, image_id, bg_image}
+    const message:HostMessage & WithLargeCopy = {type: 'bg_collection_resolved', collection_id,
+        image_id, bg_image, ...(bg_image_large ? {bg_image_large} : {})}
     frame_window.postMessage(message, COVER_EDITOR_ORIGIN)
 }
 

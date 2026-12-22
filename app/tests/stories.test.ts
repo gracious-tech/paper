@@ -5,7 +5,7 @@
 import {describe, it, expect, afterEach, beforeEach, vi} from 'vitest'
 
 import {content, reset_content, set_books, set_translations} from './stubs/content'
-import {collection_cover_image, fetch_stories, fetch_image_credits, fetch_section_images,
+import {collection_cover_image, cover_image_large, fetch_stories, fetch_image_credits, fetch_section_images,
     fetch_collection_image, get_story_significance, image_endpoint, license_display_name,
     story_canonical_cmp, story_cover_image, story_reference_label, story_subtitle,
     story_to_slides, illustration_styles, illustrated_book_content, illustrated_cover_image,
@@ -595,6 +595,20 @@ describe('fetch_section_images / story_cover_image', () => {
                 preview_url: `${image_endpoint}wildbible/mrk_1:4/decent.jpg`, credit})
         expect(story_cover_image('mrk_9:1', 'wildbible', {'mrk_1:1-8': 'mrk_1:4'}, {}))
             .toBe(null)
+    })
+
+    it('says where a cover background\'s largest copy is, only for the collection\'s own', () => {
+        const base = `${image_endpoint}wildbible/mrk_1:4`
+        const preview_url = `${base}/decent.jpg`
+        expect(cover_image_large({kind: 'url', url: `${base}/4k.jpg`, preview_url}))
+            .toEqual({url: `${base}/4k.jpg`, longest_side: 3840})
+        expect(cover_image_large({kind: 'url', url: `${base}/full.jpg`, preview_url}))
+            .toEqual({url: `${base}/full.jpg`})
+        // The File sent is already the largest, or it's from elsewhere, or has no url at all
+        expect(cover_image_large({kind: 'url', url: `${base}/full.jpg`})).toBe(null)
+        expect(cover_image_large({kind: 'url', url: 'https://elsewhere.test/4k.jpg', preview_url}))
+            .toBe(null)
+        expect(cover_image_large({kind: 'builtin', id: 'beach.jpg'})).toBe(null)
     })
 
     it('shows a story by its section image, else its first illustrated verse', () => {

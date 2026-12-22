@@ -284,6 +284,22 @@ function stored_credit(credit:CollectionCredit|undefined):{credit?:ImageCredit} 
 }
 
 
+// The longer side of every 4K copy (paper_images' `4k.jpg`), in pixels
+const LONGEST_SIDE_4K = 3840
+
+
+// Where a cover background's largest copy is, for the cover editor to go by when it's sent the
+// smaller one, or null if the background has no smaller one. Only a 4K copy's size is known. The
+// widget may fetch it, and a co-editor can store any URL, so only the collection's are given
+export function cover_image_large(bg:CoverBgImage):{url:string, longest_side?:number}|null {
+    if (bg.kind !== 'url' || !bg.preview_url || !collection_image_id(bg.url)){
+        return null
+    }
+    return {url: bg.url,
+        ...(bg.url.endsWith('/4k.jpg') ? {longest_side: LONGEST_SIDE_4K} : {})}
+}
+
+
 // A collection image as a cover background, credited. Final renders take the largest copy, since
 // a picture can fill the whole front, previews a smaller one
 export function collection_cover_image(collection:string, image_id:string,

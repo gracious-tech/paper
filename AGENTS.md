@@ -1080,8 +1080,10 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   since it can fill the whole front: its `4k.jpg` if the collection has them (`has_4k` in its
   manifest), else its `full.jpg`. `preview_url` is its `decent.jpg`, which previews (the server's
   too) and the wizard cards load instead. Like a builtin it's public for good, so versions keep it
-  as a reference; the editor sends it to the widget as bytes and keeps the reference when the same
-  bytes come back, while any change becomes an upload. The server fetches it under the passage-image url rule
+  as a reference; the editor sends the widget the smaller copy's bytes, with where the largest is
+  (`bg_image_large`, from `cover_image_large()`: the widget judges print resolution by it, and
+  fetches it only for an export of its own), and keeps the reference when the same bytes come
+  back, while any change becomes an upload. The server fetches it under the passage-image url rule
   (`is_fetchable_image_url`, checked in `check_assets()`)
 - **A picture story's cover title is its first story's heading laid out in lines**: big lines
   for its distinctive words, small ones for lead-ins and joins ("~The | Greatest | ~in the
@@ -1324,7 +1326,7 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   images itself). The app sends `InitMessage.bg_collection` (our chooser's URL, the design's
   passage and the cover's collection image), which has the widget ask the app for each image
   clicked there: `bg_collection_selected` with the chooser's ids, which `collection_image_ids()`
-  checks before the app answers with the full-size JPEG's bytes or null
+  checks before the app answers with its `decent.jpg`'s bytes (and where its largest copy is) or null
   (`bg_collection_resolved`); the picker stays open so the user can try one after another.
   Those bytes come back like any upload, so `handle_finished()` keeps a map of every background
   it handed over by hash (`known_bgs`: the stored one and every collection image sent) and
