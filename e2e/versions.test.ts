@@ -79,6 +79,24 @@ test('a built design opens on its versions, and Edit returns to the editor', asy
 })
 
 
+test('Edit returns to the main view, not the options panel last left open', async ({page}) => {
+    const uid = await boot(page)
+    const {design_id, latest} = await seed_versions(uid)
+    await page.goto(`/designs/${design_id}/${latest}`)
+    const edit = version_row(page, 'latest').getByRole('button', {name: 'Edit', exact: true})
+    await edit.click({timeout: 60_000})
+
+    await page.getByRole('button', {name: 'Advanced options', exact: true}).click()
+    await expect(page.getByLabel('Add auto-calculated gutter')).toBeVisible()
+
+    // Back to the version within the app, as building does, since a reload would clear the panel
+    await page.goBack()
+    await edit.click()
+    await expect(page.getByLabel('Name')).toBeVisible()
+    await expect(page.getByLabel('Add auto-calculated gutter')).toBeHidden()
+})
+
+
 test('sharing copies the version\'s public link', async ({page, context}) => {
     // Headless Chromium offers navigator.share, which would open an OS sheet nobody can see,
     // so it's taken away to reach the clipboard path every desktop browser without it takes

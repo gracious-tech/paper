@@ -153,6 +153,15 @@ const show_editor = computed(() => {
 })
 
 
+// Close any open panel (advanced options, a passage, etc) when leaving the editor for a version,
+// so that coming back to edit starts from the main view
+watch(show_editor, showing => {
+    if (!showing){
+        state.editor = null
+    }
+})
+
+
 // Whether "Keep my own copy" is in progress
 const keeping = ref(false)
 
