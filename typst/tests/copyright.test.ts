@@ -366,8 +366,17 @@ describe('cover substitutions', () => {
 
     it('has bookcover put the statement in place of the marker', () => {
         const blurb = blurb_with({type: 'text', text: 'AUTO-COPYRIGHT'})
-        expect(blurb).toContain(gen_copyright_typst(make_blueprint(), RESOURCES))
+        expect(blurb).toContain(gen_copyright_typst(make_blueprint(), RESOURCES, undefined, true))
         expect(blurb).not.toContain('COPYRIGHT')
+    })
+
+    it('spaces lines relative to the blurb on a cover, and by a fixed amount inside', () => {
+        const relative = 'leading: par.leading * 1.5, spacing: par.leading * 1.5'
+        const cover = cover_typst_substitutions(make_blueprint(), RESOURCES)['AUTO-COPYRIGHT']!
+        expect(cover).toMatch(/^#context \[/)
+        expect(cover).toContain(relative)
+        expect(gen_copyright_typst(make_blueprint(), RESOURCES))
+            .toContain('leading: 1.5em, spacing: 1.5em')
     })
 
     it('replaces a marker inside styled text', () => {

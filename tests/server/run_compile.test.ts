@@ -552,7 +552,7 @@ describe('run_compile, cover only', () => {
         expect(await version(id)).toMatchObject({cover_status: 'available'})
         const options = vi.mocked(build_schema).mock.lastCall![2]
         expect(Object.keys(options!.typst_substitutions!)).toEqual(['AUTO-COPYRIGHT'])
-        expect(options!.typst_substitutions!['AUTO-COPYRIGHT']).toMatch(/^#\[[\s\S]*\];$/)
+        expect(options!.typst_substitutions!['AUTO-COPYRIGHT']).toMatch(/^#context \[[\s\S]*\];$/)
     })
 
     it('a cover the server can\'t render either is failed, and reported as critical',

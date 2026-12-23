@@ -989,7 +989,8 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   the user's text holds it: custom pages via `replace_copyright_marker()`, the cover's blurb via
   bookcover's `typst_substitutions` (`cover_typst_substitutions()` in `typst/src/copyright.ts`,
   passed by every cover render and in the widget's `InitMessage` so its preview matches while
-  the form keeps the literal marker). New covers seed it into the rear blurb, so `has_copyright`
+  the form keeps the literal marker). On a cover its line spacing is relative to the blurb's, so
+  it follows the cover editor's setting. New covers seed it into the rear blurb, so `has_copyright`
   (`state.ts`) counts the cover too. Images from the image collection are credited in it from
   the `credit` on each image reference, copied from the collection's `manifest.json` when the
   image is picked (`fetch_image_credits()` in `stories.ts`) and kept on masked copies, so the

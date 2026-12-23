@@ -168,9 +168,11 @@ function compute_copyright(
 
 // Generate the copyright statement as Typst markup. `share_url` (when given, and when the
 // blueprint opts in via design_link) is the production URL of this document's design or version
-// — rendered as a link plus a QR code so a reader can open, tweak and reprint it themselves
+// — rendered as a link plus a QR code so a reader can open, tweak and reprint it themselves.
+// `for_cover` spaces the lines relative to the text around it (see the end)
 export function gen_copyright_typst(
     blue:Blueprint, resources:Record<string, GetResourcesItem>, share_url?:string,
+    for_cover = false,
 ):string {
     const t = doc_translator(doc_language(blue, resources))
     const data = compute_copyright(blue, resources, t)
@@ -231,20 +233,23 @@ export function gen_copyright_typst(
 
     // Attribution text — block content so the overrides stay scoped to the copyright block:
     // no first-line indent, and forced 1.5 line/paragraph spacing (leading is the whole
-    // baseline-to-baseline advance here — see the leading note in preamble.ts). Ended with `;`
-    // since it replaces the AUTO-COPYRIGHT marker mid-text, so the user's text may follow it
-    return `#[\n#set text(dir: ${dir})\n`
-        + `#set par(first-line-indent: 0em, leading: 1.5em, spacing: 1.5em)\n\n`
+    // baseline-to-baseline advance here — see the leading note in preamble.ts). On a cover it's
+    // 1.5x the blurb's own leading instead (1em by default), so it follows the cover editor's
+    // line spacing setting, which takes a context to read. Ended with `;` since it replaces the
+    // AUTO-COPYRIGHT marker mid-text, so the user's text may follow it
+    const leading = for_cover ? 'par.leading * 1.5' : '1.5em'
+    return `#${for_cover ? 'context ' : ''}[\n#set text(dir: ${dir})\n`
+        + `#set par(first-line-indent: 0em, leading: ${leading}, spacing: ${leading})\n\n`
         + `${parts.filter(Boolean).join('\n\n')}\n];`
 }
 
 
 // The `typst_substitutions` map a cover passes to bookcover (build_schema() for our own renders,
 // InitMessage for the widget's preview), so the AUTO-COPYRIGHT marker in its blurb prints the
-// same statement the interior does. The block is one `#[...];` expression, which bookcover's
+// same statement the interior does. The block is one `#context [...];` expression, as bookcover's
 // rules require of multi-line markup so it survives a marker inside bold, a list item or a heading
 export function cover_typst_substitutions(
     blue:Blueprint, resources:Record<string, GetResourcesItem>, share_url?:string,
 ):Record<string, string> {
-    return {[COPYRIGHT_MARKER]: gen_copyright_typst(blue, resources, share_url)}
+    return {[COPYRIGHT_MARKER]: gen_copyright_typst(blue, resources, share_url, true)}
 }
