@@ -12,8 +12,8 @@ import type {GetResourcesItem} from '@gracious.tech/fetch-client'
 
 
 // A translation as bible_details() reads it
-function trans(year:number, tags:string[]){
-    return {year, tags: tags as GetResourcesItem['tags']}
+function trans(year:number, tags:string[], language='eng'){
+    return {language, year, tags: tags as GetResourcesItem['tags']}
 }
 
 
@@ -31,6 +31,14 @@ describe('bible_details', () => {
         const details = bible_details(trans(2024, ['alex', 'literal3']), {english: "Modern"}, t)
         expect(details.facts).toEqual(['2024', 'svc.bible_details.literal3',
             'svc.bible_details.original', 'svc.bible_details.alex'])
+    })
+
+    it('says what a source text derives from, but never calls one original', () => {
+        const text = trans(2022, ['byz'], 'grc')
+        expect(bible_details(text, {english: "With notes", provenance: 'RP'}, t).facts).toEqual(
+            ['2022', 'svc.bible_details.derived_from(source=RP)', 'svc.bible_details.byz'])
+        expect(bible_details(text, {english: "With notes"}, t).facts).toEqual(
+            ['2022', 'svc.bible_details.byz'])
     })
 
     it('claims no provenance for a translation fetch.bible did not describe', () => {
