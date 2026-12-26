@@ -12,7 +12,7 @@
 import {FieldPath, FieldValue, Timestamp} from 'firebase-admin/firestore'
 import {version_assets_prefix} from 'paper-bible-typst'
 
-import {admin_db, admin_auth} from './firebase.ts'
+import {admin_db, admin_db_one, admin_auth} from './firebase.ts'
 import {QUOTA_COLLECTIONS} from './quota.ts'
 import {ChunkedBatch} from './batch.ts'
 import {collect_version_basenames, delete_prefix, design_prefixes, sweep_prefix} from './assets.ts'
@@ -211,6 +211,25 @@ async function delete_user_records(uid:string):Promise<void>{
 }
 
 
+async function delete_one_sheets(uid:string):Promise<void>{
+    // The sheets the user made at paper.bible/one, whose accounts are deleted only from here
+    try {
+        const sheets = await admin_db_one.collection(`users/${uid}/sheets`).get()
+        const batch = new ChunkedBatch(admin_db_one)
+        for (const sheet of sheets.docs){
+            batch.delete(sheet.ref)
+        }
+        await batch.commit()
+    } catch (error){
+        // NOT_FOUND here is the database itself, before that app is first set up. There's nothing
+        // of the user's to delete then, and it mustn't stop their account going
+        if ((error as {code?:unknown}).code !== 5){
+            throw error
+        }
+    }
+}
+
+
 export async function handle_delete_account(uid:string):Promise<HandlerResult>{
     // Delete the caller's account and everything it owns. Idempotent: every step tolerates
     // having already run, so a client that retries after a partial failure finishes the job
@@ -219,6 +238,7 @@ export async function handle_delete_account(uid:string):Promise<HandlerResult>{
     const orphan_versions = await delete_versions_on_others_designs(uid)
     const left = await leave_shared_designs(uid)
     await delete_user_records(uid)
+    await delete_one_sheets(uid)
 
     // Last, for the reason at the top of this file: until it goes, the user can still
     // authenticate and ask again

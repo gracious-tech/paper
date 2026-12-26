@@ -53,9 +53,11 @@ aws s3 sync app/dist/assets/ "s3://$BUCKET/assets/" --exclude "*.map" \
 # With max-age=0/must-revalidate CloudFront shouldn't serve stale copies anyway, but a small
 # invalidation of just the non-hashed root paths is a cheap extra guarantee — the hashed
 # assets/* objects never need it, since a changed file gets a new name, not new content at an
-# old one. The other prefixes deploys keep are excluded too, or --delete would wipe them
+# old one. The other prefixes deploys keep are excluded too, or --delete would wipe them, and so
+# is the app at paper.bible/one, which its own repo (paper_one) deploys to this same bucket
 aws s3 sync app/dist/ "s3://$BUCKET/" --delete \
     --exclude "assets/*" --exclude "sourcemaps/*" --exclude "deploys/*" \
+    --exclude "one" --exclude "one/*" \
     --cache-control "public, max-age=0, must-revalidate"
 
 aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" \

@@ -164,7 +164,7 @@ function passing_typechecks(repo:Repo, tree:Worktree):Step[]{
 function fix_prompt(repo:Repo, issue:IssueView, history:string, failure:string):string{
     // The fixer's brief: how to work, the issue and its reports, what changed since the reports'
     // build, then (on a later round) why the last attempt failed, and how to finish
-    const build = repo === BIBLE ? '`build`' : '`context.widget_build`'
+    const build = repo.build_field
     return [
         `Investigate and fix an error reported by users of ${repo.product}. You are working,`,
         'unattended, in a checkout of its repository. You can read any file in it, and the main',

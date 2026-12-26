@@ -20,11 +20,17 @@ export class ChunkedBatch {
 
     private batches:FirebaseFirestore.WriteBatch[] = []
     private ops = 0
+    private db:FirebaseFirestore.Firestore
+
+    // `db` is only needed for docs outside the app's own database (see admin_db_one)
+    constructor(db:FirebaseFirestore.Firestore = admin_db){
+        this.db = db
+    }
 
     private next():FirebaseFirestore.WriteBatch{
         // The batch currently being filled, rotating at the chunk limit
         if (this.ops % BATCH_CHUNK_OPS === 0){
-            this.batches.push(admin_db.batch())
+            this.batches.push(this.db.batch())
         }
         this.ops += 1
         return this.batches[this.batches.length - 1]!

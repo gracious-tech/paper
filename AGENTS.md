@@ -267,7 +267,7 @@ paper_bible/
         api.ts             # fetch wrapper for /api/* with ID token
         router.ts          # vue-router: /designs, /designs/:id[/:version],
                             #   /designs/:id/invite/:token, /v/:id, /about, /privacy,
-                            #   /publishers. The welcome splash shows on /designs only
+                            #   /publishers, /from-one. The welcome splash shows on /designs only
                             #   (see show_splash in AppRoot.vue), so linked pages read first
         state.ts           # Reactive `blue` (open design), `state` (splash/editor/dialogs/toasts)
         designs.ts         # Multi-design sync: converters, debounced diff writes, sharing,
@@ -344,6 +344,7 @@ paper_bible/
         install.ts         # Installing the app (public/manifest.json): offered (Settings, and a
                             #   dismissable notice on /designs) only while a browser fires
                             #   beforeinstallprompt
+        from_one.ts        # A sheet from paper.bible/one made into a booklet (see "paper.bible/one")
         example_designs.ts # The example designs (pure data + translated labels)
         examples.ts        # Building/creating a design from an example
         example_images.ts  # Each example's pre-rendered cover picture, by UI locale
@@ -1565,6 +1566,24 @@ After that, every push to `main` deploys itself. The scripts still work by hand
   `firebase.ts` which safely does run at top level. Locally `serve_server` points at the
   untracked `assets/` dir (a copy/symlink of the bookcover repo's assets tree) directly, no
   sync involved
+- **paper.bible/one is another app** (the `paper_one` repo, `../paper_one`), which fits passages
+  onto one sheet. It's served from here so that browsers, which keep sign-ins per address, share
+  one between the two. What that means for this repo:
+  - It deploys itself into this site bucket, under `one`, `one/` and `one/*`, which `deploy_app`'s
+    `--delete` sync must keep excluding. This stack's CloudFront serves those keys as they are,
+    with this CSP, so it can only use origins allowed here
+  - The two share localStorage and Firebase's stored sign-in, so its keys start `one_` (other than
+    `email_for_link`, used by both). Signing in there merges a guest through `/api/merge_account`
+  - Its data is in a Firestore database of its own, `one`, with rules in its repo. Accounts are
+    deleted only here, so `/api/delete_account` deletes a user's sheets there too
+    (`admin_db_one`). That tolerates only the database not existing yet. Don't use
+    `recursiveDelete()` for it: it hangs on that database in the emulator
+  - A sheet too long for it comes to `/from-one#<base64url JSON>` (`from_one.ts`) and becomes a home
+    booklet, in simple mode if that can express it. The shape is a contract with a separately
+    deployed app, so keep accepting what it has sent before
+  - It reports errors to `/api/report_error` as `context.source: 'paper_one'`, with the commit it
+    was built from in `context.one_build`. Triage fixes those in its repo, as with the cover widget
+  - In dev, Vite proxies `/one` to its dev server on :5303, for the same shared sign-in
 - **Deploys run in GitHub Actions** (`.github/workflows/deploy.yml`), and only for what changed.
   Each step records the commit it last deployed from as a `deployed/<step>` tag on origin
   (moved by `.bin/mark_deployed` once the step succeeds). `.bin/deploy_plan` diffs each step's

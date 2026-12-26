@@ -10,7 +10,7 @@ import {describe, it, expect, beforeEach} from 'vitest'
 
 import {handle_delete_account} from '../../server/src/account.ts'
 import {QUOTA_COLLECTIONS} from '../../server/src/quota.ts'
-import {admin_db, admin_auth, reset_firestore, reset_storage, reset_auth, put_object,
+import {admin_db, admin_db_one, admin_auth, reset_firestore, reset_storage, reset_auth, put_object,
     object_exists, list_paths, design_doc, version_doc, upload_image, passage_with_image,
     new_id, at_later_time, PAST_SWEEP_GRACE_MS, EDITOR} from '../helpers/server.ts'
 
@@ -209,6 +209,14 @@ describe('user records', () => {
         await handle_delete_account(user)
         expect((await admin_db.doc('previews/mine').get()).exists).toBe(false)
         expect((await admin_db.doc('previews/theirs').get()).exists).toBe(true)
+    })
+
+    it('takes the sheets they made at paper.bible/one, and only theirs', async () => {
+        await admin_db_one.doc(`users/${user}/sheets/mine`).set({title: ''})
+        await admin_db_one.doc(`users/${EDITOR}/sheets/theirs`).set({title: ''})
+        await handle_delete_account(user)
+        expect((await admin_db_one.doc(`users/${user}/sheets/mine`).get()).exists).toBe(false)
+        expect((await admin_db_one.doc(`users/${EDITOR}/sheets/theirs`).get()).exists).toBe(true)
     })
 
     it('leaves error reports alone — they are keyed by fingerprint, not by uid', async () => {

@@ -8,7 +8,8 @@ import type {ErrorRecord} from '../server/src/error_schema.ts'
 // The repos the triage tool fixes issues in: this one, and the bookcover repo that the cover
 // editor widget paper.bible embeds is built from (the sibling checkout ../paper_cover, see the
 // workspace AGENTS.md). The widget relays its errors through the app, tagged with the bookcover
-// commit it was built from, so its issues are fixed, committed and pinned there instead
+// commit it was built from, so its issues are fixed, committed and pinned there instead. The same
+// goes for the app at paper.bible/one (../paper_one), which reports to paper.bible's server itself
 
 
 // A check to run: [dir relative to the checkout, command, args]
@@ -23,6 +24,7 @@ export interface Repo {
     verify:Step[]  // What its CI runs before deploying, run in the main checkout
     diagnostics:string  // Where a fixer adds detail to future reports
     build_of:(record:ErrorRecord) => string|null  // The commit of its own a report ran
+    build_field:string  // Where build_of() finds it, as told to the fixer
 }
 
 
@@ -48,6 +50,7 @@ export const BIBLE:Repo = {
     verify: [],  // Filled in below, as it includes the typechecks
     diagnostics: 'the `context` option of report_error() in app/src/services/errors.ts',
     build_of: record => record.build ?? null,
+    build_field: '`build`',
 }
 BIBLE.verify = [['.', '.bin/build_typst', []], ...BIBLE.typechecks, ['.', '.bin/audit_unit', []]]
 
@@ -71,12 +74,28 @@ export const COVER:Repo = {
         const build = record.context?.['widget_build']
         return typeof build === 'string' ? build : null
     },
+    build_field: '`context.widget_build`',
+}
+
+export const ONE:Repo = {
+    name: 'paper_one',
+    root: resolve(BIBLE.root, '..', 'paper_one'),
+    product: 'the live app paper.bible/one (a Vue app that fits Bible passages onto one sheet)',
+    editable_dirs: ['src/', 'tests/'],
+    typechecks: [['.', 'npx', ['vue-tsc', '--noEmit', '-p', '.']]],
+    verify: [['.', '.bin/test', []], ['.', '.bin/build', []]],
+    diagnostics: 'the `stage` argument of report_error() in src/services/errors.ts',
+    build_of: record => {
+        const build = record.context?.['one_build']
+        return typeof build === 'string' ? build : null
+    },
+    build_field: '`context.one_build`',
 }
 
 
-export function repo_of(issue:{cover_widget:boolean}):Repo{
+export function repo_of(issue:{cover_widget:boolean, paper_one?:boolean}):Repo{
     // The repo an issue's code lives in
-    return issue.cover_widget ? COVER : BIBLE
+    return issue.cover_widget ? COVER : issue.paper_one ? ONE : BIBLE
 }
 
 

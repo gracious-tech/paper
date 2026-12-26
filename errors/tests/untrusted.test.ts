@@ -15,7 +15,7 @@ import {decide_action, group_fingerprints, grouping_frame, MAX_FIXES, RUN_BUDGET
     from '../analyse.ts'
 import {red_flags} from '../gates.ts'
 import {create_worktree, remove_worktree, stage_changes} from '../git.ts'
-import {BIBLE, COVER, dependency_dirs, repo_of} from '../repos.ts'
+import {BIBLE, COVER, dependency_dirs, repo_of, ONE} from '../repos.ts'
 import {assemble_issues} from '../store.ts'
 import {parse_error_record} from '../../server/src/error_schema.ts'
 
@@ -282,7 +282,8 @@ describe('decide_action', () => {
         return {id: 'x', summary: '', cause: '', files: [], fingerprints: [], label: 'bug',
             label_reason: '', records: [], active: [], cleared: null, ips: 1,
             latest: '2026-11-02T00:00:00.000Z', critical: false, status: 'new', note: '',
-            commit: null, resolution: '', attempted: null, cover_widget: false, ...changes}
+            commit: null, resolution: '', attempted: null, cover_widget: false,
+            paper_one: false, ...changes}
     }
 
     it.each<[string, Partial<IssueView>, Action]>([
@@ -317,6 +318,7 @@ describe('repos', () => {
     it('sends the cover widget\'s issues to the bookcover repo', () => {
         expect(repo_of({cover_widget: true})).toBe(COVER)
         expect(repo_of({cover_widget: false})).toBe(BIBLE)
+        expect(repo_of({cover_widget: false, paper_one: true})).toBe(ONE)
         expect(COVER.build_of(widget_record)).toBe('abcdef1')
         expect(BIBLE.build_of(widget_record)).toBe('abc1234')
     })

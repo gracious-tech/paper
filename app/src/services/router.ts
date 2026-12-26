@@ -12,6 +12,7 @@ import ViewVersionShortlink from '@/comp/views/ViewVersionShortlink.vue'
 import ViewAbout from '@/comp/views/ViewAbout.vue'
 import ViewPrivacy from '@/comp/views/ViewPrivacy.vue'
 import ViewPublishers from '@/comp/views/ViewPublishers.vue'
+import ViewFromOne from '@/comp/views/ViewFromOne.vue'
 
 
 export const router = createRouter({
@@ -27,6 +28,8 @@ export const router = createRouter({
         {path: '/privacy', name: 'privacy', component: ViewPrivacy},
         // The owners' replies to our requests to include their translations, for sharing
         {path: '/publishers', name: 'publishers', component: ViewPublishers},
+        // A sheet too long for one page, sent from paper.bible/one in the hash (see from_one.ts)
+        {path: '/from-one', name: 'from-one', component: ViewFromOne},
         {path: '/:pathMatch(.*)*', redirect: {name: 'designs'}},
     ],
 })

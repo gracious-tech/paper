@@ -11,11 +11,11 @@ import {randomBytes} from 'node:crypto'
 import {Timestamp} from 'firebase-admin/firestore'
 import {vi} from 'vitest'
 
-import {admin_db, admin_bucket, admin_auth} from '../../server/src/firebase.ts'
+import {admin_db, admin_db_one, admin_bucket, admin_auth} from '../../server/src/firebase.ts'
 
 
 // Re-exported so suites import the admin handles from one place
-export {admin_db, admin_bucket, admin_auth}
+export {admin_db, admin_db_one, admin_bucket, admin_auth}
 
 
 // The emulator hosts the Admin SDK was pointed at (see setup_env.ts)

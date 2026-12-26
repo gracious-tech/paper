@@ -45,4 +45,6 @@ export const admin_app = initializeApp({
 })
 export const admin_auth = getAuth(admin_app)
 export const admin_db = getFirestore(admin_app)
+// The database of the app at paper.bible/one (the paper_one repo), whose accounts are the same
+export const admin_db_one = getFirestore(admin_app, 'one')
 export const admin_bucket = getStorage(admin_app).bucket()

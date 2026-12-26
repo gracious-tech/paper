@@ -109,6 +109,9 @@ export default defineConfig(({command}) => {
             // stack, as the e2e journeys run
             proxy: {
                 '/api': `http://localhost:${process.env['API_PORT'] ?? 8788}`,
+                // The separate app at paper.bible/one (the paper_one repo's dev server), on this
+                // origin so that the two share a sign-in as they do in production
+                '^/one(/|$)': {target: 'http://localhost:5303', ws: true},
             },
         },
         build: {

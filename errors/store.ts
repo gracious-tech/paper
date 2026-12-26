@@ -36,6 +36,13 @@ export const WIDGET_NOTICE = 'This error comes from the cover editor widget, bui
     + ' commit it was built from, and the report\'s own build is paper.bible\'s'
 
 
+// What reports from the app at paper.bible/one are tagged with (context.source; see its
+// src/services/errors.ts). It's a repo of its own, so they're fixed there like the widget's
+export const ONE_NOTICE = 'This error comes from the app at paper.bible/one, which has a repo of its'
+    + ' own. Its stack is that build\'s minified code (no sourcemaps), and context.one_build is the'
+    + ' commit it was built from'
+
+
 // What a bucket object holding a report is named
 const OBJECT_NAME = /^errors\/([0-9a-f]{12})\/([A-Za-z0-9_~-]{20})\.json$/
 
@@ -107,6 +114,7 @@ export interface IssueView {
     resolution:string
     attempted:string|null
     cover_widget:boolean  // Relayed from the cover editor widget (see WIDGET_NOTICE)
+    paper_one:boolean  // From the app at paper.bible/one (see ONE_NOTICE)
 }
 
 
@@ -324,7 +332,8 @@ function make_view(id:string, issue:Issue, records:ErrorRecord[], entry:IssueTri
     // is a commit of the repo the issue's code lives in, so reports are placed by their build
     // of that repo
     const cover_widget = records.some(record => record.context?.['source'] === 'cover_widget')
-    const repo = repo_of({cover_widget})
+    const paper_one = records.some(record => record.context?.['source'] === 'paper_one')
+    const repo = repo_of({cover_widget, paper_one})
     const status = entry?.status ?? 'new'
     const commit = entry?.commit ?? null
     let active = records
@@ -356,6 +365,7 @@ function make_view(id:string, issue:Issue, records:ErrorRecord[], entry:IssueTri
         resolution: entry?.resolution ?? '',
         attempted: entry?.attempted ?? null,
         cover_widget,
+        paper_one,
     }
 }
 
@@ -484,6 +494,8 @@ export function issue_prompt(issue:IssueView):string{
     const lines = [`Issue: ${issue.id}`]
     if (issue.cover_widget){
         lines.push(`Origin: ${WIDGET_NOTICE}`)
+    } else if (issue.paper_one){
+        lines.push(`Origin: ${ONE_NOTICE}`)
     }
     if (issue.note){
         lines.push(`Developer's triage note: ${issue.note}`)
@@ -548,9 +560,10 @@ export function list_brief():string{
         'run anything and whose patch has to pass the gates before anything runs it. An issue',
         'labelled suspicious is only fixed with `fix <id> --anyway`, once the developer agrees.',
         '',
-        'Each issue\'s `repo` is where its code lives and its fix commits go: paper_bible, or',
+        'Each issue\'s `repo` is where its code lives and its fix commits go: paper_bible,',
         'paper_cover (../paper_cover, the bookcover repo) for the cover editor widget\'s issues',
-        '(cover_widget set). `fix` works in that repo, and `set` takes a commit of it.',
+        '(cover_widget set), or paper_one (../paper_one) for the app at paper.bible/one. `fix` works',
+        'in that repo, and `set` takes a commit of it.',
     ].join('\n')
 }
 
