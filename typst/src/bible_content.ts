@@ -169,6 +169,15 @@ export function describe_parse_failure(error:unknown, collection:BibleCollection
 }
 
 
+// Whether a fetch-client failure means fetch.bible doesn't have the file. Its bucket answers a
+// missing path with an HTML page and a 200, which fetch-client then fails to parse as JSON,
+// while its dev server gives a 404
+export function is_missing_file(error:unknown):boolean {
+    return error instanceof SyntaxError
+        || (error instanceof Error && error.message.startsWith('404 '))
+}
+
+
 // Resolves user Blueprints into TypstRequests, fetching + caching Bible content as needed
 // How one resolve frames its painted/torn images: the frame function, the style, and each image's
 // crop and variant number (see framed_images.ts)
@@ -331,10 +340,21 @@ export class BibleContent {
     }
 
     // Fetch fetch.bible's short descriptions of a language's translations, keyed by translation
-    // id (every part optional, and a translation not listed has none). Empty when the collection
-    // was injected, as there's no client to fetch with
+    // id (every part optional, and a translation not listed has none). Empty for a language
+    // without any, as most are, and when the collection was injected, as there's no client to
+    // fetch with
     async fetch_bible_descriptions(language:string):Promise<Record<string, DistDescription>> {
-        return this.client ? this.client.fetch_bible_descriptions(language) : {}
+        if (!this.client){
+            return {}
+        }
+        try {
+            return await this.client.fetch_bible_descriptions(language)
+        } catch (error) {
+            if (is_missing_file(error)){
+                return {}
+            }
+            throw error
+        }
     }
 
     // Fetch (and cache) the Typst content for one book of one translation, or null if the book

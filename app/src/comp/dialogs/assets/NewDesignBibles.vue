@@ -50,7 +50,7 @@ import {computed, ref, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 
 import {content, ensure_bible_books_loaded, ensure_bible_descriptions} from '@/services/content'
-import {bible_description, has_bible_details} from '@/services/bible_details'
+import {bible_description} from '@/services/bible_details'
 import {missing_book_warnings} from '@/services/blueprints'
 import {use_is_mobile} from '@/services/display'
 import BiblePicker from '@/comp/reuseable/BiblePicker.vue'
@@ -82,15 +82,11 @@ if (!draft.bibles.length){
 
 // Auto-load book availability for each selected translation — `draft.bibles` isn't the open
 // design's `blue.bibles`, so the app-wide watcher in watchers.ts never fetches it, and the
-// missing-books warning below would otherwise stay empty forever. Descriptions likewise, for
-// the same languages as BiblePicker
+// missing-books warning below would otherwise stay empty forever. Descriptions likewise
 watch(() => draft.bibles, bibles => {
     for (const bible of bibles){
         void ensure_bible_books_loaded(bible)
-        const language = bible.split('_')[0]!
-        if (has_bible_details(language)){
-            void ensure_bible_descriptions(language)
-        }
+        void ensure_bible_descriptions(bible.split('_')[0]!)
     }
 }, {deep: true, immediate: true})
 

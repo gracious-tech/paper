@@ -337,12 +337,6 @@ const forget = (viewed:ViewedDesign) => {
     &:first-child
         margin-top: 0
 
-.group-heading
-    font-size: 1rem
-    font-weight: 700
-    opacity: 1
-    color: rgb(var(--v-theme-on-surface))
-
 .design-item
     padding-top: 14px
     padding-bottom: 14px

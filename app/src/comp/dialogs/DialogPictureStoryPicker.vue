@@ -186,13 +186,6 @@ const close = () => {
 .v-list-item
     padding-block: 2px
 
-// Group headings stand out from the rows, matching the designs list's group headings
-.group-heading
-    font-size: 1rem
-    font-weight: 700
-    opacity: 1
-    color: rgb(var(--v-theme-on-surface))
-
 .thumb
     display: block
     height: 60px

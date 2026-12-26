@@ -23,9 +23,12 @@ function make_resource(overrides:Partial<GetResourcesItem> = {}):GetResourcesIte
 
 
 // Track fetch_collection calls without any network (hoisted so the module mock can use it)
-const {fetch_collection} = vi.hoisted(() => {
-    return {fetch_collection: vi.fn(() => Promise.resolve(
-        {bibles: {fake: true}, notes: {get_resources: () => ({})}}))}
+const {fetch_collection, fetch_bible_descriptions} = vi.hoisted(() => {
+    return {
+        fetch_collection: vi.fn(() => Promise.resolve(
+            {bibles: {fake: true}, notes: {get_resources: () => ({})}})),
+        fetch_bible_descriptions: vi.fn(),
+    }
 })
 
 // Replace FetchClient with a stub that returns a fake collection; keep everything else real
@@ -35,9 +38,38 @@ vi.mock('@gracious.tech/fetch-client', async importOriginal => {
         ...original,
         FetchClient: class {
             fetch_collection = fetch_collection
+            fetch_bible_descriptions = fetch_bible_descriptions
             requester = {request: () => Promise.resolve('')}
         },
     }
+})
+
+
+describe('BibleContent.fetch_bible_descriptions', () => {
+
+    const content = new BibleContent({endpoint: 'http://example.invalid/'})
+
+    it('gives what fetch.bible has', async () => {
+        const descriptions = {vie_bib: {english: "Easy to read"}}
+        fetch_bible_descriptions.mockResolvedValueOnce(descriptions)
+        expect(await content.fetch_bible_descriptions('vie')).toEqual(descriptions)
+    })
+
+    it('gives none for a language without a file', async () => {
+        // The bucket's HTML page, parsed as JSON, then the dev server's 404
+        fetch_bible_descriptions.mockImplementationOnce(
+            async () => JSON.parse('<!DOCTYPE html>') as unknown)
+        expect(await content.fetch_bible_descriptions('ceb')).toEqual({})
+        fetch_bible_descriptions.mockRejectedValueOnce(
+            new Error('404 Not Found: http://example.invalid/'))
+        expect(await content.fetch_bible_descriptions('ceb')).toEqual({})
+    })
+
+    it('still fails for any other reason', async () => {
+        fetch_bible_descriptions.mockRejectedValueOnce(
+            new Error('503 Service Unavailable: http://example.invalid/'))
+        await expect(content.fetch_bible_descriptions('vie')).rejects.toThrow('503')
+    })
 })
 
 

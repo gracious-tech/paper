@@ -34,26 +34,29 @@ v-card-text(class='overflow-y-auto')
             v-list-item-title NIV / ESV / NLT / ...
             DialogPeddlers
         template(v-for='trans of translations')
-            v-list-subheader(v-if='typeof trans === "string"' :key='trans' class='mt-4') {{ trans }}
+            v-list-subheader.group-heading(v-if='typeof trans === "string"' :key='trans'
+                    class='mt-4')
+                | {{ trans }}
             v-list-item(v-else :key='trans.id' color='primary'
                     :active='trans.id === modelValue' density='compact'
-                    :class='{detailed: trans.details}' @click='change_trans(trans.id)')
+                    class='translation' @click='change_trans(trans.id)')
                 //- Name and facts, with the info button beside them (not the description)
                 div.head
                     div.head_text
                         v-list-item-title
-                            | {{ trans.name_abbrev }} &mdash; {{ trans.name }}
+                            strong {{ trans.name_abbrev }}
+                            |  &mdash; {{ trans.name }}
                         v-list-item-subtitle(v-if='trans.name_english !== trans.name')
                             | {{ trans.name_english }}
                         //- Each fact is a chunk of its own, so a line breaks between facts if it can
-                        v-list-item-subtitle.facts(v-if='trans.details?.facts.length')
+                        v-list-item-subtitle.facts(v-if='trans.details.facts.length')
                             span.fact(v-for='fact of trans.details.facts' :key='fact') {{ fact }}
                     //- Translation's own site, without selecting it
-                    v-btn(v-if='trans.details && trans.attribution_url' icon variant='text'
+                    v-btn(v-if='trans.attribution_url' icon variant='text'
                             size='small' :href='trans.attribution_url' target='_blank'
                             rel='noopener' :aria-label='$t("common.about_translation")' @click.stop)
                         app-icon(name='info')
-                v-list-item-subtitle.description(v-if='trans.details?.description')
+                v-list-item-subtitle.description(v-if='trans.details.description')
                     | {{ trans.details.description }}
 
     div(class='cant_find text-center')
@@ -70,7 +73,7 @@ v-card-text(class='overflow-y-auto')
 import {computed, ref, watch} from 'vue'
 
 import {content, ensure_bible_descriptions} from '@/services/content'
-import {bible_details, has_bible_details} from '@/services/bible_details'
+import {bible_details} from '@/services/bible_details'
 import {default_bible} from '@/services/blueprints'
 import {useI18n} from '@/services/i18n'
 import DialogPeddlers from '@/comp/dialogs/DialogPeddlers.vue'
@@ -79,6 +82,10 @@ import DialogMissingTranslation from '@/comp/dialogs/DialogMissingTranslation.vu
 import type {VList} from 'vuetify/components'
 import type {GetResourcesItem} from '@gracious.tech/fetch-client'
 import type {BibleDetails} from '@/services/bible_details'
+
+
+// A translation with the details shown under it
+type DetailedTranslation = GetResourcesItem & {details:BibleDetails}
 
 
 // Generic language + translation picker (used by the editor's EditorBible wrapper and the
@@ -115,20 +122,17 @@ const translations = computed(() => {
     const niche = content.collection.get_resources({language: displayed_language.value})
         .filter(i => !decent.find(di => di.id === i.id))
 
-    // Details go under the main translations only (the niche group is there for completeness
-    // rather than to choose from)
+    // Add the details shown under each
     const descriptions = content.descriptions[displayed_language.value]
-    const with_details = has_bible_details(displayed_language.value)
+    const add_details = (trans:GetResourcesItem):DetailedTranslation => {
+        return {...trans, details: bible_details(trans, descriptions?.[trans.id], t)}
+    }
 
     // Add in separate groups
-    const items:((GetResourcesItem & {details?:BibleDetails})|string)[] = decent.map(trans => {
-        return with_details
-            ? {...trans, details: bible_details(trans, descriptions?.[trans.id], t)}
-            : trans
-    })
+    const items:(DetailedTranslation|string)[] = decent.map(add_details)
     if (niche.length){
         items.push(t("common.niche_translations"))
-        items.push(...niche)
+        items.push(...niche.map(add_details))
     }
     return items
 })
@@ -143,9 +147,7 @@ const languages_filtered = computed(() => {
 // Watches
 watch(displayed_language, language => {
     // Fetch the descriptions shown under the language's translations (see translations)
-    if (has_bible_details(language)){
-        void ensure_bible_descriptions(language)
-    }
+    void ensure_bible_descriptions(language)
 }, {immediate: true})
 watch(languages_show_all, () => {
     // Scroll back to top of lang list when showing all, as new items will be added to top
@@ -192,9 +194,9 @@ const change_trans = (id:string) => {
 .v-card-text
     padding-bottom: 30vh
 
-// A translation with details is several lines, which need more room around them than the
-// compact density's one-line items (which have none, relying on a min height instead)
-.v-list-item.detailed
+// A translation is several lines, which need more room around them than the compact density's
+// one-line items (which have none, relying on a min height instead)
+.v-list-item.translation
     padding-block: 10px
 
 // A translation's name and facts, beside its info button

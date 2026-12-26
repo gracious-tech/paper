@@ -308,8 +308,8 @@ paper_bible/
         content.ts         # Bible data service (fetch-client via paper-bible-typst), plus
                             #   fetch.bible's translation descriptions for the picker
         bible_details.ts   # The picker's line under each translation: year · literalness ·
-                            #   provenance · NT text type, from tags + descriptions (only for
-                            #   its DETAILED_LANGUAGES)
+                            #   provenance · NT text type, from tags + descriptions (which most
+                            #   languages lack, showing just the rest)
         blueprints.ts      # Default blueprint + clean_blueprint() validation + display helpers
         page_estimate.ts   # The page-count estimate from a preview-window compile: kept current
                             #   by the live preview on desktop; mobile mounts no preview, so
