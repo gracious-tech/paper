@@ -70,7 +70,7 @@ v-card-text(class='overflow-y-auto')
 import {computed, ref, watch} from 'vue'
 
 import {content, ensure_bible_descriptions} from '@/services/content'
-import {bible_details} from '@/services/bible_details'
+import {bible_details, has_bible_details} from '@/services/bible_details'
 import {default_bible} from '@/services/blueprints'
 import {useI18n} from '@/services/i18n'
 import DialogPeddlers from '@/comp/dialogs/DialogPeddlers.vue'
@@ -115,10 +115,10 @@ const translations = computed(() => {
     const niche = content.collection.get_resources({language: displayed_language.value})
         .filter(i => !decent.find(di => di.id === i.id))
 
-    // Details go under English's main translations only for now (no other language has
-    // descriptions yet, and the niche group is there for completeness rather than to choose from)
+    // Details go under the main translations only (the niche group is there for completeness
+    // rather than to choose from)
     const descriptions = content.descriptions[displayed_language.value]
-    const with_details = displayed_language.value === 'eng'
+    const with_details = has_bible_details(displayed_language.value)
 
     // Add in separate groups
     const items:((GetResourcesItem & {details?:BibleDetails})|string)[] = decent.map(trans => {
@@ -142,8 +142,8 @@ const languages_filtered = computed(() => {
 
 // Watches
 watch(displayed_language, language => {
-    // Fetch the descriptions shown under English's translations (see translations)
-    if (language === 'eng'){
+    // Fetch the descriptions shown under the language's translations (see translations)
+    if (has_bible_details(language)){
         void ensure_bible_descriptions(language)
     }
 }, {immediate: true})

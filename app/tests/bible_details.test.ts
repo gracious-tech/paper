@@ -4,7 +4,7 @@
 
 import {describe, it, expect} from 'vitest'
 
-import {bible_details} from '@/services/bible_details'
+import {bible_details, has_bible_details} from '@/services/bible_details'
 
 import {echo_t as t} from './helpers/i18n'
 
@@ -50,3 +50,13 @@ describe('bible_details', () => {
 
 })
 
+
+describe('has_bible_details', () => {
+
+    it('covers only the languages listed as described', () => {
+        expect(has_bible_details('eng')).toBe(true)
+        expect(has_bible_details('vie')).toBe(true)
+        expect(has_bible_details('xyz')).toBe(false)
+    })
+
+})

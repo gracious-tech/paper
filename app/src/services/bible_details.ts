@@ -6,6 +6,17 @@ import type {DistDescription, GetResourcesItem} from '@gracious.tech/fetch-clien
 import type {Translate} from '@/services/i18n'
 
 
+// Languages whose translations show details in the Bible picker and the new-design wizard. Each
+// must have a descriptions file on fetch.bible, as fetching a missing one is reported as an error
+const DETAILED_LANGUAGES = ['eng', 'vie']
+
+
+// Whether a language's translations show details
+export function has_bible_details(language:string):boolean {
+    return DETAILED_LANGUAGES.includes(language)
+}
+
+
 // A translation's details: facts for one line, and a one-line description (either may be empty)
 export interface BibleDetails {
     facts:string[]
