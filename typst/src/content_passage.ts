@@ -933,7 +933,10 @@ export function inline_chapter_numbers(markup:string, headings_hidden = false):s
         const indented = prior !== '' && opens_par && !BLOCK_LINE.test(last_line)
         const mark = `#ch_inline(${chapter}${indented ? ', flush: true' : ''})`
         if (title !== null) {
-            return `#ch_quiet(${chapter})${lead}${mark}${between.slice(title)}#vn(${verse})`
+            // The semicolon ends the call (and isn't printed), or a title opening on a bracket,
+            // "(A Psalm of David)", would be read as more arguments. A verse's text needs none, as
+            // fetch.bible already writes it to follow a call
+            return `#ch_quiet(${chapter})${lead}${mark};${between.slice(title)}#vn(${verse})`
         }
         const verse_mark = verse === '1' ? '' : `#vn(${verse})`
         return `#ch_quiet(${chapter})${between}${mark}${verse_mark}`

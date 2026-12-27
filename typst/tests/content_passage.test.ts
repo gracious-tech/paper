@@ -976,7 +976,7 @@ describe('inline_chapter_numbers', () => {
         // The WEB's Psalm 3, whose title has no verse of its own
         expect(inline_chapter_numbers('#q(1)[#vn(12)him.]\n#ch(3)\n#d[A Psalm by David.]\n'
             + '#q(1)[#vn(1)Yahweh!]')).toBe('#q(1)[#vn(12)him.]\n#ch_quiet(3)\n'
-            + '#d[#ch_inline(3)A Psalm by David.]\n#q(1)[#vn(1)Yahweh!]')
+            + '#d[#ch_inline(3);A Psalm by David.]\n#q(1)[#vn(1)Yahweh!]')
         // A title verse 1 opens (the BSB's) takes the verse's place as before
         expect(inline_chapter_numbers('#q(1)[#vn(12)Him.]\n#ch(3)\n#d[#vn(1)A Psalm of David.]'))
             .toBe('#q(1)[#vn(12)Him.]\n#ch_quiet(3)\n#d[#ch_inline(3)A Psalm of David.]')
@@ -985,11 +985,17 @@ describe('inline_chapter_numbers', () => {
             .toBe('#ch_quiet(1)\n= BOOK I\n#d[Psalms 1–41]\n#q(1)[#ch_inline(1)Blessed]')
     })
 
+    it('ends its call before a psalm\'s title, which may open on a bracket', () => {
+        // The Vietnamese KTHĐ's Psalm 23, whose bracket Typst would read as arguments
+        expect(inline_chapter_numbers('#ch(23)\n== T\n#d[(Thơ của Đa\\-vít)]\n#q(1)[#vn(1)Chúa]'))
+            .toContain('#d[#ch_inline(23);(Thơ của Đa\\-vít)]')
+    })
+
     it('is flush on a title after prose, but not after poetry or across a psalm break', () => {
         expect(inline_chapter_numbers('End.\n#ch(3)\n#d[A Psalm.]\n#vn(1)Start.'))
-            .toContain('#d[#ch_inline(3, flush: true)A Psalm.]')
+            .toContain('#d[#ch_inline(3, flush: true);A Psalm.]')
         expect(inline_chapter_numbers('#q(1)[#vn(9)Line]\n#ch_break()\n#ch(3)\n#d[A Psalm.]\n'
-            + '#q(1)[#vn(1)Start]')).toContain('#d[#ch_inline(3)A Psalm.]')
+            + '#q(1)[#vn(1)Start]')).toContain('#d[#ch_inline(3);A Psalm.]')
         expect(inline_chapter_numbers('End.\n\n#ch_break()\n#ch(3)\n#vn(1)Start.'))
             .toContain('#ch_inline(3, flush: true)Start.')
     })
