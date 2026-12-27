@@ -39,7 +39,7 @@ import {ref, computed, watch, reactive} from 'vue'
 import {PassageReference} from '@gracious.tech/fetch-client'
 
 import {blue, state} from '@/services/state'
-import {content} from '@/services/content'
+import {reference_label} from '@/services/blueprints'
 import {generate_token} from '@/services/utils'
 import IconField from '@/comp/editors/assets/IconField.vue'
 import ImageField from '@/comp/editors/assets/ImageField.vue'
@@ -80,7 +80,7 @@ const tmp_image = ref<ContentPassageImage|null>(original?.image ?? null)
 
 // Live preview of what the "Auto" title resolves to, shown as the title field's placeholder
 const tmp_title_placeholder = computed(() => tmp_passage.value
-    ? content.collection.reference_to_string(new PassageReference(tmp_passage.value), blue.bibles[0])
+    ? reference_label(new PassageReference(tmp_passage.value), blue.bibles[0])
     : '')
 
 // Displays blank while auto (so the placeholder above shows through, rather than a stale custom

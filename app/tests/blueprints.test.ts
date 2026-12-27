@@ -6,16 +6,18 @@
 // what's tested here is the app's own layer on top — replacing translations that no longer exist,
 // and forcing booklet off for a real printing service.
 
+import {computed, reactive} from 'vue'
 import {describe, it, expect, beforeEach} from 'vitest'
 
 import {books_ordered} from '@gracious.tech/bible-references'
+import {PassageReference} from '@gracious.tech/fetch-client'
 
 import {get_default_blueprint, clean_blueprint, collect_passage_books, content_preview,
     gen_content_name, picture_story_reference, missing_book_warnings, has_missing_books,
     unit_label, format_dims, format_paper_size, format_service_label, format_pages_label,
     get_passages, default_title, default_subtitle, title_capitals, followed_cover_title,
     font_default_for_bibles, default_bible, set_last_used_bible,
-    picture_story_cover_font, default_image_style}
+    picture_story_cover_font, default_image_style, reference_label}
     from '@/services/blueprints'
 
 import {content, reset_content, set_translations, set_books} from './stubs/content'
@@ -614,5 +616,23 @@ describe('get_passages and default_title', () => {
         expect(default_title(make_blueprint({name: '',
             content: [make_passage('p1', {book: 'tit'}), story('The Sower')]})))
             .toContain('eng_bsb:tit')
+    })
+})
+
+
+describe('reference_label', () => {
+
+    it('updates what shows it once the translation\'s own book names load', () => {
+        content.books = reactive({})
+        let name = 'Philemon'
+        content.collection.reference_to_string = () => name
+        const label = computed(() =>
+            reference_label(new PassageReference({book: 'phm'}), 'vie_bib'))
+        expect(label.value).toBe('Philemon')
+        // As ensure_bible_books_loaded() does once they're fetched
+        name = 'Phi-lê-môn'
+        content.books['vie_bib'] = {}
+        expect(label.value).toBe('Phi-lê-môn')
+        reset_content()
     })
 })

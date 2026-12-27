@@ -810,7 +810,11 @@ function meta_from_doc(id:string, data:DocumentData):DesignMeta{
         created: ((data['created'] ?? Timestamp.now()) as Timestamp).toDate(),
         modified: ((data['modified'] ?? Timestamp.now()) as Timestamp).toDate(),
         category: (data['category'] ?? null) as string|null,
-        content_summary: content_summary(data, bibles[0]),
+        // Worked out as it's read, so a row showing it updates once its translation's book names
+        // load (see reference_label)
+        get content_summary(){
+            return content_summary(data, bibles[0])
+        },
         latest_version: (data['latest_version'] ?? null) as DesignMeta['latest_version'],
         assets: design_assets_summary(data),
         paper: {

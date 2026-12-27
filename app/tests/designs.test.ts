@@ -949,6 +949,19 @@ describe('the designs list', () => {
         expect(b!.paper.bibles).not.toContain('gone_bible')
     })
 
+    // The listener can deliver designs before their translations' book names have been fetched
+    it('names a design\'s content by whatever book names are loaded when it\'s read', async () => {
+        const {designs} = await load()
+        await boot(designs)
+        emit_query('designs', [['a', design_doc(make_blueprint({content: [make_passage('p1')]}))]])
+        await designs.designs_loaded
+        const {content} = await import('@/services/content')
+        const original = content.collection.reference_to_string
+        content.collection.reference_to_string = () => 'Sáng Thế Ký'
+        expect(designs.designs[0]!.content_summary).toBe('Sáng Thế Ký')
+        content.collection.reference_to_string = original
+    })
+
     // An account with no designs is welcomed once, and nothing is created for it
     it('greets an empty account only if this browser hasn\'t been welcomed', async () => {
         const {designs, state} = await load()

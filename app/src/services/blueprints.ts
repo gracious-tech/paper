@@ -283,13 +283,23 @@ export function wants_toc(items:ContentItem[], service_id:string):boolean{
 }
 
 
+// A reference in a translation's own book names, e.g. "Giăng 3:16". The collection isn't reactive
+// and gives English names until the translation's are fetched, so this reads `content.books`, which
+// is replaced once they are, and anything showing the label then updates (see
+// ensure_bible_books_loaded)
+export function reference_label(reference:PassageReference, bible:string, abbreviate=false):string{
+    void content.books[bible]
+    return content.collection.reference_to_string(reference, bible, abbreviate)
+}
+
+
 // Generate name for content item. `bible` defaults to the currently-open design's first bible
 // (for use while editing `blue`) but callers summarising a *different* design (e.g. a list row)
 // should pass that design's own bible instead. `abbreviate` shortens passage references (e.g.
 // "Gen 1-3"), for compact previews
 export function gen_content_name(item:ContentItem, bible=blue.bibles[0], abbreviate=false):string{
     if (item.type === 'passage'){
-        return content.collection.reference_to_string(new PassageReference(item), bible, abbreviate)
+        return reference_label(new PassageReference(item), bible, abbreviate)
     } else if (item.type === 'custom'){
         return item.name || custom_label(item)
     } else if (item.type === 'title'){
@@ -315,7 +325,7 @@ export function picture_story_reference(
     }
     const range = PassageReference.from_refs(
         new PassageReference(passages[0]!), new PassageReference(passages.at(-1)!))
-    return content.collection.reference_to_string(range, bible, abbreviate)
+    return reference_label(range, bible, abbreviate)
 }
 
 
@@ -493,15 +503,13 @@ export function default_title(blueprint:Blueprint):string{
     const books = new Set(get_passages(blueprint).map(passage => passage.book))
     if (books.size > 1){
         return books_title(books, doc_language(blueprint, content.translations),
-            book => content.collection.reference_to_string(new PassageReference({book}),
-                blueprint.bibles[0]))
+            book => reference_label(new PassageReference({book}), blueprint.bibles[0]))
     }
     // Several passages of one book are titled by the book (an illustrated Bible's sections, the
     // first only the section's reference and a lone book's opening on its first chapter's page)
     const [book] = books
     if (book && get_passages(blueprint).length > 1){
-        return content.collection.reference_to_string(new PassageReference({book}),
-            blueprint.bibles[0])
+        return reference_label(new PassageReference({book}), blueprint.bibles[0])
     }
     // The first title page before a lone passage names it (an illustrated Bible's book of a
     // single section opens on one)
@@ -514,8 +522,7 @@ export function default_title(blueprint:Blueprint):string{
     if (first.title?.trim()){
         return first.title.trim()
     }
-    return content.collection.reference_to_string(
-        new PassageReference(first), blueprint.bibles[0])
+    return reference_label(new PassageReference(first), blueprint.bibles[0])
 }
 
 

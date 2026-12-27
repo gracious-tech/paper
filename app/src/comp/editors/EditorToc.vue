@@ -45,6 +45,7 @@ import {doc_language, doc_translator, toc_candidates} from 'paper-bible-typst'
 
 import {blue, state} from '@/services/state'
 import {content} from '@/services/content'
+import {reference_label} from '@/services/blueprints'
 
 import type {TocCandidate} from 'paper-bible-typst'
 import type {ContentToc} from '@/services/types'
@@ -78,7 +79,7 @@ watch([title_auto, custom_title], () => {
 
 // Every line the contents page could list, as the render works them out
 const lines = computed(() => toc_candidates(blue.content, props.item,
-    ref => content.collection.reference_to_string(ref, blue.bibles[0])))
+    ref => reference_label(ref, blue.bibles[0])))
 
 
 // Tick or untick a line, an override kept only while it differs from the default

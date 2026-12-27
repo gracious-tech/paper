@@ -45,7 +45,7 @@ v-list-item.design-item(@click='open' color='primary')
 
 <script lang='ts' setup>
 
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useI18n} from '@/services/i18n'
 import {useRouter} from 'vue-router'
 
@@ -56,7 +56,7 @@ import {confirm_dialog, prompt_dialog, run_with_retry} from '@/services/state'
 import {rename_design, duplicate_design, delete_design, leave_design} from '@/services/designs'
 import {design_needs_version} from '@/services/versions'
 import {format_paper_size, format_service_label, format_pages_label} from '@/services/blueprints'
-import {content} from '@/services/content'
+import {content, ensure_bible_books_loaded} from '@/services/content'
 import {format_relative_time} from '@/services/utils'
 
 import type {DesignMeta} from '@/services/types'
@@ -67,6 +67,14 @@ const router = useRouter()
 
 
 const props = defineProps<{design:DesignMeta, categories:string[]}>()
+
+
+// Fetch the translation's book names for the content summary, which is in English until then
+watch(() => props.design.paper.bibles[0], bible => {
+    if (bible){
+        void ensure_bible_books_loaded(bible)
+    }
+}, {immediate: true})
 
 
 // Whether the current user owns this design (only owners may delete/invite, per security rules)

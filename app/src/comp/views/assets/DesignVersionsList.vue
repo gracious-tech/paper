@@ -127,7 +127,7 @@ template(v-else)
 
 <script lang='ts' setup>
 
-import {computed, ref} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {useRouter} from 'vue-router'
 import {useI18n, count_phrase} from '@/services/i18n'
 import {PassageReference} from '@gracious.tech/fetch-client'
@@ -140,10 +140,10 @@ import {version_cover_bound_in} from 'paper-bible-typst'
 import {regenerate_version, regenerate_cover, retry_version} from '@/services/version_compile'
 import {version_progress, stage_text} from '@/services/compile_progress'
 import {state, report_failure} from '@/services/state'
-import {format_paper_size, format_service_label, format_pages_label, get_passages}
-    from '@/services/blueprints'
+import {format_paper_size, format_service_label, format_pages_label, get_passages,
+    reference_label} from '@/services/blueprints'
 import {binding_page_issue} from '@/services/binding_advice'
-import {content} from '@/services/content'
+import {content, ensure_bible_books_loaded} from '@/services/content'
 import {lulu_pod_package_id} from '@/services/print_cost'
 import {format_relative_time} from '@/services/utils'
 import DesignVersionItem from './DesignVersionItem.vue'
@@ -198,6 +198,15 @@ const bibles_label = computed(() => {
 })
 
 
+// Fetch the book names the content pill shows, as someone else's version isn't the open design
+// (an old version's translation may since have been withdrawn)
+watch(() => latest_version.value?.blueprint.bibles[0], bible => {
+    if (bible && bible in content.translations){
+        void ensure_bible_books_loaded(bible)
+    }
+}, {immediate: true})
+
+
 // Content pill: the single passage's reference, or a count when there are several (or none)
 const content_label = computed(() => {
     if (!latest_version.value){
@@ -208,7 +217,7 @@ const content_label = computed(() => {
         return t("view.version_list.no_passages")
     }
     if (passages.length === 1){
-        return content.collection.reference_to_string(new PassageReference(passages[0]!),
+        return reference_label(new PassageReference(passages[0]!),
             latest_version.value.blueprint.bibles[0])
     }
     return count_phrase(t, 'view.version_list.passages', passages.length)
