@@ -1401,69 +1401,69 @@
     },
     "vi": {
         "study": {
-            "hash": "f3f0f226202a475b",
+            "hash": "1fd787d6fc61fa09",
             "title": "Ê-phê-sô",
             "subtitle": "có ghi chú học Kinh Thánh",
             "file": true
         },
         "greek": {
-            "hash": "ed979fe9f995471a",
+            "hash": "7dc12cd29f017762",
             "title": "1 Giăng",
-            "subtitle": "bằng tiếng Anh và tiếng Hy Lạp Kinh Thánh",
+            "subtitle": "bằng tiếng Việt và tiếng Hy Lạp Kinh Thánh",
             "file": true
         },
         "paralytic": {
-            "hash": "26913a9e8b58e357",
+            "hash": "2579b5f9923cbde7",
             "title": "qua mái nhà",
             "title_lead": "Người được thả xuống",
             "subtitle": "Mác 2:1-12",
             "file": true
         },
         "paralytic_no_god": {
-            "hash": "1dc50c766b980a1b",
+            "hash": "eeb8f4c2ee72abe9",
             "title": "qua mái nhà",
             "title_lead": "Người được thả xuống",
             "subtitle": "Mác 2:1-12",
             "file": true
         },
         "bilingual": {
-            "hash": "1a7a326330ca1f0e",
+            "hash": "ecdf2f5aaaf78443",
             "title": "Phúc Âm Mác",
             "subtitle": "马可福音",
             "file": true
         },
         "large_print": {
-            "hash": "702e4361068871c5",
+            "hash": "2cd20069c72c7177",
             "title": "1 & 2 Các Vua",
             "subtitle": "Chữ lớn",
             "file": true
         },
         "journal": {
-            "hash": "0f7b6f45240f91a5",
+            "hash": "186daa432981fef3",
             "title": "Châm Ngôn",
             "subtitle": "Sổ suy ngẫm",
             "file": true
         },
         "mark_stories": {
-            "hash": "398573522959c135",
+            "hash": "76e326cb54d98626",
             "title": "Chúa Giê-xu là ai?",
             "subtitle": "Những câu chuyện trong Phúc Âm Mác",
             "file": true
         },
         "mark_stories_no_god": {
-            "hash": "7c1a363ab004d9ce",
+            "hash": "8260c30fe47285bd",
             "title": "Chúa Giê-xu là ai?",
             "subtitle": "Những câu chuyện trong Phúc Âm Mác",
             "file": true
         },
         "matthew_illustrated": {
-            "hash": "be095a267f1f6899",
+            "hash": "6019e97d2fc385cb",
             "title": "Ma-thi-ơ",
             "subtitle": "Phúc Âm minh họa",
             "file": true
         },
         "nt_reading": {
-            "hash": "a197eff6853bffec",
+            "hash": "6fd21d11fe7a9004",
             "title": "Tân Ước",
             "subtitle": "Ấn bản để đọc",
             "file": true
