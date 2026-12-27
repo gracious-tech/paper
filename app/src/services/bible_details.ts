@@ -18,12 +18,12 @@ export interface BibleDetails {
 
 
 // List what's known about a translation, for "year · literalness · provenance · NT text", and
-// pick its description in its own language, else English. "Original" means translated from the
+// pick its description to suit the UI's language. "Original" means translated from the
 // original languages rather than updating an older translation, so it's never said of a text in
 // those languages, though one can still derive from another. It's also only said when fetch.bible
 // described the translation, since otherwise it would be a guess
 export function bible_details(trans:Pick<GetResourcesItem, 'language'|'year'|'tags'>,
-        description:DistDescription|undefined, t:Translate):BibleDetails {
+        description:DistDescription|undefined, t:Translate, ui_locale:string):BibleDetails {
     const facts:string[] = []
 
     // Year of the translation
@@ -54,13 +54,17 @@ export function bible_details(trans:Pick<GetResourcesItem, 'language'|'year'|'ta
 
     return {
         facts,
-        description: bible_description(description),
+        description: bible_description(description, ui_locale),
     }
 }
 
 
-// A translation's description in its own language, else English (empty if not described)
-export function bible_description(description:DistDescription|undefined):string {
-    return description?.local ?? description?.english ?? ''
+// A translation's description, or empty if not described. They're only written in English and the
+// translation's own language, so an English UI gets the English. Any other UI gets the
+// translation's own, as whoever is choosing a Bible in a language likely reads it, while they
+// may not read English
+export function bible_description(description:DistDescription|undefined, ui_locale:string):string {
+    const {english, local} = description ?? {}
+    return (ui_locale === 'en' ? english ?? local : local ?? english) ?? ''
 }
 

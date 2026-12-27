@@ -66,7 +66,7 @@ import type {NewDesignDraft} from '@/services/new_design'
 const props = defineProps<{draft:NewDesignDraft}>()
 const draft = props.draft
 
-const {t} = useI18n()
+const {t, locale} = useI18n()
 
 // Fullscreen on mobile (scrollable picker)
 const is_mobile = use_is_mobile()
@@ -112,7 +112,7 @@ const secondary_title = computed(() => {
 // fetch.bible's description of each slot's translation (empty if none or not yet fetched)
 const descriptions = computed(() => {
     return draft.bibles.map(id => {
-        return bible_description(content.descriptions[id.split('_')[0]!]?.[id])
+        return bible_description(content.descriptions[id.split('_')[0]!]?.[id], locale.value)
     })
 })
 

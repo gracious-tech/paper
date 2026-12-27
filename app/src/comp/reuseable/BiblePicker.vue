@@ -92,7 +92,7 @@ type DetailedTranslation = GetResourcesItem & {details:BibleDetails}
 // new-design wizard) — selection is emitted only, the host decides what to do with it
 const props = defineProps<{modelValue:string|null}>()
 const emit = defineEmits<{(e:'update:modelValue', id:string):void}>()
-const {t} = useI18n()
+const {t, locale} = useI18n()
 
 
 // Constants
@@ -125,7 +125,8 @@ const translations = computed(() => {
     // Add the details shown under each
     const descriptions = content.descriptions[displayed_language.value]
     const add_details = (trans:GetResourcesItem):DetailedTranslation => {
-        return {...trans, details: bible_details(trans, descriptions?.[trans.id], t)}
+        return {...trans,
+            details: bible_details(trans, descriptions?.[trans.id], t, locale.value)}
     }
 
     // Add in separate groups
