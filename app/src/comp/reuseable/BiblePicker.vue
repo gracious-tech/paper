@@ -46,7 +46,7 @@ v-card-text(class='overflow-y-auto')
                         v-list-item-title
                             strong {{ trans.name_abbrev }}
                             |  &mdash; {{ trans.name }}
-                        v-list-item-subtitle(v-if='trans.name_english !== trans.name')
+                        v-list-item-subtitle(v-if='show_english_name(trans)')
                             | {{ trans.name_english }}
                         //- Each fact is a chunk of its own, so a line breaks between facts if it can
                         v-list-item-subtitle.facts(v-if='trans.details.facts.length')
@@ -76,6 +76,7 @@ import {content, ensure_bible_descriptions} from '@/services/content'
 import {bible_details} from '@/services/bible_details'
 import {default_bible} from '@/services/blueprints'
 import {useI18n} from '@/services/i18n'
+import {ui_bible} from '@/services/ui_books'
 import DialogPeddlers from '@/comp/dialogs/DialogPeddlers.vue'
 import DialogMissingTranslation from '@/comp/dialogs/DialogMissingTranslation.vue'
 
@@ -157,6 +158,13 @@ watch(languages_show_all, () => {
 
 
 // Methods
+
+// Whether to show a translation's English name under its own. It helps with a language other than
+// the UI's, but the user reads their own, and some have no English name or the same one
+const show_english_name = (trans:GetResourcesItem):boolean => {
+    return trans.language !== ui_bible(locale.value).language
+        && !!trans.name_english && trans.name_english !== trans.name
+}
 
 const change_lang = (code:string) => {
     displayed_language.value = code
